@@ -1,7 +1,8 @@
 // The page's language on <html>, the site's name after every page title, what a chat app
-// shows of a link to the site, and what search engines may do with the page. app.vue and
-// error.vue both call it: the error page is rendered instead of app.vue, and would otherwise
-// have none of it. An error page is never indexed, whatever its address.
+// shows of a link to the site, what search engines may do with the page, and a line for a
+// browser with JavaScript off. app.vue and error.vue both call it: the error page is rendered
+// instead of app.vue, and would otherwise have none of it. An error page is never indexed,
+// whatever its address.
 export function useSiteHead(options: { error?: boolean } = {}) {
   const { t, locale, locales } = useI18n()
   const route = useRoute()
@@ -28,6 +29,9 @@ export function useSiteHead(options: { error?: boolean } = {}) {
             { rel: 'alternate' as const, hreflang: 'x-default', href: others[0]!.href },
           ]
         : [],
+      // The server sends every page whole, so it can be read without JavaScript, but no form
+      // or button on it does anything. First in <body>, above the header (.no-js in app.css).
+      noscript: [{ key: 'no-js', class: 'no-js', 'data-paint': 'deep', textContent: t('site.noScript'), tagPosition: 'bodyOpen' as const }],
     }
   })
 
