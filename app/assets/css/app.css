@@ -21,6 +21,20 @@
    page, not a control: no ring around all of it. */
 #main:focus { outline: none; }
 
+/* ── Without JavaScript ───────────────────────────────────────────────────
+   The line useSiteHead puts first in <body>, shown only by a browser that runs no scripts. It
+   is in the deep paint like the header under it, so its accent is the yellow, which sets the
+   strip apart from that header's red. */
+.no-js {
+  display: block;
+  padding: var(--space-3) var(--gutter);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-medium);
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* ── Before the components load ───────────────────────────────────────────
    The server sends plain buttons, links and headings. These rules give them roughly their
    final shape, so the page doesn't jump when the custom elements upgrade. */

@@ -1,7 +1,8 @@
 {
   "site": {
     "name": "Pakske",
-    "skip": "Naar de inhoud"
+    "skip": "Naar de inhoud",
+    "noScript": "Pakske heeft JavaScript nodig om in te loggen en lijsten bij te werken. Zet het aan in je browser en laad de pagina opnieuw."
   },
   "nav": {
     "label": "Hoofdmenu",

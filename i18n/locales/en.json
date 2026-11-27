@@ -1,7 +1,8 @@
 {
   "site": {
     "name": "Pakske",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "noScript": "Pakske needs JavaScript to log in and to update lists. Turn it on in your browser and reload the page."
   },
   "nav": {
     "label": "Main",
