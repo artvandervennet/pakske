@@ -1,17 +1,22 @@
-# Every pull request comes with a changeset (https://changesets.dev): a file in .changeset/
-# that says whether the change is a patch, a minor or a major one and what the changelog
-# should say. `pnpm changeset` writes it. Only a release goes live, and a release is made of
-# changesets, so a change without one would wait on main with nothing to say it is there.
+# A pull request for a feature or a bug fix comes with a changeset (https://changesets.dev): a
+# file in .changeset/ that says whether the change is a patch, a minor or a major one and what
+# the changelog should say. `pnpm changeset` writes it. Only a release goes live, and a
+# release is made of changesets, so a feature or a fix without one would wait on main with
+# nothing to say it is there.
 #
-# A change that nobody using the site will notice gets an empty one: `pnpm changeset --empty`.
-# That keeps leaving it out of the changelog a decision.
+# A pull request counts as a feature or a fix when its title or its branch starts with "feat"
+# or "fix", in capitals or not: "fix: keep the scroll bar's colours", "Fix the login on a slow
+# phone", fix/login. A task (chore, docs, ci, test, refactor) needs no changeset: this check is
+# skipped for it, and what it changes is in no changelog.
 #
-# The "Version Packages" pull request is the exception: taking the changesets away is its job.
+# The "Version Packages" pull request is never checked: taking the changesets away is its job.
 
 name: Changeset
 
 on:
   pull_request:
+    # "edited": a new title can change what the pull request counts as
+    types: [opened, synchronize, reopened, edited]
 
 # a newer push to the same pull request makes the older run pointless
 concurrency:
@@ -24,7 +29,13 @@ permissions:
 jobs:
   changeset:
     name: Has a changeset
-    if: github.head_ref != 'changeset-release/main'
+    if: >-
+      github.head_ref != 'changeset-release/main' && (
+        startsWith(github.event.pull_request.title, 'feat') ||
+        startsWith(github.event.pull_request.title, 'fix') ||
+        startsWith(github.head_ref, 'feat') ||
+        startsWith(github.head_ref, 'fix')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,7 +55,7 @@ jobs:
       # only the changeset command is needed, so nothing is prepared or built
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # fails when the pull request changes something and adds no changeset
+      # fails when the feature or fix adds no changeset
       - run: pnpm changeset status --since="origin/$BASE"
         env:
           BASE: ${{ github.base_ref }}

@@ -66,7 +66,7 @@ Hold a DELETE that sends a body to the same size limit as the rest
 
 Keep a pull request to one change. Say what it does, why, and how you checked it. A change to what people see gets a screenshot.
 
-A change that someone using the site will notice also gets a changeset: run `pnpm changeset`, choose patch for a fix or minor for something new, and write one sentence for the changelog. Commit the file it makes in `.changeset/` with the change.
+A feature or a bug fix also gets a changeset: run `pnpm changeset`, choose patch for a fix or minor for something new, and write one sentence for the changelog. Commit the file it makes in `.changeset/` with the change. A task (docs, CI, tests, tidying up) needs none. CI asks for the changeset when the title or the branch of the pull request starts with "feat" or "fix".
 
 ## License
 
