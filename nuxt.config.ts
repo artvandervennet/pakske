@@ -1,8 +1,9 @@
 const isProd = process.env.NODE_ENV === 'production'
 
 // Sets the saved colour scheme before the stylesheets apply, so the page never flashes the wrong one.
-// <art-scheme remember> writes the same key.
-const schemeScript = `try{document.documentElement.dataset.scheme=localStorage.getItem('gesso-scheme')||'auto'}catch{}`
+// <art-scheme remember> writes the same key. The color-scheme meta follows the choice, for the
+// moment before the stylesheets have loaded.
+const schemeScript = `try{const s=localStorage.getItem('gesso-scheme')||'auto';document.documentElement.dataset.scheme=s;document.querySelector('meta[name="color-scheme"]').content=s==='auto'?'light dark':s}catch{}`
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
@@ -28,6 +29,11 @@ export default defineNuxtConfig({
     head: {
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        // Tells the browser before any CSS arrives that the page has both schemes, so the canvas,
+        // the scrollbars and the form controls start out in the visitor's scheme. The priority
+        // puts it right after the viewport: Nuxt sorts a script ahead of an ordinary meta tag,
+        // and schemeScript has to find this one.
+        { name: 'color-scheme', content: 'light dark', tagPriority: -14 },
       ],
       // A present in the hero's red and yellow. The .ico is for browsers without SVG icons.
       link: [
