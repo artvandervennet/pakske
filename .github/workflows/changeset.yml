@@ -1,0 +1,50 @@
+# Every pull request comes with a changeset (https://changesets.dev): a file in .changeset/
+# that says whether the change is a patch, a minor or a major one and what the changelog
+# should say. `pnpm changeset` writes it. Only a release goes live, and a release is made of
+# changesets, so a change without one would wait on main with nothing to say it is there.
+#
+# A change that nobody using the site will notice gets an empty one: `pnpm changeset --empty`.
+# That keeps leaving it out of the changelog a decision.
+#
+# The "Version Packages" pull request is the exception: taking the changesets away is its job.
+
+name: Changeset
+
+on:
+  pull_request:
+
+# a newer push to the same pull request makes the older run pointless
+concurrency:
+  group: changeset-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changeset:
+    name: Has a changeset
+    if: github.head_ref != 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the whole history: the check compares the pull request with the branch it goes into
+          fetch-depth: 0
+
+      # takes the pnpm version from "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # only the changeset command is needed, so nothing is prepared or built
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # fails when the pull request changes something and adds no changeset
+      - run: pnpm changeset status --since="origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
