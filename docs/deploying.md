@@ -136,17 +136,17 @@ pakske.vandervennet.art runs this way, beside two other sites on the same Pi. On
 
 ### Making a release
 
-On your own machine, with `main` committed and pushed, and the [GitHub CLI](https://cli.github.com) logged in:
+Releases are made with [Changesets](https://changesets.dev). A change that belongs in the changelog comes with a changeset:
 
 ```sh
-deploy/release.sh patch    # v1.2.3 to v1.2.4: fixes
-deploy/release.sh minor    # v1.2.3 to v1.3.0: something new
-deploy/release.sh major    # v1.2.3 to v2.0.0: a change in how the site is used
+pnpm changeset
 ```
 
-It puts the commits since the last release on top of `CHANGELOG.md` and asks before it goes on, so you can change the wording there first. Then it commits the changelog, tags `main` with the next version, pushes both and makes a release page on GitHub that says what the changelog says. The Pi deploys it within a few minutes. The first release names its version: `deploy/release.sh v1.0.0`.
+It asks whether the change is a patch (a fix), a minor (something new) or a major (a change in how the site is used), and for a sentence about it. It writes both to a file in `.changeset/`: commit that file with the change.
 
-To take a release back, delete its tag on GitHub, together with its release page (`gh release delete v1.2.4 --cleanup-tag`). The Pi then deploys the newest release that is left. Fix the problem in a new release with a higher number, so a version number is never used twice.
+While `main` has changesets, the Release workflow (`.github/workflows/release.yml`) keeps a pull request named "Version Packages" open. It sets the next version in `package.json`, moves the sentences into `CHANGELOG.md` and deletes the files. Merging that pull request is the release: the workflow tags the merge `vMAJOR.MINOR.PATCH` and makes a release page on GitHub with the new part of the changelog. The Pi deploys it within a few minutes.
+
+To take a release back, delete its tag on GitHub, together with its release page (`gh release delete v1.2.4 --cleanup-tag`). The Pi then deploys the newest release that is left. Fix the problem in a new release with a higher number, so a version number is never used twice. Until the fix is released, push nothing to `main` without a changeset: `package.json` still names the version you took back, and the workflow would tag it again.
 
 The script installs its own Node, at the version and checksum in `deploy/node-version`, under `~/.local/share/pakske/node/`, so the Pi's own Node can stay at what its other sites need. pm2 runs the server from `~/.local/share/pakske/current`, a link to the live build in `releases/`; the three newest builds stay there.
 

@@ -12,3 +12,4 @@
 - [ ] New or changed sentences are in both `nl.json` and `en.json`
 - [ ] Nothing here lets an owner learn what was bought ([who sees what](https://github.com/artvandervennet/pakske/blob/main/docs/who-sees-what.md))
 - [ ] A changed rule has a test that failed before the change
+- [ ] A change people will notice has a changeset (`pnpm changeset`)
