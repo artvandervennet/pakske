@@ -96,119 +96,69 @@
   --highlight: oklch(44% 0.085 190);
 }
 
-/* Ribbon after dark. Only for pages that ask: data-scheme="dark" or class="dark". */
-:root[data-scheme="dark"],
-:root.dark {
-  color-scheme: dark;
-  --pigment-brand: oklch(74% 0.104 20);
-  --pigment-brand-wash: oklch(30% 0.05 20);
-  --pigment-partner: oklch(89% 0.1 100);
-  --pigment-partner-wash: oklch(32% 0.04 100);
-  --pigment-complement: oklch(72% 0.08 190);
-  --pigment-complement-wash: oklch(30% 0.035 190);
-  --paint-1: oklch(19% 0.03 20);
-  --paint-1-sunken: oklch(14.5% 0.03 20);
-  --paint-1-rule: oklch(30% 0.03 20);
-  --paint-2: oklch(24% 0.045 44.3);
-  --paint-2-sunken: oklch(19.5% 0.045 44.3);
-  --paint-2-rule: oklch(35% 0.045 44.3);
-  --paint-3: oklch(19% 0.03 68.6);
-  --paint-3-sunken: oklch(14.5% 0.03 68.6);
-  --paint-3-rule: oklch(30% 0.03 68.6);
-  --paint-4: oklch(24% 0.045 92.9);
-  --paint-4-sunken: oklch(19.5% 0.045 92.9);
-  --paint-4-rule: oklch(35% 0.045 92.9);
-  --paint-5: oklch(19% 0.03 117.1);
-  --paint-5-sunken: oklch(14.5% 0.03 117.1);
-  --paint-5-rule: oklch(30% 0.03 117.1);
-  --paint-6: oklch(24% 0.045 141.4);
-  --paint-6-sunken: oklch(19.5% 0.045 141.4);
-  --paint-6-rule: oklch(35% 0.045 141.4);
-  --paint-7: oklch(19% 0.03 165.7);
-  --paint-7-sunken: oklch(14.5% 0.03 165.7);
-  --paint-7-rule: oklch(30% 0.03 165.7);
-  --paint-8: oklch(24% 0.045 190);
-  --paint-8-sunken: oklch(19.5% 0.045 190);
-  --paint-8-rule: oklch(35% 0.045 190);
-  --surface: oklch(19% 0.03 20);
-  --surface-raised: oklch(28% 0.028 20);
-  --surface-sunken: oklch(14.5% 0.03 20);
-  --canvas: oklch(28% 0.028 20);
-  --on-canvas: oklch(97.5% 0.008 20);
-  --ink: oklch(97.5% 0.008 20);
-  --ink-muted: oklch(80% 0.03 20);
-  --rule: oklch(30% 0.03 20);
-  --rule-strong: oklch(62% 0.05 20);
-  --accent: oklch(74% 0.104 20);
-  --accent-wash: oklch(32% 0.055 20);
-  --on-accent: oklch(15% 0.04 20);
-  --link: oklch(86% 0.075 100);
-  --focus: oklch(80% 0.06 190);
-  --success: oklch(74% 0.104 20);
-  --warning: oklch(89% 0.1 100);
-  --danger: oklch(80% 0.096 25);
-  --info: oklch(84% 0.02 20);
-  --stroke: oklch(89% 0.1 100);
-  --highlight: oklch(42% 0.085 190);
-  --tape: oklch(86% 0.045 190);
-  --on-tape: oklch(28% 0.055 190);
-}
+/* Ribbon after dark. Each colour that changes is light-dark(light, dark), and the page's
+   color-scheme picks one. A browser without light-dark() skips this and keeps the light colours above. */
+@supports (color: light-dark(#000, #fff)) {
+  :where(:root),
+  [data-theme="ribbon"] {
+    --pigment-brand: light-dark(oklch(38% 0.11 20), oklch(74% 0.104 20));
+    --pigment-brand-wash: light-dark(oklch(94% 0.033 20), oklch(30% 0.05 20));
+    --pigment-partner-wash: light-dark(oklch(96% 0.027 100), oklch(32% 0.04 100));
+    --pigment-complement: light-dark(oklch(42.5% 0.1 190), oklch(72% 0.08 190));
+    --pigment-complement-wash: light-dark(oklch(96% 0.015 190), oklch(30% 0.035 190));
+    --paint-1: light-dark(oklch(95% 0.04 20), oklch(19% 0.03 20));
+    --paint-1-sunken: light-dark(oklch(91% 0.045 20), oklch(14.5% 0.03 20));
+    --paint-1-rule: light-dark(oklch(86% 0.04 20), oklch(30% 0.03 20));
+    --paint-2: light-dark(oklch(88% 0.06 44.3), oklch(24% 0.045 44.3));
+    --paint-2-sunken: light-dark(oklch(84% 0.065 44.3), oklch(19.5% 0.045 44.3));
+    --paint-2-rule: light-dark(oklch(79% 0.06 44.3), oklch(35% 0.045 44.3));
+    --paint-3: light-dark(oklch(95% 0.04 68.6), oklch(19% 0.03 68.6));
+    --paint-3-sunken: light-dark(oklch(91% 0.045 68.6), oklch(14.5% 0.03 68.6));
+    --paint-3-rule: light-dark(oklch(86% 0.04 68.6), oklch(30% 0.03 68.6));
+    --paint-4: light-dark(oklch(88% 0.06 92.9), oklch(24% 0.045 92.9));
+    --paint-4-sunken: light-dark(oklch(84% 0.065 92.9), oklch(19.5% 0.045 92.9));
+    --paint-4-rule: light-dark(oklch(79% 0.06 92.9), oklch(35% 0.045 92.9));
+    --paint-5: light-dark(oklch(95% 0.04 117.1), oklch(19% 0.03 117.1));
+    --paint-5-sunken: light-dark(oklch(91% 0.045 117.1), oklch(14.5% 0.03 117.1));
+    --paint-5-rule: light-dark(oklch(86% 0.04 117.1), oklch(30% 0.03 117.1));
+    --paint-6: light-dark(oklch(88% 0.06 141.4), oklch(24% 0.045 141.4));
+    --paint-6-sunken: light-dark(oklch(84% 0.065 141.4), oklch(19.5% 0.045 141.4));
+    --paint-6-rule: light-dark(oklch(79% 0.06 141.4), oklch(35% 0.045 141.4));
+    --paint-7: light-dark(oklch(95% 0.04 165.7), oklch(19% 0.03 165.7));
+    --paint-7-sunken: light-dark(oklch(91% 0.045 165.7), oklch(14.5% 0.03 165.7));
+    --paint-7-rule: light-dark(oklch(86% 0.04 165.7), oklch(30% 0.03 165.7));
+    --paint-8: light-dark(oklch(88% 0.06 190), oklch(24% 0.045 190));
+    --paint-8-sunken: light-dark(oklch(84% 0.065 190), oklch(19.5% 0.045 190));
+    --paint-8-rule: light-dark(oklch(79% 0.06 190), oklch(35% 0.045 190));
+    --surface: light-dark(oklch(95% 0.04 20), oklch(19% 0.03 20));
+    --surface-raised: light-dark(oklch(99.6% 0.002 20), oklch(28% 0.028 20));
+    --surface-sunken: light-dark(oklch(91% 0.045 20), oklch(14.5% 0.03 20));
+    --canvas: light-dark(oklch(99.6% 0.002 20), oklch(28% 0.028 20));
+    --on-canvas: light-dark(oklch(15% 0.04 20), oklch(97.5% 0.008 20));
+    --ink: light-dark(oklch(15% 0.04 20), oklch(97.5% 0.008 20));
+    --ink-muted: light-dark(oklch(44% 0.035 20), oklch(80% 0.03 20));
+    --rule: light-dark(oklch(86% 0.04 20), oklch(30% 0.03 20));
+    --rule-strong: light-dark(oklch(55% 0.06 20), oklch(62% 0.05 20));
+    --accent: light-dark(oklch(38% 0.11 20), oklch(74% 0.104 20));
+    --accent-wash: light-dark(oklch(94% 0.033 20), oklch(32% 0.055 20));
+    --on-accent: light-dark(oklch(97.5% 0.008 20), oklch(15% 0.04 20));
+    --link: light-dark(oklch(38% 0.11 20), oklch(86% 0.075 100));
+    --focus: light-dark(oklch(42.5% 0.1 190), oklch(80% 0.06 190));
+    --success: light-dark(oklch(38% 0.11 20), oklch(74% 0.104 20));
+    --warning: light-dark(oklch(44.5% 0.08 100), oklch(89% 0.1 100));
+    --danger: light-dark(oklch(46.5% 0.16 25), oklch(80% 0.096 25));
+    --info: light-dark(oklch(44% 0.035 20), oklch(84% 0.02 20));
+    --highlight: light-dark(oklch(89% 0.1 100), oklch(42% 0.085 190));
+  }
 
-/* data-scheme="auto" follows the visitor's system */
-@media (prefers-color-scheme: dark) {
-  :root[data-scheme="auto"] {
+  /* Only for pages that ask: data-scheme="dark" or class="dark" */
+  :root[data-scheme="dark"],
+  :root.dark {
     color-scheme: dark;
-    --pigment-brand: oklch(74% 0.104 20);
-    --pigment-brand-wash: oklch(30% 0.05 20);
-    --pigment-partner: oklch(89% 0.1 100);
-    --pigment-partner-wash: oklch(32% 0.04 100);
-    --pigment-complement: oklch(72% 0.08 190);
-    --pigment-complement-wash: oklch(30% 0.035 190);
-    --paint-1: oklch(19% 0.03 20);
-    --paint-1-sunken: oklch(14.5% 0.03 20);
-    --paint-1-rule: oklch(30% 0.03 20);
-    --paint-2: oklch(24% 0.045 44.3);
-    --paint-2-sunken: oklch(19.5% 0.045 44.3);
-    --paint-2-rule: oklch(35% 0.045 44.3);
-    --paint-3: oklch(19% 0.03 68.6);
-    --paint-3-sunken: oklch(14.5% 0.03 68.6);
-    --paint-3-rule: oklch(30% 0.03 68.6);
-    --paint-4: oklch(24% 0.045 92.9);
-    --paint-4-sunken: oklch(19.5% 0.045 92.9);
-    --paint-4-rule: oklch(35% 0.045 92.9);
-    --paint-5: oklch(19% 0.03 117.1);
-    --paint-5-sunken: oklch(14.5% 0.03 117.1);
-    --paint-5-rule: oklch(30% 0.03 117.1);
-    --paint-6: oklch(24% 0.045 141.4);
-    --paint-6-sunken: oklch(19.5% 0.045 141.4);
-    --paint-6-rule: oklch(35% 0.045 141.4);
-    --paint-7: oklch(19% 0.03 165.7);
-    --paint-7-sunken: oklch(14.5% 0.03 165.7);
-    --paint-7-rule: oklch(30% 0.03 165.7);
-    --paint-8: oklch(24% 0.045 190);
-    --paint-8-sunken: oklch(19.5% 0.045 190);
-    --paint-8-rule: oklch(35% 0.045 190);
-    --surface: oklch(19% 0.03 20);
-    --surface-raised: oklch(28% 0.028 20);
-    --surface-sunken: oklch(14.5% 0.03 20);
-    --canvas: oklch(28% 0.028 20);
-    --on-canvas: oklch(97.5% 0.008 20);
-    --ink: oklch(97.5% 0.008 20);
-    --ink-muted: oklch(80% 0.03 20);
-    --rule: oklch(30% 0.03 20);
-    --rule-strong: oklch(62% 0.05 20);
-    --accent: oklch(74% 0.104 20);
-    --accent-wash: oklch(32% 0.055 20);
-    --on-accent: oklch(15% 0.04 20);
-    --link: oklch(86% 0.075 100);
-    --focus: oklch(80% 0.06 190);
-    --success: oklch(74% 0.104 20);
-    --warning: oklch(89% 0.1 100);
-    --danger: oklch(80% 0.096 25);
-    --info: oklch(84% 0.02 20);
-    --stroke: oklch(89% 0.1 100);
-    --highlight: oklch(42% 0.085 190);
-    --tape: oklch(86% 0.045 190);
-    --on-tape: oklch(28% 0.055 190);
+  }
+
+  /* data-scheme="auto" follows the visitor's system */
+  :root[data-scheme="auto"] {
+    color-scheme: light dark;
   }
 }
