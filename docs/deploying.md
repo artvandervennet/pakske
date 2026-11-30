@@ -144,7 +144,7 @@ deploy/release.sh minor    # v1.2.3 to v1.3.0: something new
 deploy/release.sh major    # v1.2.3 to v2.0.0: a change in how the site is used
 ```
 
-It lists the commits since the last release and asks before it tags `main` with the next version. Then it pushes the tag and makes a release page on GitHub from those commits. The Pi deploys it within a few minutes. The first release names its version: `deploy/release.sh v1.0.0`.
+It puts the commits since the last release on top of `CHANGELOG.md` and asks before it goes on, so you can change the wording there first. Then it commits the changelog, tags `main` with the next version, pushes both and makes a release page on GitHub that says what the changelog says. The Pi deploys it within a few minutes. The first release names its version: `deploy/release.sh v1.0.0`.
 
 To take a release back, delete its tag on GitHub, together with its release page (`gh release delete v1.2.4 --cleanup-tag`). The Pi then deploys the newest release that is left. Fix the problem in a new release with a higher number, so a version number is never used twice.
 
