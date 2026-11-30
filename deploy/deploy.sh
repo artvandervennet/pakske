@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto-deploy for the Raspberry Pi. A systemd timer runs this every minute.
 # It asks GitHub for the newest release: the highest tag named vMAJOR.MINOR.PATCH, which
-# deploy/release.sh makes. If that one is live, it stops there. If not, it builds that release
+# the Release workflow makes. If that one is live, it stops there. If not, it builds that release
 # and switches the site over once the new build answers. GitHub never has to reach the Pi.
 # A tag with more after the version (v1.2.0-rc.1) is never deployed, and neither is main.
 #
