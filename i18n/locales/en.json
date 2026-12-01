@@ -26,6 +26,52 @@
     "givenFor": "For {names}",
     "givenForNobody": "For someone whose account is gone"
   },
+  "landing": {
+    "how": {
+      "title": "How it works",
+      "intro": "Making and sharing a wishlist, in four steps.",
+      "make": {
+        "title": "Make a list",
+        "text": "Put on it what you’d like to get, with a photo and a link to the shop. A list for your birthday, or for Christmas."
+      },
+      "share": {
+        "title": "Share the link",
+        "text": "Send the link to whoever you want. Anyone who has it can open the list, also without an account."
+      },
+      "tick": {
+        "title": "They tick it off",
+        "text": "Whoever buys something ticks it. The others see that, so nobody buys the same thing twice."
+      },
+      "surprise": {
+        "title": "You see nothing",
+        "text": "You don’t see the ticks on your own list. What you get stays a surprise."
+      }
+    },
+    "more": {
+      "title": "What else it does",
+      "import": {
+        "title": "Import from a shop",
+        "text": "If you already have a wishlist at bol.com or Amazon, you bring it over in one go."
+      },
+      "together": {
+        "title": "One list, together",
+        "text": "A list can have more than one owner, like a couple’s list, or a child’s with two parents."
+      },
+      "friends": {
+        "title": "Friends",
+        "text": "Friends see the lists you turn on for them, without you sending a link."
+      },
+      "santa": {
+        "title": "Secret Santa",
+        "text": "Draw names with a group. Everyone gets one name to buy for, and only you see who you drew."
+      }
+    },
+    "start": {
+      "title": "Free and open",
+      "text": "Pakske costs nothing. The site works in Dutch and in English, and its code is open on GitHub.",
+      "about": "More about Pakske"
+    }
+  },
   "lists": {
     "title": "Lists",
     "search": "Search by the name of the list or of its owner",

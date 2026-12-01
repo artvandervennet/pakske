@@ -26,6 +26,52 @@
     "givenFor": "Voor {names}",
     "givenForNobody": "Voor iemand die geen account meer heeft"
   },
+  "landing": {
+    "how": {
+      "title": "Zo werkt het",
+      "intro": "Een verlanglijstje maken en delen, in vier stappen.",
+      "make": {
+        "title": "Maak een lijst",
+        "text": "Zet erop wat je graag zou krijgen, met een foto en een link naar de winkel. Een lijst voor je verjaardag, voor Sinterklaas of voor Kerstmis."
+      },
+      "share": {
+        "title": "Deel de link",
+        "text": "Stuur de link naar wie je wilt. Wie hem heeft, opent de lijst, ook zonder account."
+      },
+      "tick": {
+        "title": "Zij vinken aan",
+        "text": "Wie iets koopt, vinkt het aan. De anderen zien dat, dus niemand koopt twee keer hetzelfde."
+      },
+      "surprise": {
+        "title": "Jij ziet niets",
+        "text": "Op je eigen lijst zie je de vinkjes niet. Wat je krijgt, blijft een verrassing."
+      }
+    },
+    "more": {
+      "title": "Wat er nog kan",
+      "import": {
+        "title": "Importeren uit een winkel",
+        "text": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen."
+      },
+      "together": {
+        "title": "Samen één lijst",
+        "text": "Een lijst kan meer dan één eigenaar hebben, zoals de lijst van een koppel, of van een kind met twee ouders."
+      },
+      "friends": {
+        "title": "Vrienden",
+        "text": "Vrienden zien de lijsten die je voor hen aanzet, zonder dat je een link stuurt."
+      },
+      "santa": {
+        "title": "Secret Santa",
+        "text": "Trek lootjes met een groep. Iedereen krijgt één naam om voor te kopen, en alleen jij ziet wie je trok."
+      }
+    },
+    "start": {
+      "title": "Gratis en open",
+      "text": "Je betaalt niets voor Pakske. De site werkt in het Nederlands en het Engels, en de code staat open op GitHub.",
+      "about": "Meer over Pakske"
+    }
+  },
   "lists": {
     "title": "Lijsten",
     "search": "Zoek op naam van de lijst of van wie ze is",

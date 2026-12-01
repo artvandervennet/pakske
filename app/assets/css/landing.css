@@ -1,0 +1,27 @@
+/* The home page for a visitor who isn't logged in: how Pakske works and what else it does, as
+   Gesso's cards. Written against Gesso's role tokens, like app.css. */
+
+/* A card's title close above its sentence, both at the top of the card. */
+.landing-cards > .card {
+  align-content: start;
+  gap: var(--space-2);
+}
+/* In Gesso's sub-section style (.text-heading-3). */
+.landing-card-title {
+  font: var(--weight-regular) var(--step-2)/var(--leading-snug) var(--font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+.landing-cards p { color: var(--ink-muted); }
+
+/* The steps carry their number before the title, in the accent, so the order shows at a glance.
+   The <ol> already tells a screen reader the number, so it is left out of the title's text. */
+.landing-steps { counter-reset: landing-step; }
+.landing-steps > li { counter-increment: landing-step; }
+.landing-steps .landing-card-title::before {
+  content: counter(landing-step) "\2002" / "";
+  color: var(--accent);
+}
+
+/* The way in, under the sentence that says what it costs. */
+.landing-actions { margin-block-start: var(--space-8); }
