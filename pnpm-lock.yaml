@@ -12,8 +12,8 @@ importers:
         specifier: ^10.6.0
         version: 10.6.0(@nuxt/schema@4.6.4)(@vue/compiler-dom@3.5.45)(db0@0.3.4(better-sqlite3@13.2.0)(drizzle-orm@0.45.4(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)))(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(ioredis@5.11.1)(jiti@2.7.0)(rolldown@1.2.19)(rollup@4.68.3)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.45(typescript@6.0.3))
       '@vandervennet/gesso':
-        specifier: github:artvandervennet/gesso#v1.10.0
-        version: https://codeload.github.com/artvandervennet/gesso/tar.gz/c697705ef79dddb542e1a352e6ab7e2556e259a3
+        specifier: github:artvandervennet/gesso#v1.10.1
+        version: https://codeload.github.com/artvandervennet/gesso/tar.gz/1f52e3c12b9814e9c96d60e9a5ebd43a75522918
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -1787,9 +1787,9 @@ packages:
       webpack:
         optional: true
 
-  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/c697705ef79dddb542e1a352e6ab7e2556e259a3':
-    resolution: {gitHosted: true, integrity: sha512-KpBK9eQH/OrOO5+hCEcX1K6nOU4lL5E7gZn48tDma0043LA3uN2Lmw8Yuo8z8ucNmGBpSgWeA5O/Bmq+IT8Zog==, tarball: https://codeload.github.com/artvandervennet/gesso/tar.gz/c697705ef79dddb542e1a352e6ab7e2556e259a3}
-    version: 1.10.0
+  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/1f52e3c12b9814e9c96d60e9a5ebd43a75522918':
+    resolution: {gitHosted: true, integrity: sha512-NpC4sAjQUCxENcbmXg064V9z1S+gd4Oh4SlZ8mqJd3oTcTtFvAOpfaublSrSBB6ACl1NSKCuWS1d1scj22otlA==, tarball: https://codeload.github.com/artvandervennet/gesso/tar.gz/1f52e3c12b9814e9c96d60e9a5ebd43a75522918}
+    version: 1.10.1
     engines: {node: '>=18'}
     hasBin: true
 
@@ -5920,7 +5920,7 @@ snapshots:
       - rollup
       - unloader
 
-  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/c697705ef79dddb542e1a352e6ab7e2556e259a3': {}
+  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/1f52e3c12b9814e9c96d60e9a5ebd43a75522918': {}
 
   '@vercel/nft@1.11.2(rollup@4.68.3)':
     dependencies:
