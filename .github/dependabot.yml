@@ -9,6 +9,11 @@ updates:
     groups:
       packages:
         patterns: ["*"]
+    ignore:
+      # TypeScript 7 is the compiler rewritten in Go, without the JavaScript compiler that vue-tsc
+      # (pnpm typecheck) runs on. Take this out once vue-tsc supports it.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
