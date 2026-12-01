@@ -89,12 +89,13 @@ describe('robots.txt', () => {
       const longest = Math.max(...matches.map(rule => rule.length))
       return matches.some(rule => rule.length === longest && rule.allow)
     }
-    for (const path of ['/', '/en', '/about', '/en/terms', '/_nuxt/entry.js', '/preview.png']) expect(allowed(path), path).toBe(true)
+    for (const path of ['/', '/en', '/about', '/en/terms', '/_nuxt/entry.js', '/preview.png', '/sitemap.xml']) expect(allowed(path), path).toBe(true)
     for (const path of ['/l/JpCenY6Oea7uXrqEHNWwKQ', '/lists', '/settings', '/j/abc', '/aboutx', '/api/home', '/uploads/a.jpg']) expect(allowed(path), path).toBe(false)
   })
 
-  it('points to the sitemap by its whole address', () => {
+  it('points to the sitemap by its whole address, and lets search engines fetch it', () => {
     expect(robots).toContain(`Sitemap: ${origin}/sitemap.xml`)
+    expect(everyone).toContain('Allow: /sitemap.xml$')
   })
 })
 
