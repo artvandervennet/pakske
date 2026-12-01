@@ -61,13 +61,26 @@ const pageTitle = ref<HTMLElement>()
 // whole section along; then it goes to the page's heading.
 const { removeError, forget } = useForgetList(refresh, () => openedTitle.value ?? pageTitle.value)
 
-// Logged out, the page is the hero and the lists opened before; with none, one quiet sentence.
+// Logged out, the lists opened before come under the hero, when there are any.
 const showOpened = computed(() => loggedIn.value || opened.value.length > 0 || !!loadError.value)
 
-// Gesso paints a page's sections 1, 2, 3 in order, whichever of them are there.
+// Logged out, the page says what Pakske is: how it works, what else it does, and a way in. It is
+// what a search engine reads of the site, so it says it in words, not only in the hero's sentence.
+const howSteps = ['make', 'share', 'tick', 'surprise'] as const
+const moreParts = ['import', 'together', 'friends', 'santa'] as const
+
+// Gesso paints a page's sections 1, 2, 3 in order, whichever of them are there. The last band
+// before the footer, logged out, is in the deep paint, as Gesso's page anatomy has it.
 const paints = computed(() => {
   let paint = 0
-  return { yours: loggedIn.value ? ++paint : 0, opened: ++paint, given: given.value.length ? ++paint : 0, santa: ++paint }
+  return {
+    yours: loggedIn.value ? ++paint : 0,
+    opened: showOpened.value ? ++paint : 0,
+    given: given.value.length ? ++paint : 0,
+    santa: santa.value.length ? ++paint : 0,
+    how: loggedIn.value ? 0 : ++paint,
+    more: loggedIn.value ? 0 : ++paint,
+  }
 })
 </script>
 
@@ -138,15 +151,6 @@ const paints = computed(() => {
         </div>
       </div>
     </section>
-    <!-- One column, not Gesso's .section: that one keeps its first column for a title. -->
-    <div v-else class="band wide" data-paint="1">
-      <div class="inner">
-        <div class="empty">
-          <art-splatter pigment="complement" seed="none-opened" />
-          <p>{{ t('lists.visitedEmpty') }}</p>
-        </div>
-      </div>
-    </div>
 
     <section v-if="given.length" class="band section" :data-paint="paints.given" aria-labelledby="given-title">
       <div class="inner">
@@ -181,5 +185,58 @@ const paints = computed(() => {
       </div>
     </section>
 
+    <template v-if="!loggedIn">
+      <section class="band section" :data-paint="paints.how" aria-labelledby="how-title">
+        <div class="inner">
+          <div class="section-head">
+            <h2 id="how-title" class="section-title">{{ t('landing.how.title') }}</h2>
+            <p class="intro">{{ t('landing.how.intro') }}</p>
+          </div>
+          <div class="section-body">
+            <ol class="card-grid landing-cards landing-steps">
+              <li v-for="step in howSteps" :key="step" class="card">
+                <h3 class="landing-card-title">{{ t(`landing.how.${step}.title`) }}</h3>
+                <p>{{ t(`landing.how.${step}.text`) }}</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="band section" :data-paint="paints.more" aria-labelledby="more-title">
+        <div class="inner">
+          <div class="section-head">
+            <h2 id="more-title" class="section-title">{{ t('landing.more.title') }}</h2>
+          </div>
+          <div class="section-body">
+            <ul class="card-grid landing-cards">
+              <li v-for="part in moreParts" :key="part" class="card">
+                <h3 class="landing-card-title">{{ t(`landing.more.${part}.title`) }}</h3>
+                <p>{{ t(`landing.more.${part}.text`) }}</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band section" data-paint="deep" aria-labelledby="start-title">
+        <div class="inner">
+          <div class="section-head">
+            <h2 id="start-title" class="section-title">{{ t('landing.start.title') }}</h2>
+          </div>
+          <div class="section-body longform">
+            <p>{{ t('landing.start.text') }}</p>
+            <div class="actions landing-actions">
+              <art-button>
+                <NuxtLink :to="localePath('/register')">{{ t('auth.register') }}</NuxtLink>
+              </art-button>
+              <art-button variant="secondary">
+                <NuxtLink :to="localePath('/about')">{{ t('landing.start.about') }}</NuxtLink>
+              </art-button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </template>
   </div>
 </template>
