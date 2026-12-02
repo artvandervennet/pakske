@@ -60,12 +60,14 @@ export default defineNuxtConfig({
       authEmulatorHost: '',
     },
     public: {
-      // Who runs this site, for its privacy page and its terms (shared/utils/legal.ts). All
-      // three may stay empty; the pages then say "the person who runs this site".
+      // Who runs this site, for its privacy page, its terms and its accessibility statement
+      // (shared/utils/legal.ts). All four may stay empty; the pages then say "the person who runs
+      // this site".
       operator: {
         // NUXT_PUBLIC_OPERATOR_NAME: the person or organisation that answers for the site.
         name: '',
-        // NUXT_PUBLIC_OPERATOR_EMAIL: where questions about someone's data go. Shown on both pages.
+        // NUXT_PUBLIC_OPERATOR_EMAIL: where questions about someone's data, and reports of an
+        // accessibility problem, go. Shown on all three pages.
         email: '',
         // NUXT_PUBLIC_OPERATOR_NETWORK: a company whose tunnel or proxy carries the traffic, e.g. Cloudflare.
         network: '',

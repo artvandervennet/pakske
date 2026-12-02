@@ -22,6 +22,7 @@ const localePath = useLocalePath()
         <NuxtLink :to="localePath('/about')">{{ t('footer.about') }}</NuxtLink>
         <NuxtLink :to="localePath('/privacy')">{{ t('footer.privacy') }}</NuxtLink>
         <NuxtLink :to="localePath('/terms')">{{ t('footer.terms') }}</NuxtLink>
+        <NuxtLink :to="localePath('/accessibility')">{{ t('footer.accessibility') }}</NuxtLink>
       </nav>
       <SchemeButton />
       <art-signature :year="year">Art Van der Vennet</art-signature>

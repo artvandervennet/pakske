@@ -11,7 +11,7 @@ export const SITE_LANGUAGES = [
 ] as const
 
 /** The pages search engines may index, as the default language has them. */
-export const INDEXED_PAGES = ['/', '/about', '/privacy', '/terms'] as const
+export const INDEXED_PAGES = ['/', '/about', '/privacy', '/terms', '/accessibility'] as const
 
 /** A page's address in one language: "/about" in English is "/en/about", "/" is "/en". */
 export function pathIn(prefix: string, page: string): string {

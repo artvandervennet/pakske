@@ -13,11 +13,13 @@ describe('the pages search engines may index', () => {
     ['/about', '/about'],
     ['/privacy', '/privacy'],
     ['/terms', '/terms'],
+    ['/accessibility', '/accessibility'],
     ['/en', '/'],
     ['/en/', '/'],
     ['/en/about', '/about'],
     ['/en/privacy', '/privacy'],
     ['/en/terms', '/terms'],
+    ['/en/accessibility', '/accessibility'],
     ['/about/', '/about'],
   ])('include %s, the page %s', (path, page) => {
     expect(indexedPage(path)).toBe(page)
@@ -57,7 +59,7 @@ describe('robots.txt', () => {
 
   it('closes everything to search engines but the indexed pages and what they load', () => {
     expect(everyone).toContain('Disallow: /*')
-    for (const path of ['/', '/about', '/privacy', '/terms', '/en', '/en/about', '/en/privacy', '/en/terms']) {
+    for (const path of ['/', '/about', '/privacy', '/terms', '/accessibility', '/en', '/en/about', '/en/privacy', '/en/terms', '/en/accessibility']) {
       expect(everyone).toContain(`Allow: ${path}$`)
     }
     expect(everyone).toContain('Allow: /_nuxt/')
@@ -107,6 +109,7 @@ describe('the sitemap', () => {
     expect(locs.sort()).toEqual([
       `${origin}/`, `${origin}/about`, `${origin}/en`, `${origin}/en/about`,
       `${origin}/en/privacy`, `${origin}/en/terms`, `${origin}/privacy`, `${origin}/terms`,
+      `${origin}/accessibility`, `${origin}/en/accessibility`,
     ].sort())
   })
 

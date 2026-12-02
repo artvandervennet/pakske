@@ -694,6 +694,7 @@
     "about": "About",
     "privacy": "Privacy",
     "terms": "Terms",
+    "accessibility": "Accessibility",
     "issue": "Something not quite right, or something missing? {link}.",
     "issueLink": "Open an issue on GitHub"
   },
@@ -896,6 +897,49 @@
       "date": "These terms can change, and the date at the top says when they last did. If you keep using the site after that, the new terms apply to you.",
       "mail": "Questions go to this address:",
       "ask": "Take your questions to whoever runs the site."
+    }
+  },
+  "accessibility": {
+    "title": "Accessibility",
+    "lead": "How well this site works for people with a disability, what doesn’t work yet, and where to report it.",
+    "updated": "Last changed on 2 December 2026.",
+    "statement": {
+      "title": "About this statement",
+      "named": "{operator} aims to make this site accessible to everyone, including people with a disability.",
+      "unnamed": "Whoever runs this site aims to make it accessible to everyone, including people with a disability.",
+      "scope": "This statement covers every page of this site, including the ones you need to log in for.",
+      "model": "It follows the model that Belgian public bodies use, from Commission Implementing Decision (EU) 2018/1523. The law of 19 July 2018 that requires public bodies to use it doesn’t cover a site like this one. It follows the model of its own accord."
+    },
+    "status": {
+      "title": "Compliance status",
+      "partial": "This site partially complies with the European standard EN 301 549, which takes over the requirements of WCAG 2.1 at level AA for websites. The requirements it doesn’t meet are listed below."
+    },
+    "content": {
+      "title": "Content that isn’t accessible",
+      "intro": "This content isn’t accessible, because it doesn’t meet the standard:",
+      "photos": "A wish’s photo has no text alternative. The title and the description say what the wish is, but what only shows in the photo, such as a colour or a model, doesn’t reach a screen reader. (WCAG 1.1.1, non-text content)",
+      "count": "On a wish that asks for more than one, the button to give one more shows only how many you already give. Its name is “One more of” and the title of the wish, so someone who uses the site by voice can’t call it by the number on it. (WCAG 2.5.3, label in name)",
+      "outside": "What visitors put on the site themselves, such as the titles and descriptions of their wishes, is outside this statement, and so are the shops’ sites the links lead to."
+    },
+    "method": {
+      "title": "How this statement was made",
+      "date": "This statement was drawn up on 2 December 2026.",
+      "self": "It rests on a self-assessment. The pages for someone who isn’t logged in and those of a logged-in account, with a list as its owner and as a buyer see it, were tested with axe-core against the requirements of WCAG 2.0, 2.1 and 2.2 at levels A and AA. That was done in the light and the dark colour scheme, on a screen 1280 and 320 pixels wide. On the wide screen also with a wish opened, in a list’s edit mode, with each window open (sharing, importing, notices, an enlarged photo, deleting the account) and on the pages behind a shared link.",
+      "manual": "With only a keyboard, these were checked: whether you can see where the focus is on the main pages, whether each window opens and closes again with Escape, with the focus back on the button that opened it, and whether you can open a wish and reorder a list’s wishes without dragging. Also checked by hand were the contrast where the test couldn’t decide it, and how text looks with wider line, letter and word spacing.",
+      "untested": "The site hasn’t been tested with a screen reader, or by people with a disability."
+    },
+    "feedback": {
+      "title": "Feedback and contact details",
+      "stuck": "If you get stuck on the site, or find something that isn’t accessible, report it. Say which page it was on and what you use, such as a screen reader or magnification.",
+      "mail": "Send it to this address:",
+      "ask": "Tell whoever runs the site.",
+      "software": "If the problem is in the software itself, you can also report it to Pakske, where anyone can read it:",
+      "issue": "Open an issue on GitHub"
+    },
+    "enforcement": {
+      "title": "Enforcement procedure",
+      "public": "This site isn’t run by the government, so the complaints procedure of the law of 19 July 2018 doesn’t apply to it.",
+      "unia": "If you get no answer or the answer doesn’t settle it, and you feel the site shuts you out because of a disability, you can report it to Unia, the Belgian equal opportunities body, at unia.be."
     }
   },
   "error": {

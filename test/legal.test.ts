@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { aboutOutline } from '../shared/utils/about'
-import { privacyOutline, termsOutline, type LegalSection, type Operator } from '../shared/utils/legal'
+import { accessibilityOutline, privacyOutline, termsOutline, type LegalSection, type Operator } from '../shared/utils/legal'
 
-// The privacy and terms pages, and the about page, are built from an outline that names their
-// sentences. Nothing else reads those sentences, so this checks that each one exists, that none is
-// left over, and that a sentence which names the operator is only used when the site knows who
+// The privacy and terms pages, the accessibility statement and the about page are built from an
+// outline that names their sentences. Nothing else reads those sentences, so this checks that each
+// one exists, that none is left over, and that a sentence which names the operator is only used when the site knows who
 // that is.
 
 type Messages = { [key: string]: string | Messages }
@@ -47,7 +47,7 @@ const given = (operator: Operator) => [
   ...(operator.backups ? ['backups'] : []),
 ]
 
-const pages = { privacy: privacyOutline, terms: termsOutline, about: () => aboutOutline }
+const pages = { privacy: privacyOutline, terms: termsOutline, accessibility: accessibilityOutline, about: () => aboutOutline }
 /** The sentences the page itself shows around the outline. */
 const HEAD = ['title', 'lead', 'updated']
 
@@ -143,5 +143,28 @@ describe('the links on the terms page', () => {
   it('lead to the privacy page and to the source code', () => {
     expect(blocksOf(termsOutline(nobody), 'content')).toContainEqual({ kind: 'link', key: 'terms.content.privacy', to: '/privacy' })
     expect(blocksOf(termsOutline(nobody), 'software')).toContainEqual({ kind: 'link', key: 'terms.software.source', to: 'https://github.com/artvandervennet/pakske' })
+  })
+})
+
+describe('the accessibility statement', () => {
+  it('names who runs the site when it knows, and says so without a name when it does not', () => {
+    expect(keysOf(accessibilityOutline(art), 'statement')).toContain('accessibility.statement.named')
+    expect(keysOf(accessibilityOutline(nobody), 'statement')).toContain('accessibility.statement.unnamed')
+    expect(keysOf(accessibilityOutline(nobody), 'statement')).not.toContain('accessibility.statement.named')
+  })
+
+  it('takes reports at the site\'s address, or sends them to whoever runs it', () => {
+    expect(blocksOf(accessibilityOutline(art), 'feedback')).toContainEqual({ kind: 'mail', address: 'art@example.test' })
+    expect(keysOf(accessibilityOutline(art), 'feedback')).toContain('accessibility.feedback.mail')
+    expect(blocksOf(accessibilityOutline(nobody), 'feedback').some(block => block.kind === 'mail')).toBe(false)
+    expect(keysOf(accessibilityOutline(nobody), 'feedback')).toContain('accessibility.feedback.ask')
+  })
+
+  it('links to a new issue for a problem in the software', () => {
+    expect(blocksOf(accessibilityOutline(nobody), 'feedback')).toContainEqual({ kind: 'link', key: 'accessibility.feedback.issue', to: 'https://github.com/artvandervennet/pakske/issues/new/choose' })
+  })
+
+  it('has the sections of the model statement, in its order', () => {
+    expect(accessibilityOutline(art).map(section => section.id)).toEqual(['statement', 'status', 'content', 'method', 'feedback', 'enforcement'])
   })
 })
