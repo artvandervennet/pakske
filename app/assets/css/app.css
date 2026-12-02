@@ -137,7 +137,8 @@ art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-r
 
 /* The footer follows a section in another paint here, so it needs room of its own above. */
 .page-footer .inner { padding-block-start: var(--space-12); }
-.page-footer nav { display: flex; gap: var(--space-4); align-items: baseline; }
+/* The links wrap on a narrow phone; their own padding keeps the lines apart. */
+.page-footer nav { display: flex; flex-wrap: wrap; column-gap: var(--space-4); align-items: baseline; }
 /* Each link is as tall as a finger needs, like every other control. */
 .page-footer nav > * { padding-block: var(--space-3); }
 /* Light, dark or the system's (SchemeButton.vue): Gesso's <art-scheme> in the page's language.

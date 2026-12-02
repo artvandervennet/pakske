@@ -694,6 +694,7 @@
     "about": "Over Pakske",
     "privacy": "Privacy",
     "terms": "Voorwaarden",
+    "accessibility": "Toegankelijkheid",
     "issue": "Klopt er iets niet, of mis je iets? {link}.",
     "issueLink": "Maak een issue aan op GitHub"
   },
@@ -896,6 +897,49 @@
       "date": "Deze voorwaarden kunnen wijzigen, en de datum bovenaan zegt wanneer dat het laatst gebeurde. Blijf je de site daarna gebruiken, dan gelden de nieuwe voorwaarden voor jou.",
       "mail": "Vragen stuur je naar dit adres:",
       "ask": "Met vragen ga je naar wie de site beheert."
+    }
+  },
+  "accessibility": {
+    "title": "Toegankelijkheid",
+    "lead": "Hoe goed deze site werkt voor wie een beperking heeft, wat nog niet werkt, en waar je dat meldt.",
+    "updated": "Laatst gewijzigd op 2 december 2026.",
+    "statement": {
+      "title": "Over deze verklaring",
+      "named": "{operator} streeft ernaar deze site toegankelijk te maken voor iedereen, ook voor wie een beperking heeft.",
+      "unnamed": "Wie deze site beheert, streeft ernaar ze toegankelijk te maken voor iedereen, ook voor wie een beperking heeft.",
+      "scope": "Deze verklaring geldt voor alle pagina’s van deze site, ook die waarvoor je moet inloggen.",
+      "model": "Ze volgt het model dat Belgische overheden gebruiken, uit Uitvoeringsbesluit (EU) 2018/1523 van de Europese Commissie. De wet van 19 juli 2018 die overheden dat model oplegt, geldt niet voor een site als deze. Ze volgt het uit eigen beweging."
+    },
+    "status": {
+      "title": "Nalevingsstatus",
+      "partial": "Deze site voldoet gedeeltelijk aan de Europese norm EN 301 549, die voor websites de eisen van WCAG 2.1 op niveau AA overneemt. De eisen waaraan ze niet voldoet, staan hieronder."
+    },
+    "content": {
+      "title": "Niet-toegankelijke inhoud",
+      "intro": "Deze inhoud is niet toegankelijk, omdat hij niet aan de norm voldoet:",
+      "photos": "Een foto bij een wens heeft geen tekstalternatief. Wat de wens is, zeggen de titel en de beschrijving, maar wat alleen op de foto te zien is, zoals een kleur of een model, hoor je niet met een schermlezer. (WCAG 1.1.1, niet-tekstuele content)",
+      "count": "Bij een wens waarvan er meer dan één gevraagd is, toont de knop om er nog een te geven alleen hoeveel je er al geeft. Zijn naam is “Eén meer van” met de titel van de wens, dus wie de site met spraak bedient, kan hem niet aanspreken met het getal dat erop staat. (WCAG 2.5.3, label in naam)",
+      "outside": "Wat bezoekers zelf op de site zetten, zoals de titels en beschrijvingen van hun wensen, valt buiten deze verklaring, net als de sites van de winkels waar de links naartoe gaan."
+    },
+    "method": {
+      "title": "Opstelling van deze verklaring",
+      "date": "Deze verklaring is opgesteld op 2 december 2026.",
+      "self": "Ze steunt op een zelfbeoordeling. De pagina’s voor wie niet ingelogd is en die van een ingelogd account, met een lijst zoals de eigenaar en zoals een koper die ziet, zijn getest met axe-core tegen de eisen van WCAG 2.0, 2.1 en 2.2 op niveau A en AA. Dat gebeurde in het lichte en het donkere kleurenschema, op een scherm van 1280 en van 320 pixels breed. Op het brede scherm ook met een wens open, in de bewerkmodus van een lijst, met elk venster open (delen, importeren, meldingen, een foto vergroot, account verwijderen) en op de pagina’s achter een gedeelde link.",
+      "manual": "Met alleen een toetsenbord is nagekeken of je op de belangrijkste pagina’s ziet waar de focus staat, of elk venster opengaat en met Escape weer sluit, met de focus terug op de knop die het opende, en of je een wens kunt openen en de wensen van een lijst kunt herschikken zonder te slepen. Met de hand is ook het contrast nagekeken waar de test dat niet kon bepalen, en hoe tekst met ruimere regel-, letter- en woordafstand eruitziet.",
+      "untested": "De site is niet getest met een schermlezer, en niet door mensen met een beperking."
+    },
+    "feedback": {
+      "title": "Feedback en contactgegevens",
+      "stuck": "Loop je vast op de site, of vind je iets wat niet toegankelijk is, laat het dan weten. Zeg erbij op welke pagina het was en wat je gebruikt, zoals een schermlezer of vergroting.",
+      "mail": "Stuur het naar dit adres:",
+      "ask": "Meld het aan wie de site beheert.",
+      "software": "Zit het probleem in de software zelf, dan kun je het ook melden bij Pakske, waar iedereen het kan lezen:",
+      "issue": "Maak een issue aan op GitHub"
+    },
+    "enforcement": {
+      "title": "Handhavingsprocedure",
+      "public": "Deze site is niet van de overheid, dus de klachtenprocedure van de wet van 19 juli 2018 geldt er niet voor.",
+      "unia": "Krijg je geen antwoord of lost het antwoord het niet op, en vind je dat de site je uitsluit door een handicap, dan kun je dat melden bij Unia, de Belgische instelling voor gelijke kansen, op unia.be."
     }
   },
   "error": {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { LegalSection } from '#shared/utils/legal'
 
-// The privacy page and the terms: a title band and one column of text, built from an outline of
+// The privacy page, the terms and the accessibility statement: a title band and one column of text, built from an outline of
 // sentences (shared/utils/legal.ts). `params` fills in who runs the site where a sentence says so.
-const props = defineProps<{ name: 'privacy' | 'terms', sections: LegalSection[], params: Record<string, string> }>()
+const props = defineProps<{ name: 'privacy' | 'terms' | 'accessibility', sections: LegalSection[], params: Record<string, string> }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()

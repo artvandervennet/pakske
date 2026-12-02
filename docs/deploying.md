@@ -22,8 +22,8 @@ The site listens on port 3000. Data lives in the Docker volume `pakske-data`.
 | `NUXT_OAUTH_GOOGLE_CLIENT_ID` | empty | With the two below: offers "Doorgaan met Google". Empty: email and password only. |
 | `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` | empty | The secret of that OAuth client. |
 | `NUXT_OAUTH_GOOGLE_REDIRECT_URL` | empty | The site's address followed by `/auth/google`, the same as the authorised redirect URI at Google. |
-| `NUXT_PUBLIC_OPERATOR_NAME` | empty | Who runs the site: you. Shown on the privacy page and the terms. Empty: they say "the person who runs this site". |
-| `NUXT_PUBLIC_OPERATOR_EMAIL` | empty | Where people send questions about their data. Shown on both pages. |
+| `NUXT_PUBLIC_OPERATOR_NAME` | empty | Who runs the site: you. Shown on the privacy page, the terms and the accessibility statement. Empty: they say "the person who runs this site". |
+| `NUXT_PUBLIC_OPERATOR_EMAIL` | empty | Where people send questions about their data and report an accessibility problem. Shown on all three pages. |
 | `NUXT_PUBLIC_OPERATOR_NETWORK` | empty | The company whose tunnel or proxy carries the traffic, such as `Cloudflare`. The privacy page then names it. |
 | `NUXT_PUBLIC_OPERATOR_BACKUPS` | empty | The company that stores the nightly backups `deploy/backup.sh` makes, such as `Cloudflare`. The privacy page then names it and says a backup is kept 30 days. |
 | `PORT` | `3000` | The port on the host. |

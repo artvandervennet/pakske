@@ -221,11 +221,13 @@ preview /en; has "the home page says what the site is, in the page's language" '
 page sis; check "sis opens the page" 200
 has "… and the HTML names mom, who bought" Moeke; has "… and holds mom's note" geheimpje
 
-echo "── the privacy page, the terms and the about page"
+echo "── the privacy page, the terms, the accessibility statement and the about page"
 status_of /privacy; check "a visitor opens the privacy page" 200; has "… in Dutch" "Wie je gegevens bewaart"
 status_of /en/privacy; check "… and the English one" 200; has "… in English" "Who keeps your data"
 status_of /terms; check "a visitor opens the terms" 200; has "… which link to the privacy page" 'href="/privacy"'
 status_of /en/terms; check "… and the English ones" 200; has "… which link to the English privacy page" 'href="/en/privacy"'
+status_of /accessibility; check "a visitor opens the accessibility statement" 200; has "… in Dutch" "Nalevingsstatus"
+status_of /en/accessibility; check "… and the English one" 200; has "… in English" "Compliance status"; has "… which every footer links to" 'href="/en/accessibility"'
 status_of /about; check "a visitor opens the about page" 200; has "… in Dutch" "Wat Pakske is"; has "… which the footer links to" 'href="/about"'
 status_of /en/about; check "… and the English one" 200; has "… in English" "What Pakske is"; has "… which links to the English terms" 'href="/en/terms"'
 
@@ -233,7 +235,7 @@ echo "── search engines: the pages about the site, and nothing else"
 status_of /robots.txt; check "robots.txt is there" 200; has "… names the sitemap by its whole address" "Sitemap: $BASE/sitemap.xml"; has "… and closes the rest" "Disallow: /"
 status_of /sitemap.xml; check "the sitemap is there" 200; has "… with the English about page" "<loc>$BASE/en/about</loc>"; lacks "… and no list" "/l/"
 robots_tag() { curl -s -D - -o /dev/null -b "$TMP/${2:-anon}.jar" "$BASE$1" | grep -i '^x-robots-tag:' | tr -d '\r'; }
-for path in / /en /about /en/privacy /terms; do
+for path in / /en /about /en/privacy /terms /accessibility; do
   tag=$(robots_tag "$path"); if [ -z "$tag" ]; then ok "$path may be indexed"; else bad "$path says $tag"; fi
 done
 for path in "/l/$TOKEN" "/en/l/$TOKEN" /lists /login /register /settings /api/home /j/nothing; do
