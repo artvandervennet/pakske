@@ -41,11 +41,15 @@ export type PublicWish = z.infer<typeof publicWishSchema>
  */
 const sharedWith = z.array(z.string())
 
+/** The group the wish is in on this list, by id (see `ListView.sections`); null for none. */
+const section = z.number().int().nullable()
+
 /** For a visitor who isn't logged in: the wish only. */
 export const anonWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('anon'),
   sharedWith,
+  section,
 })
 
 /** For an owner of the wish: the wish and their own purchase, nothing about anyone else. */
@@ -64,6 +68,7 @@ export const ownerWishSchema = z.strictObject({
   })),
   /** Another list shows the wish too, so taking it off this one doesn't delete it. */
   alsoElsewhere: z.boolean(),
+  section,
 })
 
 /** For a logged-in visitor who doesn't own the wish: every purchase and the notes. */
@@ -71,6 +76,7 @@ export const buyerWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('buyer'),
   sharedWith,
+  section,
   /** No longer on this list (taken off, deleted, or the list deleted), and someone has bought it. */
   removed: z.boolean(),
   bought: z.number().int(),
@@ -116,6 +122,16 @@ export interface ListThread {
   messages: ThreadMessage[]
 }
 
+/**
+ * A group of wishes on a list, under a heading. Everyone who opens the list gets the same groups.
+ * `folded` is the owners' choice that it opens folded to one row.
+ */
+export interface ListSection {
+  id: number
+  title: string
+  folded: boolean
+}
+
 /** A list as one viewer gets it. The page shows this and nothing else. */
 export interface ListView {
   token: string
@@ -135,6 +151,11 @@ export interface ListView {
    * viewer was giving, each with their own purchase alone, to lower or take back.
    */
   old: boolean
+  /**
+   * The list's groups, in the owners' order. The wishes without a group come first, then each
+   * group's. Empty on a deleted list and at an address the list no longer has.
+   */
+  sections: ListSection[]
   wishes: WishView[]
   /**
    * The list's owners as this viewer may ask them to be friends, with what was asked already.

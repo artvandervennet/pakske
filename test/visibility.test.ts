@@ -10,6 +10,7 @@ import { removePurchase, setPurchase } from '../server/domain/purchases'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
 import { undoLink } from '../server/domain/undo'
 import { createUser } from '../server/domain/users'
+import { addSection, deleteSection, updateSection } from '../server/domain/sections'
 import { deleteWish, deleteWishes, reorderWishes, setWishImage, updateWish } from '../server/domain/wishes'
 import { wishInput } from '../shared/schemas/input'
 import { anonWishSchema, buyerWishSchema, ownerWishSchema, type BuyerWish } from '../shared/schemas/list'
@@ -32,7 +33,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 /**
- * Art's list with four wishes. With `buyersActive`, mom and sis buy three of them and write
+ * Art's list with four wishes, the book and the socks in a group of their own. With `buyersActive`, mom and sis buy three of them and write
  * notes; that is the only difference between the two worlds. Afterwards, in both, Art lowers the
  * amount of the book below what sis bought and deletes the socks, which mom had bought.
  * Nobody ever buys the puzzles.
@@ -48,6 +49,8 @@ function world(buyersActive: boolean) {
   const puzzles = addWishTo(db, art.id, token, 'Puzzels', null)
   const book = addWishTo(db, art.id, token, 'Boek', 2)
   const socks = addWishTo(db, art.id, token, 'Sokken', 1)
+  const presents = addSection(db, art.id, token, { title: 'Cadeautjes' })
+  reorderWishes(db, art.id, token, { wishIds: [plugs.id, puzzles.id], sections: [{ id: presents.id, wishIds: [book.id, socks.id] }] })
 
   if (buyersActive) {
     vi.advanceTimersByTime(60_000)
@@ -65,7 +68,7 @@ function world(buyersActive: boolean) {
   deleteWish(db, art.id, token, socks.id)
   vi.setSystemTime(START)
 
-  return { db, token, art, mom, sis, plugs, puzzles, book, socks }
+  return { db, token, art, mom, sis, plugs, puzzles, book, socks, presents }
 }
 
 describe('the owner and visitors who are not logged in', () => {
@@ -132,12 +135,33 @@ describe('the owner and visitors who are not logged in', () => {
     const quiet = world(false)
     const busy = world(true)
     for (const { db, token, art, plugs, puzzles, book } of [quiet, busy]) {
-      expect(codeOf(() => reorderWishes(db, art.id, token, [book.id, puzzles.id, plugs.id]))).toBeUndefined()
+      expect(codeOf(() => reorderWishes(db, art.id, token, { wishIds: [book.id, puzzles.id, plugs.id] }))).toBeUndefined()
       expect(codeOf(() => deleteWishes(db, art.id, token, [plugs.id, puzzles.id]))).toBeUndefined()
     }
     expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
     expect(getListView(busy.db, busy.token, null)).toEqual(getListView(quiet.db, quiet.token, null))
     expect(titles(getListView(busy.db, busy.token, busy.art.id))).toEqual(['Boek'])
+  })
+
+  it('gives them the same groups, with wishes in them, whether or not anyone bought or wrote', () => {
+    const quiet = world(false)
+    const busy = world(true)
+    const owner = getListView(busy.db, busy.token, busy.art.id)!
+    expect(owner.sections).toEqual([{ id: busy.presents.id, title: 'Cadeautjes', folded: false }])
+    expect(wishIn(owner, busy.book.id)!.section).toBe(busy.presents.id)
+    expect(wishIn(getListView(busy.db, busy.token, null), busy.book.id)!.section).toBe(busy.presents.id)
+    for (const { db, token, art, plugs, presents } of [quiet, busy]) {
+      updateSection(db, art.id, token, presents.id, { title: 'Lezen', folded: true })
+      expect(codeOf(() => reorderWishes(db, art.id, token, { wishIds: [], sections: [{ id: presents.id, wishIds: [plugs.id] }] }))).toBeUndefined()
+    }
+    expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
+    expect(getListView(busy.db, busy.token, null)).toEqual(getListView(quiet.db, quiet.token, null))
+    for (const { db, token, art, presents } of [quiet, busy]) {
+      expect(codeOf(() => deleteSection(db, art.id, token, presents.id))).toBeUndefined()
+    }
+    expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
+    expect(getListView(busy.db, busy.token, null)).toEqual(getListView(quiet.db, quiet.token, null))
+    expect(getListView(busy.db, busy.token, null)!.sections).toEqual([])
   })
 
   it('gives the same list to the owner after their own tick was refused', () => {

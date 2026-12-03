@@ -2,15 +2,19 @@ import { and, asc, eq, inArray, min, ne } from 'drizzle-orm'
 import type { AnonWish, BuyerWish, ListView, OwnerWish, WishView } from '../../shared/schemas/list'
 import { keptForBuyers, leftListAt } from '../../shared/utils/kept-for-buyers'
 import type { Db } from '../db/client'
-import { listOldTokens, listOwners, lists, listWishes, notes, purchases, users, wishOwners, wishes } from '../db/schema'
-import { onListNow } from './placement'
+import { listOldTokens, listOwners, listSections, lists, listWishes, notes, purchases, users, wishOwners, wishes } from '../db/schema'
+import { inListOrder, onListNow } from './placement'
 import { livePublicWishes, toPublicWish } from './public-wishes'
+import { sectionsOf } from './sections'
 import { mayUnlink } from './sharing'
 
 // The one place that decides what a viewer gets for each wish on a list. The page renders what
 // comes back and nothing else, so anything an owner must not learn has to stay out of here.
 
 type WishRow = typeof wishes.$inferSelect
+
+/** A wish with the group it is in on this list, which comes from the placement alone. */
+type Placed = { wish: WishRow, section: number | null }
 
 /** Who a wish belongs to, the earliest first, and whether a list other than this one shows it. */
 type Joint = { owners: { id: number, name: string }[], elsewhere: boolean }
@@ -66,8 +70,8 @@ function namesBeyondList(joint: (wishId: number) => Joint, listOwnerIds: Set<num
 /** For a visitor who isn't logged in: the live wishes and whose they are, nothing else. */
 function anonWishes(db: Db, listId: number, listOwnerIds: Set<number>): AnonWish[] {
   const live = livePublicWishes(db, listId)
-  const sharedWith = namesBeyondList(jointDetails(db, listId, live.map(wish => wish.id)), listOwnerIds, null)
-  return live.map(wish => ({ ...wish, role: 'anon', sharedWith: sharedWith(wish.id) }))
+  const sharedWith = namesBeyondList(jointDetails(db, listId, live.map(({ wish }) => wish.id)), listOwnerIds, null)
+  return live.map(({ wish, section }) => ({ ...wish, role: 'anon', sharedWith: sharedWith(wish.id), section }))
 }
 
 /**
@@ -77,20 +81,21 @@ function anonWishes(db: Db, listId: number, listOwnerIds: Set<number>): AnonWish
  */
 function ownerWishes(
   db: Db,
-  rows: WishRow[],
+  rows: Placed[],
   viewerId: number,
   joint: (wishId: number) => Joint,
   sharedWith: (wishId: number) => string[],
 ): OwnerWish[] {
   if (rows.length === 0) return []
   const own = db.select({ wishId: purchases.wishId, quantity: purchases.quantity }).from(purchases)
-    .where(and(eq(purchases.userId, viewerId), inArray(purchases.wishId, rows.map(row => row.id))))
+    .where(and(eq(purchases.userId, viewerId), inArray(purchases.wishId, rows.map(({ wish }) => wish.id))))
     .all()
-  return rows.map((row) => {
+  return rows.map(({ wish: row, section }) => {
     const { owners, elsewhere } = joint(row.id)
     return {
       ...toPublicWish(row),
       role: 'owner',
+      section,
       mine: own.find(p => p.wishId === row.id)?.quantity ?? 0,
       sharedWith: sharedWith(row.id),
       coOwners: owners
@@ -110,7 +115,7 @@ function ownerWishes(
  */
 function buyerWishes(
   db: Db,
-  rows: { wish: WishRow, removed: boolean }[],
+  rows: (Placed & { removed: boolean })[],
   viewerId: number,
   sharedWith: (wishId: number) => string[],
 ): BuyerWish[] {
@@ -132,13 +137,14 @@ function buyerWishes(
     .orderBy(asc(notes.createdAt), asc(notes.id))
     .all()
 
-  return rows.flatMap(({ wish: row, removed }) => {
+  return rows.flatMap(({ wish: row, section, removed }) => {
     const wishPurchases = bought.filter(p => p.wishId === row.id)
     if (removed && !wishPurchases.some(p => p.userId === viewerId)) return []
     return [{
       ...toPublicWish(row),
       role: 'buyer',
       sharedWith: sharedWith(row.id),
+      section,
       removed,
       bought: wishPurchases.reduce((sum, p) => sum + p.quantity, 0),
       mine: wishPurchases.find(p => p.userId === viewerId)?.quantity ?? 0,
@@ -177,25 +183,28 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
   const deleted = list.deletedAt !== null
   if (deleted && (viewerId === null || viewerOwnsList)) return undefined
 
-  // A deleted list is only still open for what its buyers had ticked: the note was for choosing.
+  // A deleted list is only still open for what its buyers had ticked: the note and the groups were
+  // for choosing.
   const note = deleted ? null : list.note
-  const view = { token: list.token, title: list.title, note, owners: owners.map(owner => owner.name), viewerOwnsList, deleted, old: false }
+  const sections = deleted ? [] : sectionsOf(db, list.id)
+  const view = { token: list.token, title: list.title, note, owners: owners.map(owner => owner.name), viewerOwnsList, deleted, old: false, sections }
   const listOwnerIds = new Set(owners.map(owner => owner.userId))
   if (viewerId === null) return { ...view, wishes: anonWishes(db, list.id, listOwnerIds) }
 
-  // Every wish the list has ever shown, with whether it is on the list now and whether the viewer
-  // is one of its owners.
-  const rows = db.select({ wish: wishes, removedAt: listWishes.removedAt, clearedAt: listWishes.clearedAt, ownerId: wishOwners.userId }).from(listWishes)
+  // Every wish the list has ever shown, with its group there, whether it is on the list now and
+  // whether the viewer is one of its owners.
+  const rows = inListOrder(db.select({ wish: wishes, section: listSections.id, removedAt: listWishes.removedAt, clearedAt: listWishes.clearedAt, ownerId: wishOwners.userId }).from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .leftJoin(wishOwners, and(eq(wishOwners.wishId, wishes.id), eq(wishOwners.userId, viewerId)))
     .where(eq(listWishes.listId, list.id))
-    .orderBy(asc(listWishes.position), asc(wishes.createdAt), asc(wishes.id))
+    .$dynamic())
     .all()
     .map((row) => {
       const leftAt = leftListAt(row.removedAt, row.wish.deletedAt, list.deletedAt)
-      return { wish: row.wish, owns: row.ownerId !== null, live: leftAt === null, leftAt, clearedAt: row.clearedAt }
+      const section = deleted ? null : row.section
+      return { wish: row.wish, section, owns: row.ownerId !== null, live: leftAt === null, leftAt, clearedAt: row.clearedAt }
     })
-  const owned = rows.filter(row => row.live && row.owns).map(row => row.wish)
+  const owned = rows.filter(row => row.live && row.owns)
   // Buyer rows go only to someone who owns neither the wish nor the list, so a wish that left the
   // list reads the same to both kinds of owner whatever buyers did: also to whoever stopped owning
   // it by taking it off, and for wishes deleted in step one, which kept their owners. A list's
@@ -205,9 +214,9 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
   const now = new Date()
   const forBuyers = rows
     .filter(row => !row.owns && !viewerOwnsList && (row.leftAt === null || keptForBuyers(row.leftAt, row.clearedAt, now)))
-    .map(row => ({ wish: row.wish, removed: !row.live }))
+    .map(row => ({ wish: row.wish, section: row.section, removed: !row.live }))
 
-  const joint = jointDetails(db, list.id, [...owned.map(wish => wish.id), ...forBuyers.map(row => row.wish.id)])
+  const joint = jointDetails(db, list.id, [...owned.map(row => row.wish.id), ...forBuyers.map(row => row.wish.id)])
   const sharedWith = namesBeyondList(joint, listOwnerIds, viewerId)
 
   const byId = new Map<number, WishView>()
@@ -265,10 +274,13 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
     viewerOwnsList: false,
     deleted: false,
     old: true,
+    // Groups were for choosing, and there is nothing left to choose here.
+    sections: [],
     wishes: given.map(({ wish, name, quantity, anonymous }): BuyerWish => ({
       ...toPublicWish(wish),
       role: 'buyer',
       sharedWith: [],
+      section: null,
       // Not live here: the page offers less or nothing, never more.
       removed: true,
       bought: quantity,

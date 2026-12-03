@@ -1,8 +1,8 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { PublicWish } from '../../shared/schemas/list'
 import type { Db } from '../db/client'
-import { lists, listWishes, wishes } from '../db/schema'
-import { onListNow } from './placement'
+import { listSections, lists, listWishes, wishes } from '../db/schema'
+import { inListOrder, onListNow } from './placement'
 
 // What every viewer of a list gets for a wish. This file only knows about wishes and the list
 // they are on; what buyers did lives elsewhere and is not imported here. A test checks that.
@@ -22,13 +22,16 @@ export function toPublicWish(row: typeof wishes.$inferSelect): PublicWish {
   }
 }
 
-/** The wishes on a list now, in the list's order. The order depends on nothing but what its owners did. */
-export function livePublicWishes(db: Db, listId: number): PublicWish[] {
-  return db.select({ wish: wishes }).from(listWishes)
+/**
+ * The wishes on a list now, in the list's order, each with the group it is in there (null for
+ * none). The order and the groups depend on nothing but what its owners did.
+ */
+export function livePublicWishes(db: Db, listId: number): { wish: PublicWish, section: number | null }[] {
+  return inListOrder(db.select({ wish: wishes, section: listSections.id }).from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .innerJoin(lists, eq(lists.id, listWishes.listId))
     .where(and(eq(listWishes.listId, listId), onListNow))
-    .orderBy(asc(listWishes.position), asc(wishes.createdAt), asc(wishes.id))
+    .$dynamic())
     .all()
-    .map(({ wish }) => toPublicWish(wish))
+    .map(({ wish, section }) => ({ wish: toPublicWish(wish), section }))
 }

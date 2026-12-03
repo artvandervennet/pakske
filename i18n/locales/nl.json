@@ -964,6 +964,7 @@
     "list_limit_ever": "Je hebt al zoveel lijsten gemaakt als één account mag. Vraag het aan wie de site beheert.",
     "wish_limit": "Deze lijst zit vol. Verwijder eerst een wens.",
     "wish_limit_ever": "Deze lijst heeft te veel wensen gehad. Maak een nieuwe lijst.",
+    "section_limit": "Een lijst kan hoogstens 30 groepen hebben.",
     "note_limit": "Deze wens heeft te veel notities. Verwijder eerst een van je eigen notities.",
     "message_limit": "Hier passen geen berichten meer bij. Verwijder eerst een van je eigen berichten.",
     "wrong_password": "Je huidige wachtwoord klopt niet.",

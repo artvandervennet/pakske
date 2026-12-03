@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
+import type { Db } from '../server/db/client'
 import { listWishes, wishOwners, wishes } from '../server/db/schema'
 import { ownedListId } from '../server/domain/lists'
 import { putOnList } from '../server/domain/placement'
@@ -20,6 +21,9 @@ function setup() {
 }
 
 const input = (title: string, extra: object = {}) => wishInput.parse({ title, ...extra })
+
+/** The wishes on a list now, in its order, without their groups. */
+const liveWishes = (db: Db, listId: number) => livePublicWishes(db, listId).map(({ wish }) => wish)
 
 describe('wishes', () => {
   it('adds a wish from a title alone', () => {
@@ -85,7 +89,7 @@ describe('wishes', () => {
     const keep = addWishTo(db, art.id, token, 'Lamp')
     const { id } = addWishTo(db, art.id, token, 'Boek')
     deleteWish(db, art.id, token, id)
-    expect(livePublicWishes(db, listId).map(w => w.id)).toEqual([keep.id])
+    expect(liveWishes(db, listId).map(w => w.id)).toEqual([keep.id])
     expect(codeOf(() => deleteWish(db, art.id, token, id))).toBe('not_found')
     expect(codeOf(() => updateWish(db, art.id, token, id, input('X')))).toBe('not_found')
     // The row stays.
@@ -98,17 +102,17 @@ describe('wishes', () => {
     const { db, art, token, listId } = setup()
     const a = addWishTo(db, art.id, token, 'A')
     const b = addWishTo(db, art.id, token, 'B')
-    expect(livePublicWishes(db, listId).map(w => w.id)).toEqual([a.id, b.id])
+    expect(liveWishes(db, listId).map(w => w.id)).toEqual([a.id, b.id])
   })
 
   it('sets, replaces and clears an image, reporting the file nothing uses any more', () => {
     const { db, art, token, listId } = setup()
     const { id } = addWishTo(db, art.id, token, 'Boek')
     expect(setWishImage(db, art.id, token, id, 'a.png')).toMatchObject({ unused: [] })
-    expect(livePublicWishes(db, listId)[0]!.image).toBe('/uploads/a.png')
+    expect(liveWishes(db, listId)[0]!.image).toBe('/uploads/a.png')
     expect(setWishImage(db, art.id, token, id, 'b.png')).toMatchObject({ unused: ['a.png'] })
     expect(setWishImage(db, art.id, token, id, null)).toMatchObject({ unused: ['b.png'] })
-    expect(livePublicWishes(db, listId)[0]!.image).toBeNull()
+    expect(liveWishes(db, listId)[0]!.image).toBeNull()
   })
 
   it('keeps a picture a copy shares until neither wish uses it', () => {
@@ -134,7 +138,7 @@ describe('wishes', () => {
       const { db, art, token, listId } = setup()
       const wish = addWish(db, art.id, token, input('Boek', { urls: [other, shop] }))
       expect(wish.urls).toEqual([other, shop])
-      expect(livePublicWishes(db, listId)[0]!.urls).toEqual([other, shop])
+      expect(liveWishes(db, listId)[0]!.urls).toEqual([other, shop])
     })
 
     it('replaces the whole list, and clears it with an empty one', () => {
@@ -148,7 +152,7 @@ describe('wishes', () => {
       const { db, art, token, listId } = setup()
       const { id } = addWishTo(db, art.id, token, 'Boek')
       db.update(wishes).set({ urls: null }).where(eq(wishes.id, id)).run()
-      const [wish] = livePublicWishes(db, listId)
+      const [wish] = liveWishes(db, listId)
       expect(wish!.urls).toEqual([])
       expect(() => publicWishSchema.parse(wish)).not.toThrow()
     })
@@ -168,7 +172,7 @@ describe('wishes', () => {
       setWishCover(db, art.id, token, id, shop, 'cover.jpg')
       const hers = linkWish(db, mom.id, token, id, { newList: 'Moederdag' })
       unlinkOwner(db, art.id, token, id, mom.id)
-      const [left] = livePublicWishes(db, ownedListId(db, mom.id, hers.token))
+      const [left] = liveWishes(db, ownedListId(db, mom.id, hers.token))
       expect(left).toMatchObject({ urls: [shop, other], image: '/uploads/cover.jpg', imageFromLink: true })
       expect(left!.id).not.toBe(id)
     })
@@ -204,7 +208,7 @@ describe('wishes', () => {
       const { id } = addWish(db, art.id, token, input('Boek', { urls: [shop] }))
       const result = setWishCover(db, art.id, token, id, shop, 'cover.jpg')
       expect(result).toMatchObject({ unused: [], wish: { image: '/uploads/cover.jpg', imageFromLink: true } })
-      expect(livePublicWishes(db, listId)[0]).toMatchObject({ image: '/uploads/cover.jpg', imageFromLink: true })
+      expect(liveWishes(db, listId)[0]).toMatchObject({ image: '/uploads/cover.jpg', imageFromLink: true })
     })
 
     it('replaces the cover of an earlier first link, and frees its file', () => {
@@ -302,7 +306,7 @@ describe('wishes', () => {
       const added = addWishes(db, art.id, token, found(3))
       expect(added.map(wish => wish.title)).toEqual(['Wens 0', 'Wens 1', 'Wens 2'])
       expect(added[1]).toMatchObject({ urls: ['https://shop.example/p/1'], quantity: 1, description: null, image: null })
-      expect(livePublicWishes(db, ownedListId(db, art.id, token)).map(wish => wish.title)).toEqual(['Was er al', 'Wens 0', 'Wens 1', 'Wens 2'])
+      expect(liveWishes(db, ownedListId(db, art.id, token)).map(wish => wish.title)).toEqual(['Was er al', 'Wens 0', 'Wens 1', 'Wens 2'])
       for (const wish of added) expect(ownerIds(db, wish.id)).toEqual([art.id])
       expectOwnersSettled(db)
     })
@@ -311,10 +315,10 @@ describe('wishes', () => {
       const { db, art, token, listId } = setup()
       addWishes(db, art.id, token, found(100))
       expect(codeOf(() => addWishes(db, art.id, token, found(101, 100)))).toBe('wish_limit')
-      expect(livePublicWishes(db, listId)).toHaveLength(100)
+      expect(liveWishes(db, listId)).toHaveLength(100)
       expect(db.select().from(wishes).all()).toHaveLength(100)
       expect(codeOf(() => addWishes(db, art.id, token, found(100, 100)))).toBeUndefined()
-      expect(livePublicWishes(db, listId)).toHaveLength(200)
+      expect(liveWishes(db, listId)).toHaveLength(200)
     })
 
     it('counts toward the 500 a list can ever have had', () => {
@@ -356,7 +360,7 @@ describe('wishes', () => {
       const { db, art, token, listId } = setup()
       const [a, , c] = ['A', 'B', 'C'].map(title => addWish(db, art.id, token, input(title)).id)
       deleteWishes(db, art.id, token, [a!, c!])
-      expect(livePublicWishes(db, listId).map(wish => wish.title)).toEqual(['B'])
+      expect(liveWishes(db, listId).map(wish => wish.title)).toEqual(['B'])
       for (const id of [a!, c!]) expect(db.select().from(wishes).where(eq(wishes.id, id)).get()?.deletedAt).not.toBeNull()
       expectOwnersSettled(db)
     })
@@ -366,14 +370,14 @@ describe('wishes', () => {
       const [a, b] = ['A', 'B'].map(title => addWish(db, art.id, token, input(title)).id)
       deleteWish(db, art.id, token, a!)
       expect(codeOf(() => deleteWishes(db, art.id, token, [a!, b!]))).toBeUndefined()
-      expect(livePublicWishes(db, listId)).toEqual([])
+      expect(liveWishes(db, listId)).toEqual([])
     })
 
     it('refuses someone who doesn\'t own the list', () => {
       const { db, art, mom, token, listId } = setup()
       const { id } = addWish(db, art.id, token, input('A'))
       expect(codeOf(() => deleteWishes(db, mom.id, token, [id]))).toBe('not_found')
-      expect(livePublicWishes(db, listId)).toHaveLength(1)
+      expect(liveWishes(db, listId)).toHaveLength(1)
     })
   })
 
@@ -392,7 +396,7 @@ describe('wishes', () => {
       expect(updateWish(db, lot.id, token, wish.id, wishPatchInput.parse({ title: 'Groot bordspel' })).wish).toMatchObject({ title: 'Groot bordspel' })
       expect(setWishImage(db, lot.id, token, wish.id, 'a.png')).toMatchObject({ unused: [] })
       for (const list of [token, theirs]) {
-        expect(livePublicWishes(db, ownedListId(db, list === token ? art.id : lot.id, list))[0]).toMatchObject({ title: 'Groot bordspel', image: '/uploads/a.png' })
+        expect(liveWishes(db, ownedListId(db, list === token ? art.id : lot.id, list))[0]).toMatchObject({ title: 'Groot bordspel', image: '/uploads/a.png' })
       }
     })
 
@@ -408,8 +412,8 @@ describe('wishes', () => {
       deleteWishes(db, art.id, token, [wish.id, other.id])
       expect(db.select().from(wishes).where(eq(wishes.id, wish.id)).get()?.deletedAt).toBeNull()
       expect(ownerIds(db, wish.id)).toEqual([lot.id])
-      expect(livePublicWishes(db, ownedListId(db, lot.id, theirs)).map(w => w.title)).toEqual(['Bordspel'])
-      expect(livePublicWishes(db, ownedListId(db, art.id, token))).toEqual([])
+      expect(liveWishes(db, ownedListId(db, lot.id, theirs)).map(w => w.title)).toEqual(['Bordspel'])
+      expect(liveWishes(db, ownedListId(db, art.id, token))).toEqual([])
       expectOwnersSettled(db)
     })
 
@@ -418,8 +422,8 @@ describe('wishes', () => {
       deleteWish(db, art.id, token, wish.id)
       expect(db.select().from(wishes).where(eq(wishes.id, wish.id)).get()?.deletedAt).toBeNull()
       expect(ownerIds(db, wish.id)).toEqual([lot.id])
-      expect(livePublicWishes(db, ownedListId(db, art.id, token))).toEqual([])
-      expect(livePublicWishes(db, ownedListId(db, lot.id, theirs)).map(w => w.id)).toEqual([wish.id])
+      expect(liveWishes(db, ownedListId(db, art.id, token))).toEqual([])
+      expect(liveWishes(db, ownedListId(db, lot.id, theirs)).map(w => w.id)).toEqual([wish.id])
       expectOwnersSettled(db)
     })
 

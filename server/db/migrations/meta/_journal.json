@@ -141,6 +141,13 @@
       "when": 1795678271345,
       "tag": "0019_list_note",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796305837910,
+      "tag": "0020_list_sections",
+      "breakpoints": true
     }
   ]
 }

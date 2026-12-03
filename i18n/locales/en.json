@@ -964,6 +964,7 @@
     "list_limit_ever": "You have made as many lists as one account may. Ask whoever runs the site.",
     "wish_limit": "This list is full. Delete a wish first.",
     "wish_limit_ever": "This list has had too many wishes. Make a new list.",
+    "section_limit": "A list can have at most 30 groups.",
     "note_limit": "This wish has too many notes. Delete one of your own notes first.",
     "message_limit": "No more messages fit here. Delete one of your own first.",
     "wrong_password": "Your current password is wrong.",

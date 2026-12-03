@@ -9,6 +9,7 @@ export type DomainErrorCode
     | 'list_limit_ever'
     | 'wish_limit'
     | 'wish_limit_ever'
+    | 'section_limit'
     | 'note_limit'
     | 'message_limit'
     | 'quantity_exceeded'
