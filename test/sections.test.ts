@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { listWishes } from '../server/db/schema'
+import { listSections, listWishes } from '../server/db/schema'
 import { acceptInvite, createInvite } from '../server/domain/invites'
 import { getListView, oldLinkView } from '../server/domain/list-view'
 import { deleteList, ownedListId, relinkList } from '../server/domain/lists'
@@ -253,6 +253,14 @@ describe('deleting a group', () => {
     expect(wishIn(getListView(db, A, mom.id), g1)).toMatchObject({ removed: true, section: games.id })
     expect(codeOf(() => deleteSection(db, art.id, A, games.id))).toBeUndefined()
     expect(wishIn(getListView(db, A, mom.id), g1)).toMatchObject({ removed: true, section: null })
+    const placement = db.select({ sectionId: listWishes.sectionId }).from(listWishes).where(eq(listWishes.wishId, g1)).get()!
+    expect(placement.sectionId).toBeNull()
+  })
+
+  it('leaves its wishes without a group, the taken-off ones too, when the row goes from the database by itself', () => {
+    const { db, art, A, g1, games } = sectioned()
+    deleteWish(db, art.id, A, g1)
+    expect(codeOf(() => db.delete(listSections).where(eq(listSections.id, games.id)).run())).toBeUndefined()
     const placement = db.select({ sectionId: listWishes.sectionId }).from(listWishes).where(eq(listWishes.wishId, g1)).get()!
     expect(placement.sectionId).toBeNull()
   })

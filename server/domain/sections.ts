@@ -74,8 +74,8 @@ export function deleteSection(db: Db, userId: number, token: string, sectionId: 
       tx.update(listWishes).set({ position: bottom + i })
         .where(and(eq(listWishes.listId, listId), eq(listWishes.wishId, wishId))).run()
     })
-    // Every placement in it, the taken-off ones too. The database doesn't do this by itself: the
-    // migration that added the column gave it no "set null".
+    // Every placement in it, the taken-off ones too. The column's "set null" would do the same; the
+    // rule says it here so it doesn't hang on how the database was migrated.
     tx.update(listWishes).set({ sectionId: null }).where(eq(listWishes.sectionId, sectionId)).run()
     tx.delete(listSections).where(eq(listSections.id, sectionId)).run()
   }, { behavior: 'immediate' })

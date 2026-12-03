@@ -9,4 +9,6 @@ CREATE TABLE `list_sections` (
 );
 --> statement-breakpoint
 CREATE INDEX `list_sections_list_idx` ON `list_sections` (`list_id`);--> statement-breakpoint
-ALTER TABLE `list_wishes` ADD `section_id` integer REFERENCES list_sections(id);
+-- drizzle-kit leaves the "on delete" out of a reference it adds with a column. Without it a
+-- group that a wish still points at, also one taken off the list, could not be deleted.
+ALTER TABLE `list_wishes` ADD `section_id` integer REFERENCES `list_sections`(`id`) ON DELETE set null;
