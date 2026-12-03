@@ -11,10 +11,12 @@ import type { ListSection } from '#shared/schemas/list'
 // finds them, and opens the group when it does (`found`). Where a browser doesn't know
 // "until-found" (Safari) they are just hidden, and the heading still opens them.
 //
-// For someone who manages the list, outside edit mode, the name is edited where it stands, the
-// way the list's title is: a button that turns into a field. The fold button is then a chevron
-// of its own before the heading, so neither button is inside the other. Everyone else gets the
-// whole heading as the fold button. In edit mode the heading is only text and the group is open.
+// The heading holds the fold button, so whoever moves by heading finds it there: its count and a
+// chevron at the end of the line, where a wish row has its own. For everyone else the whole
+// heading is that button, the name included. For someone who manages the list, outside edit
+// mode, the name is a button of its own before it, edited where it stands the way the list's
+// title is: it turns into a field, with the fold button still beside it. Neither button is
+// inside the other. In edit mode the heading is only text and the group is open.
 const props = defineProps<{
   section: ListSection | null
   /** How many wishes the viewer has in the group. */
@@ -88,19 +90,14 @@ defineExpose({ rename: startRenaming })
         <span class="wish-group-count">{{ countText }}</span>
       </h3>
       <template v-else-if="manage">
-        <button
-          type="button"
-          class="icon-button wish-group-fold"
-          :aria-expanded="folded ? 'false' : 'true'"
-          :aria-controls="bodyId"
-          :aria-labelledby="titleId"
-          @click="emit('toggle')"
-        >
-          <AppIcon name="chevron" />
-        </button>
+        <!-- The fold button's name is its count: beside the name button the heading reads
+             "Games 3 wensen", with nothing said twice. -->
         <h3 v-if="!renaming" :id="titleId" class="wish-group-title">
           <button ref="renameButton" type="button" class="title-edit wish-group-name" :aria-describedby="hintId" @click="startRenaming">{{ section.title }}</button>
-          <span class="wish-group-count">{{ countText }}</span>
+          <button type="button" class="wish-group-fold" :aria-expanded="folded ? 'false' : 'true'" :aria-controls="bodyId" @click="emit('toggle')">
+            <span class="wish-group-count">{{ countText }}</span>
+            <span class="wish-group-chevron"><AppIcon name="chevron" /></span>
+          </button>
         </h3>
         <template v-else>
           <!-- The group keeps its heading while the visible name is a field. -->
@@ -114,15 +111,18 @@ defineExpose({ rename: startRenaming })
             :maxlength="80"
             @done="onRenameDone"
           />
-          <span class="wish-group-count">{{ countText }}</span>
+          <button type="button" class="wish-group-fold" :aria-expanded="folded ? 'false' : 'true'" :aria-controls="bodyId" @click="emit('toggle')">
+            <span class="wish-group-count">{{ countText }}</span>
+            <span class="wish-group-chevron"><AppIcon name="chevron" /></span>
+          </button>
         </template>
         <span :id="hintId" class="visually-hidden">{{ t('list.rename') }}</span>
       </template>
       <h3 v-else :id="titleId" class="wish-group-title">
         <button type="button" class="wish-group-fold" :aria-expanded="folded ? 'false' : 'true'" :aria-controls="bodyId" @click="emit('toggle')">
-          <span class="wish-group-chevron"><AppIcon name="chevron" /></span>
           <span class="wish-group-name">{{ section.title }}</span>
           <span class="wish-group-count">{{ countText }}</span>
+          <span class="wish-group-chevron"><AppIcon name="chevron" /></span>
         </button>
       </h3>
     </div>
