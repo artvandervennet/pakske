@@ -1,4 +1,5 @@
-import type { WishView } from '#shared/schemas/list'
+import type { ListSection, WishView } from '#shared/schemas/list'
+import type { ListSequence } from '#shared/utils/list-layout'
 
 /** What the page can ask of an open row (WishRow exposes it). */
 export interface RowControl {
@@ -12,12 +13,14 @@ export interface RowControl {
  * holding a failed save stays open and keeps edit mode from starting. It also runs on a list
  * without wishes, where the page still offers to delete the list, and stays on when the last
  * wish is deleted.
- * `order` is the order the page shows while editing. A move shows at once and is saved whole; a
- * save that fails says so and puts the list back in the server's order.
+ * `order` is the order the page shows while editing, as a sequence of wishes and groups
+ * (shared/utils/list-layout.ts). A move shows at once and is saved whole, every wish with its
+ * group; a save that fails says so and puts the list back in the server's order.
  */
 export function useListEdit(options: {
   token: () => string
   wishes: () => WishView[]
+  sections: () => ListSection[]
   refresh: () => Promise<unknown>
   open: Set<number>
   rows: Map<number, RowControl>
@@ -32,20 +35,24 @@ export function useListEdit(options: {
   const orderError = ref('')
   const busy = ref(false)
 
-  // The order on screen follows the server's, except while a move is waiting to be saved.
-  const order = ref<number[]>([])
-  const ids = () => options.wishes().map(wish => wish.id)
+  // The order on screen follows the server's, except while a move is waiting to be saved. It
+  // follows a group that is made, moved or deleted and a wish added into a group as well.
+  const order = ref<ListSequence>([])
+  const served = () => sequenceOf(blocksOf(options.wishes(), options.sections()))
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let saving: Promise<void> = Promise.resolve()
   const unsaved = ref(0)
-  watch(() => ids().join(), () => {
-    if (!unsaved.value) order.value = ids()
+  watch(() => served().join(), () => {
+    if (!unsaved.value) order.value = served()
   }, { immediate: true })
 
-  /** Moves a wish to place `to` (0 is the top) in the order on screen. */
+  /** Moves a wish to place `to` in the order on screen, counted without the wish (0 is the top). */
   function move(id: number, to: number) {
-    const next = order.value.filter(other => other !== id)
-    next.splice(Math.max(0, Math.min(to, next.length)), 0, id)
+    order.value = moveWish(order.value, id, to)
+  }
+
+  /** Shows a new order, made with the helpers of shared/utils/list-layout.ts. */
+  function arrange(next: ListSequence) {
     order.value = next
   }
 
@@ -63,13 +70,29 @@ export function useListEdit(options: {
     sendOrder()
   }
 
+  /**
+   * Sends a save that is waiting and resolves once every save is done and the list refreshed. A
+   * request that changes groups (a new one, a delete, `folded`) waits for this first, so the
+   * order it finds is the one on screen and the two don't overwrite each other.
+   */
+  async function orderSaved() {
+    flushOrder()
+    let last: Promise<void> | undefined
+    while (last !== saving) {
+      last = saving
+      await last
+    }
+    await nextTick()
+  }
+
   function sendOrder() {
     saveTimer = undefined
-    const wishIds = [...order.value]
+    const body = orderBody(order.value)
     // One save at a time, in the order they were made: each sends the whole order.
     saving = saving.then(async () => {
       try {
-        if (wishIds.length) await $fetch<unknown>(`/api/lists/${options.token()}/order`, { method: 'PUT', body: { wishIds } })
+        // An empty list has nothing to put in order, and the server refuses an empty order.
+        if (body.wishIds.length || body.sections.length) await $fetch<unknown>(`/api/lists/${options.token()}/order`, { method: 'PUT', body })
         orderError.value = ''
       }
       catch {
@@ -80,7 +103,7 @@ export function useListEdit(options: {
         if (!unsaved.value) {
           await options.refresh()
           // A move made while the list was refreshing is still waiting to be saved: keep it.
-          if (!unsaved.value) order.value = ids()
+          if (!unsaved.value) order.value = served()
         }
       }
     })
@@ -158,7 +181,7 @@ export function useListEdit(options: {
   /** True while a move waits to be saved: the page keeps showing `order` until then. */
   const orderPending = computed(() => unsaved.value > 0)
 
-  return { editing, selected, error, orderError, busy, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, saveOrder }
+  return { editing, selected, error, orderError, busy, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved }
 }
 
 export type ListEdit = ReturnType<typeof useListEdit>

@@ -16,7 +16,10 @@ import type { ListSection } from '#shared/schemas/list'
 // heading is that button, the name included. For someone who manages the list, outside edit
 // mode, the name is a button of its own before it, edited where it stands the way the list's
 // title is: it turns into a field, with the fold button still beside it. Neither button is
-// inside the other. In edit mode the heading is only text and the group is open.
+// inside the other. In edit mode the heading is only text and the group is open; the page puts
+// the group's handle beside it (the `handle` slot), outside the heading so that the heading's
+// name stays the group's. The heading's box is where a dragged row can land under it
+// (`data-order-key`, useDragReorder).
 const props = defineProps<{
   section: ListSection | null
   /** How many wishes the viewer has in the group. */
@@ -84,11 +87,14 @@ defineExpose({ rename: startRenaming })
 <template>
   <slot v-if="!section" />
   <section v-else class="wish-group" :aria-labelledby="titleId">
-    <div class="wish-group-head">
-      <h3 v-if="editMode" :id="titleId" class="wish-group-title">
-        <span class="wish-group-name">{{ section.title }}</span>
-        <span class="wish-group-count">{{ countText }}</span>
-      </h3>
+    <div class="wish-group-head" :data-order-key="`section-${section.id}`">
+      <template v-if="editMode">
+        <h3 :id="titleId" class="wish-group-title">
+          <span class="wish-group-name">{{ section.title }}</span>
+          <span class="wish-group-count">{{ countText }}</span>
+        </h3>
+        <slot name="handle" />
+      </template>
       <template v-else-if="manage">
         <!-- The fold button's name is its count: beside the name button the heading reads
              "Games 3 wensen", with nothing said twice. -->

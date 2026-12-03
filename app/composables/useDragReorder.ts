@@ -3,6 +3,10 @@
  * the pointer while the others stay put; a line shows where it will land, and it moves there once,
  * on release. Near the top or bottom of the screen the page scrolls. Escape, or the browser taking
  * the touch over, puts it back.
+ * The places it can land are between the stops in `list`: every wish row and every group's
+ * heading, in the order on screen, each marked with its key in `order` (`data-order-key`). Only a
+ * row is dragged. Dropped just under a heading it joins that group, an empty one too; dropped
+ * above the first heading it has none.
  * The listeners are on the document, so the drag goes on when the pointer leaves the row, and it
  * follows only the pointer that started it. `start` can take over a pointer that is already down,
  * such as the one that just held a row (useLongPress).
@@ -11,7 +15,7 @@
  */
 export function useDragReorder(options: {
   list: Ref<HTMLElement | null>
-  order: Ref<number[]>
+  order: Ref<string[]>
   move: (id: number, to: number) => void
   onDrop: () => void
   onTap?: (id: number) => void
@@ -35,33 +39,46 @@ export function useDragReorder(options: {
   let frame = 0
   let lastFrame = 0
 
-  /** The rows other than the dragged one, in order on screen. */
+  /** The stops other than the dragged row, in order on screen. */
   function others(): HTMLElement[] {
-    return [...(options.list.value?.querySelectorAll<HTMLElement>(':scope > li.wish-row') ?? [])].filter(row => row !== item)
+    return [...(options.list.value?.querySelectorAll<HTMLElement>('[data-order-key]') ?? [])].filter(stop => stop !== item)
   }
 
-  /** Where the row would land: before the first other row whose middle is below the pointer. */
-  function dropSpot(rows: HTMLElement[]): number {
-    const index = rows.findIndex((row) => {
-      const box = row.getBoundingClientRect()
+  /** Where the dragged wish is now in `order`, which is also where it lands when it stays put. */
+  const here = () => options.order.value.indexOf(`wish-${dragging.value}`)
+
+  /**
+   * Where the row would land, as a place in `order` without the dragged wish: before the first
+   * other stop whose middle is below the pointer. Counted by the stop's key, so it holds also if
+   * the page shows something `order` doesn't have.
+   */
+  function dropSpot(stops: HTMLElement[]): { to: number, stop: number } {
+    const stop = stops.findIndex((other) => {
+      const box = other.getBoundingClientRect()
       return box.top + box.height / 2 > lastY
     })
-    return index === -1 ? rows.length : index
+    const rest = options.order.value.filter(key => key !== `wish-${dragging.value}`)
+    const to = stop === -1 ? rest.length : rest.indexOf(stops[stop]!.dataset.orderKey!)
+    return { to, stop: stop === -1 ? stops.length : stop }
   }
 
   function update() {
     const list = options.list.value
     if (!item || !list || dragging.value === null) return
     item.style.translate = `0 ${lastY - startY + (window.scrollY - startScroll)}px`
-    const rows = others()
-    to = dropSpot(rows)
+    const stops = others()
+    const spot = dropSpot(stops)
+    to = spot.to
     // No line where the row already is: dropping there changes nothing.
-    if (to === options.order.value.indexOf(dragging.value) || !rows.length) {
+    if (to === -1 || to === here() || !stops.length) {
       delete list.dataset.drop
       return
     }
+    // The line goes under the stop before the spot: at the end of the block above a heading,
+    // rather than in the space over it, and right under a heading for a row's first place in its
+    // group. Only the very top has nothing before it.
     const listBox = list.getBoundingClientRect()
-    const y = to < rows.length ? rows[to]!.getBoundingClientRect().top : rows.at(-1)!.getBoundingClientRect().bottom
+    const y = spot.stop > 0 ? stops[spot.stop - 1]!.getBoundingClientRect().bottom : stops[0]!.getBoundingClientRect().top
     list.dataset.drop = ''
     list.style.setProperty('--drop-y', `${y}px`)
     list.style.setProperty('--drop-x', `${listBox.left}px`)
@@ -91,7 +108,7 @@ export function useDragReorder(options: {
   function start(wishId: number, event: PointerEvent, options_: { tap?: boolean } = {}) {
     if (dragging.value !== null || !event.isPrimary) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    item = options.list.value?.querySelector<HTMLElement>(`#wish-${wishId}`) ?? null
+    item = options.list.value?.querySelector<HTMLElement>(`[data-order-key="wish-${wishId}"]`) ?? null
     if (!item) return
     pointerId = event.pointerId
     touched = event.pointerType === 'touch' ? event.target : null
@@ -99,8 +116,8 @@ export function useDragReorder(options: {
     tappable = options_.tap === true
     travelled = false
     startScroll = window.scrollY
-    to = options.order.value.indexOf(wishId)
     dragging.value = wishId
+    to = here()
     item.classList.add('dragging')
     document.documentElement.classList.add('dragging-row')
     if (touched) {
@@ -133,9 +150,8 @@ export function useDragReorder(options: {
   function drop() {
     if (dragging.value === null) return
     const id = dragging.value
-    const moved = to !== -1 && to !== options.order.value.indexOf(id)
-    const dropped = item
-    const before = dropped?.getBoundingClientRect()
+    const moved = to !== -1 && to !== here()
+    const before = item?.getBoundingClientRect()
     const tapped = tappable && !travelled
     finish()
     if (!moved) {
@@ -144,8 +160,10 @@ export function useDragReorder(options: {
     }
     options.move(id, to)
     options.onDrop()
-    // Glide from where it was let go to its new place.
+    // Glide from where it was let go to its new place. A row that changed groups is a new
+    // element in another list by then, so it is looked up again.
     nextTick(() => {
+      const dropped = options.list.value?.querySelector<HTMLElement>(`[data-order-key="wish-${id}"]`)
       if (!dropped || !before || matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const after = dropped.getBoundingClientRect()
       dropped.animate([{ translate: `0 ${before.top - after.top}px` }, { translate: '0 0' }], { duration: 180, easing: 'ease-out' })
