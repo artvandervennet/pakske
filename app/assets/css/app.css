@@ -739,27 +739,34 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   gap: var(--space-2);
   margin: 0;
   font-size: var(--step-1);
-  overflow-wrap: anywhere;
 }
-/* A long name wraps on its own lines; the count and the chevron keep theirs. */
-:is(.wish-group-title, .wish-group-fold) > .wish-group-name { flex: 0 1 auto; min-inline-size: 0; }
+/* Only the name gives way to a narrow line: it is the one thing that shrinks, and it wraps over
+   as many lines as it needs, anywhere in a long word. The count stays one line as wide as its
+   text, and the chevron keeps its box, so it ends where the heading ends. Beside a name of
+   several lines the count and the chevron stand in the middle, as a row's chevron does beside a
+   title that wraps. */
+:is(.wish-group-title, .wish-group-fold) > .wish-group-name { flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
 .wish-group-count {
+  flex: none;
   margin-inline-start: var(--space-1);
   font: var(--weight-regular) var(--step--1)/1.3 var(--font-body);
   letter-spacing: 0;
+  white-space: nowrap;
   color: var(--ink-muted);
 }
+/* An owner's fold button, beside the name, is never narrower than its count and chevron. The
+   visitor's holds the name as well, and shrinks with it to the heading's width. */
 .wish-group-fold {
   all: unset;
   box-sizing: border-box;
-  flex: 1 1 auto;
-  min-inline-size: 0;
+  flex: 1 0 auto;
   min-block-size: 2.75rem;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   cursor: pointer;
 }
+.wish-group-fold:has(> .wish-group-name) { flex-shrink: 1; min-inline-size: 0; }
 .wish-group-fold:hover :is(.wish-group-name, .wish-group-count) { text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.2em; }
 .wish-group-fold:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 /* As wide as a row's chevron (.wish-chevron) and in a row's type, so the two line up at the
