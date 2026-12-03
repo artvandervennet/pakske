@@ -283,6 +283,8 @@
     "putConfirm": "Move",
     "putDone": "The wish is now in “{group}”. | {n} wishes are now in “{group}”.",
     "putDoneNone": "The wish is now without a group. | {n} wishes are now without a group.",
+    "putGone": "The wish wasn’t moved: that group is no longer on the list. | The wishes weren’t moved: that group is no longer on the list.",
+    "putFailed": "The wish wasn’t moved. The list shows where it is now. | The wishes weren’t moved. The list shows where they are now.",
     "moveSection": "Move the group {title}",
     "moveSectionHelp": "Use the up and down arrow keys to move the group, or press the button for more.",
     "sectionPosition": "Group {title}, {n} of {total}",

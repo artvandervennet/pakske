@@ -706,27 +706,57 @@ async function putInSection() {
   const wishIds = edit.chosen().map(wish => wish.id)
   const chosen = await sectionChoice.value?.ask(sectionsShown.value, wishIds.length)
   if (!chosen) return
+  // What the bar said about an earlier change makes way for what it says about this one.
   barNote.value = ''
-  let section: ListSection | null = null
+  edit.error.value = ''
+  edit.orderError.value = ''
+  let sectionId: number | null = 'title' in chosen ? null : chosen.section
   if ('title' in chosen) {
     const made = await changeSections(() => $fetch<ListSection>(`/api/lists/${token.value}/sections`, { method: 'POST', body: { title: chosen.title } }))
     if (!made) return
-    section = made.answer
+    sectionId = made.answer.id
   }
-  else if (chosen.section !== null) {
-    section = list.value.sections.find(other => other.id === chosen.section) ?? null
-    // Deleted meanwhile, by another owner: nothing to put them in.
-    if (!section) return
+  edit.busy.value = true
+  try {
+    // The wishes move in the server's order: every move still waiting is saved first and the
+    // list refreshed, so `order` has a group that was just made and lacks one another owner
+    // deleted. A move made meanwhile is saved too.
+    await edit.orderSaved()
+    await refreshList()
+    if (edit.orderPending.value) await edit.orderSaved()
+    const section = sectionId === null ? null : list.value.sections.find(other => other.id === sectionId) ?? null
+    const n = wishIds.length
+    if (sectionId !== null && (!section || !order.value.includes(`section-${sectionId}`))) {
+      edit.error.value = t('listEdit.putGone', { n }, n)
+      return
+    }
+    const next = putWishes(order.value, wishIds, sectionId)
+    if (next.join() !== order.value.join()) {
+      edit.arrange(next)
+      edit.saveOrder()
+      await edit.orderSaved()
+      // A save that failed says so in the bar already, and the list is back as it was.
+      if (edit.orderError.value) return
+    }
+    // Said only of what the refreshed list shows: the wishes still on it, each in that block.
+    const onList = wishIds.filter(id => order.value.includes(`wish-${id}`))
+    const there = onList.filter(id => (placeOf(order.value, id, list.value.sections)?.section?.id ?? null) === sectionId)
+    if (!onList.length || there.length < onList.length) {
+      edit.error.value = t('listEdit.putFailed', { n }, n)
+      return
+    }
+    barNote.value = section ? t('listEdit.putDone', { n: there.length, group: section.title }, there.length) : t('listEdit.putDoneNone', { n: there.length }, there.length)
+    say(() => barNote.value)
   }
-  const next = putWishes(order.value, wishIds, section?.id ?? null)
-  if (next.join() !== order.value.join()) {
-    edit.arrange(next)
-    edit.saveOrder()
+  finally {
+    edit.busy.value = false
   }
-  const n = wishIds.length
-  barNote.value = section ? t('listEdit.putDone', { n, group: section.title }, n) : t('listEdit.putDoneNone', { n }, n)
-  say(() => barNote.value)
 }
+
+// A note of what went well doesn't stay beside a message that something later went wrong.
+watch([edit.error, edit.orderError], ([error, orderError]) => {
+  if (error || orderError) barNote.value = ''
+})
 
 // A group's handle, in edit mode: the arrow keys move the group with its wishes among the groups,
 // and pressing it opens its menu (SectionMenu.vue), which moves it, says whether it opens folded

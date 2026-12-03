@@ -283,6 +283,8 @@
     "putConfirm": "Verplaatsen",
     "putDone": "De wens staat nu in “{group}”. | {n} wensen staan nu in “{group}”.",
     "putDoneNone": "De wens staat nu zonder groep. | {n} wensen staan nu zonder groep.",
+    "putGone": "De wens is niet verplaatst: die groep staat niet meer op de lijst. | De wensen zijn niet verplaatst: die groep staat niet meer op de lijst.",
+    "putFailed": "De wens is niet verplaatst. De lijst toont waar ze nu staat. | De wensen zijn niet verplaatst. De lijst toont waar ze nu staan.",
     "moveSection": "Groep {title} verplaatsen",
     "moveSectionHelp": "Verplaats de groep met de pijltjestoetsen omhoog en omlaag, of druk op de knop voor meer.",
     "sectionPosition": "Groep {title}, {n} van {total}",
