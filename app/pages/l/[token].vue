@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WishView } from '#shared/schemas/list'
+import type { ListSection, WishView } from '#shared/schemas/list'
 import type { RowControl } from '~/composables/useListEdit'
 import type { ViewPicture } from '~/composables/usePictureViewer'
 import type { AskTickWarning } from '~/composables/useTickWarning'
@@ -62,12 +62,13 @@ function toggle(id: number) {
   if (rowMessage.value?.wishId === id) rowMessage.value = null
 }
 
-// A link to one wish (`/l/<token>#wish-12`, also where logging in returns to) opens that row.
-// The server never sees the part after #, so this waits for the browser.
+// A link to one wish (`/l/<token>#wish-12`, also where logging in returns to) opens that row,
+// and the group it is in. The server never sees the part after #, so this waits for the browser.
 onMounted(async () => {
   const id = Number(/^#wish-(\d+)$/.exec(location.hash)?.[1])
   if (!list.value.wishes.some(wish => wish.id === id)) return
   open.add(id)
+  await folds.reveal(id)
   await nextTick()
   document.getElementById(`wish-${id}`)?.scrollIntoView({ block: 'start' })
 })
@@ -106,10 +107,11 @@ async function refreshList() {
 // A change can take the focused control away with it: unlinking removes the person's line, and
 // putting a wish on your own list can turn its card into an owner's. Then the focus goes to the
 // row's own button (the one that folds an open card) while the row is still there, else to the
-// list's heading rather than the start of the page.
+// list's heading rather than the start of the page. A row in a folded group gets its group opened.
 const wishesTitle = useTemplateRef<HTMLElement>('wishesTitle')
-function keepFocus(wishId: number) {
+async function keepFocus(wishId: number) {
   if (document.activeElement && document.activeElement !== document.body) return
+  await folds.reveal(wishId)
   const rowButton = document.querySelector<HTMLElement>(`#wish-${wishId} :is(.wish-toggle, .wish-fold)`)
   ;(rowButton ?? wishesTitle.value)?.focus()
 }
@@ -508,7 +510,10 @@ function onShareClose(made: boolean) {
 // Moving wishes in edit mode: drag the handle, or hold the row and drag (on a phone), or the
 // arrow keys on the handle, or press the handle and choose where the wish goes. The last one
 // needs neither a drag nor a keyboard. The list shows the move at once; the order is saved whole.
-const wishList = useTemplateRef<HTMLElement>('wishList')
+// Moving is for the wishes without a group, on a list without groups: the order it saves doesn't
+// know groups.
+const wishList = shallowRef<HTMLElement | null>(null)
+const setWishList = (list: unknown) => (wishList.value = list as HTMLElement | null)
 const { order } = edit
 const shownWishes = computed(() => {
   // Also just after edit mode, while a move is still being saved, so the row doesn't jump back.
@@ -516,6 +521,23 @@ const shownWishes = computed(() => {
   const byId = new Map(wishes.value.map(wish => [wish.id, wish]))
   return order.value.flatMap(id => byId.get(id) ?? [])
 })
+const hasSections = computed(() => list.value.sections.length > 0)
+const canMove = computed(() => editing.value && !hasSections.value)
+
+// The wishes without a group, then each group with its own. Someone who can't manage the list
+// gets no heading for a group that shows them no wish; an owner sees every group.
+const blocks = computed(() => blocksOf(shownWishes.value, list.value.sections))
+const shownBlocks = computed(() => blocks.value.filter(block => !block.section || canManage.value || block.wishes.length))
+const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value })
+
+// Every block's rows are in this one element, for what finds a row wherever it is (holding one).
+const wishArea = useTemplateRef<HTMLElement>('wishArea')
+const sectionControls = new Map<number, { rename: () => Promise<void> }>()
+function sectionRef(section: ListSection | null, control: unknown) {
+  if (!section) return
+  if (control) sectionControls.set(section.id, control as { rename: () => Promise<void> })
+  else sectionControls.delete(section.id)
+}
 const drag = useDragReorder({
   list: wishList,
   order,
@@ -605,10 +627,13 @@ watch([editing, movingWish], ([on, wish]) => {
 })
 
 // Holding a wish starts edit mode with it chosen, and keeps going as a drag if the finger moves.
-const longPress = useLongPress(wishList, {
+const longPress = useLongPress(wishArea, {
   enabled: () => canManage.value,
   onPress: async (wishId, event) => {
-    if (editing.value) return drag.start(wishId, event)
+    if (editing.value) {
+      if (canMove.value) drag.start(wishId, event)
+      return
+    }
     // Edit mode can wait for a save; a finger lifted meanwhile has nothing left to drag.
     // The bar that edit mode puts above the list pushes the rows down; the page scrolls along, so
     // the row stays under the finger that holds it.
@@ -616,7 +641,7 @@ const longPress = useLongPress(wishList, {
     const before = top()
     if (!(await startEditing(wishId))) return
     window.scrollBy({ top: top() - before, behavior: 'instant' })
-    if (longPress.isHeld(event.pointerId)) drag.start(wishId, event)
+    if (longPress.isHeld(event.pointerId) && canMove.value) drag.start(wishId, event)
   },
 })
 
@@ -676,23 +701,51 @@ async function onImported(count: number) {
   }, 8000)
 }
 
-const adding = ref(false)
-const addError = ref('')
+// The + row under the wishes without a group, and one at the end of each group, which adds the
+// wish straight into it. Each row has its own pending state and its own error, by the group's id.
+const adding = reactive(new Set<number | null>())
+const addErrors = reactive(new Map<number | null, string>())
 
-async function addWish(title: string) {
-  adding.value = true
-  addError.value = ''
+async function addWish(title: string, section: ListSection | null) {
+  const key = section?.id ?? null
+  adding.add(key)
+  addErrors.delete(key)
   try {
-    await $fetch(`/api/lists/${token.value}/wishes`, { method: 'POST', body: { title } })
+    await $fetch(`/api/lists/${token.value}/wishes`, { method: 'POST', body: section ? { title, section: section.id } : { title } })
     // The new row stays busy until its wish is in the list, so it doesn't empty before that shows.
     await refresh()
+    if (section) folds.unfold(section)
   }
   catch (error) {
     const parsed = parse(error)
-    addError.value = parsed.fields.title ?? parsed.message
+    addErrors.set(key, parsed.fields.title ?? parsed.message)
   }
   finally {
-    adding.value = false
+    adding.delete(key)
+  }
+}
+
+// "Groep toevoegen", beside the import: a group named "Nieuwe groep" at the bottom of the others,
+// with the focus in its name's field and the name selected, to type the real one over it.
+const addingSection = ref(false)
+const sectionError = ref('')
+
+async function addSection() {
+  if (addingSection.value) return
+  addingSection.value = true
+  sectionError.value = ''
+  try {
+    const made = await $fetch<ListSection>(`/api/lists/${token.value}/sections`, { method: 'POST', body: { title: t('list.newSection') } })
+    await refresh()
+    // The list follows the fetched data through a watcher, which runs after this resolves.
+    await nextTick()
+    await sectionControls.get(made.id)?.rename()
+  }
+  catch (error) {
+    sectionError.value = parse(error).message
+  }
+  finally {
+    addingSection.value = false
   }
 }
 </script>
@@ -810,80 +863,112 @@ async function addWish(title: string) {
           <p v-if="!editing && edit.orderError.value" class="form-message" role="alert">{{ edit.orderError.value }}</p>
           <p v-if="editing" class="visually-hidden" role="status">{{ orderStatus }}</p>
           <p v-if="editing" id="order-help" class="visually-hidden">{{ t('listEdit.moveHelp') }}</p>
-          <ul v-if="(wishes.length || (canManage && !editing)) && !(list.old && gone)" ref="wishList" class="wish-list" :class="{ editing, manageable: canManage }">
-            <WishRow
-              v-for="wish in shownWishes"
-              :key="wish.id"
-              :ref="row => rowRef(wish.id, row)"
-              :wish="wish"
+          <div ref="wishArea" class="wish-lists">
+            <WishGroup
+              v-for="block in shownBlocks"
+              :key="block.section?.id ?? 'none'"
+              :ref="control => sectionRef(block.section, control)"
+              :section="block.section"
+              :count="block.wishes.length"
+              :folded="!!block.section && folds.isFolded(block.section)"
               :token="list.token"
-              :owners="list.owners"
-              :viewer-owns-list="list.viewerOwnsList"
-              :open="open.has(wish.id)"
               :refresh="refreshList"
+              :manage="canManage"
               :edit-mode="editing"
-              :bare="list.old"
-              @toggle="toggle(wish.id)"
-              @changed="onWishChanged(wish)"
-              @ticked="reason => onTickChanged(wish, reason)"
-              @added="landed => onAdded(wish, landed)"
-              @removed="onAddRemoved(wish)"
-              @share="openShare([wish.id])"
-              @deleted="onWishDeleted(wish)"
+              @toggle="block.section && folds.toggle(block.section)"
+              @found="block.section && folds.unfold(block.section)"
             >
-              <template #message>
-                <!-- Always there in an open row, so the words are announced when they appear. -->
-                <p class="wish-message" role="status">
-                  <template v-if="rowMessage?.wishId === wish.id">
-                    <i18n-t v-if="rowMessage.list" keypath="add.done" scope="global">
-                      <template #title>{{ rowMessage.title }}</template>
-                      <template #list>
-                        <NuxtLink :to="localePath(`/l/${rowMessage.list.token}`)">{{ rowMessage.list.title }}</NuxtLink>
-                      </template>
-                    </i18n-t>
-                    <template v-else>{{ t('add.removed') }}</template>
-                  </template>
-                </p>
-              </template>
-              <template v-if="editing" #end>
-                <button
-                  type="button"
-                  class="wish-handle"
-                  :aria-label="t('listEdit.move', { title: wish.title })"
-                  aria-describedby="order-help"
-                  aria-controls="move-menu"
-                  :aria-expanded="moveMenuOpen && movingId === wish.id ? 'true' : 'false'"
-                  :style="movingId === wish.id ? 'anchor-name: --move-handle' : undefined"
-                  @pointerdown="event => onHandleDown(wish.id, event)"
-                  @click="event => onHandleClick(wish.id, event)"
-                  @keydown="event => onHandleKey(wish, event)"
+              <ul
+                v-if="block.section || ((block.wishes.length || (canManage && !editing)) && !(list.old && gone))"
+                :ref="block.section ? undefined : setWishList"
+                class="wish-list"
+                :class="{ editing, manageable: canManage }"
+              >
+                <WishRow
+                  v-for="wish in block.wishes"
+                  :key="wish.id"
+                  :ref="row => rowRef(wish.id, row)"
+                  :wish="wish"
+                  :token="list.token"
+                  :owners="list.owners"
+                  :viewer-owns-list="list.viewerOwnsList"
+                  :open="open.has(wish.id)"
+                  :refresh="refreshList"
+                  :edit-mode="editing"
+                  :bare="list.old"
+                  @toggle="toggle(wish.id)"
+                  @changed="onWishChanged(wish)"
+                  @ticked="reason => onTickChanged(wish, reason)"
+                  @added="landed => onAdded(wish, landed)"
+                  @removed="onAddRemoved(wish)"
+                  @share="openShare([wish.id])"
+                  @deleted="onWishDeleted(wish)"
                 >
-                  <AppIcon name="grip" />
-                </button>
-              </template>
-              <!-- In edit mode the tick makes way for the box that chooses the wish. -->
-              <template v-if="editing" #tick>
-                <!-- Named by the row itself, a <label> for it in edit mode (WishRow). -->
-                <div class="wish-tick joint-pick">
-                  <span class="tick-box">
-                    <input
-                      :id="`pick-${wish.id}`"
-                      type="checkbox"
-                      :checked="selected.has(wish.id)"
-                      @change="event => edit.toggle(wish.id, (event.target as HTMLInputElement).checked)"
+                  <template #message>
+                    <!-- Always there in an open row, so the words are announced when they appear. -->
+                    <p class="wish-message" role="status">
+                      <template v-if="rowMessage?.wishId === wish.id">
+                        <i18n-t v-if="rowMessage.list" keypath="add.done" scope="global">
+                          <template #title>{{ rowMessage.title }}</template>
+                          <template #list>
+                            <NuxtLink :to="localePath(`/l/${rowMessage.list.token}`)">{{ rowMessage.list.title }}</NuxtLink>
+                          </template>
+                        </i18n-t>
+                        <template v-else>{{ t('add.removed') }}</template>
+                      </template>
+                    </p>
+                  </template>
+                  <template v-if="canMove" #end>
+                    <button
+                      type="button"
+                      class="wish-handle"
+                      :aria-label="t('listEdit.move', { title: wish.title })"
+                      aria-describedby="order-help"
+                      aria-controls="move-menu"
+                      :aria-expanded="moveMenuOpen && movingId === wish.id ? 'true' : 'false'"
+                      :style="movingId === wish.id ? 'anchor-name: --move-handle' : undefined"
+                      @pointerdown="event => onHandleDown(wish.id, event)"
+                      @click="event => onHandleClick(wish.id, event)"
+                      @keydown="event => onHandleKey(wish, event)"
                     >
-                  </span>
-                </div>
-              </template>
-            </WishRow>
-            <li v-if="canManage && !editing" class="wish-add">
-              <QuickAdd :label="t('list.add')" :field-label="t('list.newWish')" :pending="adding" :error="addError" @add="addWish" />
-            </li>
-          </ul>
+                      <AppIcon name="grip" />
+                    </button>
+                  </template>
+                  <!-- In edit mode the tick makes way for the box that chooses the wish. -->
+                  <template v-if="editing" #tick>
+                    <!-- Named by the row itself, a <label> for it in edit mode (WishRow). -->
+                    <div class="wish-tick joint-pick">
+                      <span class="tick-box">
+                        <input
+                          :id="`pick-${wish.id}`"
+                          type="checkbox"
+                          :checked="selected.has(wish.id)"
+                          @change="event => edit.toggle(wish.id, (event.target as HTMLInputElement).checked)"
+                        >
+                      </span>
+                    </div>
+                  </template>
+                </WishRow>
+                <li v-if="canManage && !editing" class="wish-add">
+                  <QuickAdd
+                    :label="t('list.add')"
+                    :field-label="t('list.newWish')"
+                    :pending="adding.has(block.section?.id ?? null)"
+                    :error="addErrors.get(block.section?.id ?? null) ?? ''"
+                    @add="title => addWish(title, block.section)"
+                  />
+                </li>
+              </ul>
+            </WishGroup>
+          </div>
           <div v-if="canManage && !editing" class="wish-import">
             <art-button variant="quiet" size="s">
               <button type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
             </art-button>
+            <art-button variant="quiet" size="s">
+              <button type="button" :aria-disabled="addingSection || undefined" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
+            </art-button>
+            <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
             <!-- Always there, so the words are announced when the sheet has closed. -->
             <p class="visually-hidden" role="status">{{ importStatus }}</p>
           </div>

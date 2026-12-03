@@ -715,6 +715,70 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
    upgraded; this is for the plain HTML before that. */
 art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--space-2); }
 
+/* ── Groups of wishes ─────────────────────────────────────────────────────
+   A heading over a list of rows of its own (WishGroup.vue). Its chevron folds and unfolds the
+   group, and points like a row's: down while there is something to open, up while it is open.
+   For an owner the chevron is a button of its own and the name is the control to rename it
+   (.title-edit); for everyone else the whole heading is the button. The part that folds has no
+   box of its own: hidden "until found" it is drawn as nothing, and a display, a border or a
+   margin on it would show through. */
+.wish-lists > * + .wish-group { margin-block-start: var(--space-8); }
+.wish-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-block-size: 2.75rem;
+  margin-block-end: var(--space-2);
+}
+.wish-group-title {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--step-1);
+  overflow-wrap: anywhere;
+}
+.wish-group-count {
+  margin-inline-start: var(--space-1);
+  font: var(--weight-regular) var(--step--1)/1.3 var(--font-body);
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+.wish-group-title > .wish-group-fold {
+  all: unset;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-inline-size: 0;
+  cursor: pointer;
+}
+.wish-group-title > .wish-group-fold:hover .wish-group-name { text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.2em; }
+.wish-group-title > .wish-group-fold:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+/* As wide as an owner's chevron button, so the names of the groups start at the same place. */
+.wish-group-chevron {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  color: var(--accent);
+}
+.wish-group-fold[aria-expanded="true"] .icon { rotate: 180deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .wish-group-fold .icon { transition: rotate var(--dur-dab) var(--ease-brush); }
+}
+/* The name's field, while it is renamed, in the heading's own type. */
+.wish-group-name-field { flex: 0 1 auto; min-inline-size: 0; }
+.wish-group-name-field .inline-edit {
+  font: var(--weight-regular) var(--step-1)/var(--leading-snug) var(--font-display);
+  letter-spacing: -0.01em;
+}
+
 /* ── The opened wish ──────────────────────────────────────────────────────
    Candidate for Gesso: an unfolded row is a card, raised from the list and as wide as it,
    a little past its edges. Everything in it starts at the card's own edge: nothing is pushed
