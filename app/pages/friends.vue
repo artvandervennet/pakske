@@ -15,9 +15,14 @@ const { parse } = useApiError()
 useHead({ title: () => t('friends.title') })
 
 const { data, error, refresh } = await useFetch<FriendsView>('/api/friends')
-const friends = computed(() => data.value?.friends ?? [])
-const incoming = computed(() => data.value?.requests.incoming ?? [])
-const outgoing = computed(() => data.value?.requests.outgoing ?? [])
+// Declining, withdrawing and removing take the row away at the press, and the lists switched on
+// for a friend show as they were flipped (FriendRow). A refusal brings it back as the server has
+// it, with the reason under the friends' heading.
+const changes = useChanges(refresh)
+providePageChanges(changes)
+const friends = computed(() => (data.value?.friends ?? []).filter(friend => !changes.gone(`friend:${friend.id}`)))
+const incoming = computed(() => (data.value?.requests.incoming ?? []).filter(request => !changes.gone(`request:${request.id}`)))
+const outgoing = computed(() => (data.value?.requests.outgoing ?? []).filter(request => !changes.gone(`request:${request.id}`)))
 // Without it a failed load would look like having no friends at all.
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
 
@@ -36,7 +41,7 @@ async function showFriend(id: number) {
 }
 const nuxtApp = useNuxtApp()
 onMounted(() => {
-  markRequestsSeen().catch(() => {})
+  markRequestsSeen(data.value?.requests.incoming ?? []).catch(() => {})
   const named = /^#friend-(\d+)$/.exec(route.hash)
   if (!named) return
   const open = () => showFriend(Number(named[1]))
@@ -81,52 +86,63 @@ async function addFriend(event: Event) {
 const friendsTitle = useTemplateRef<HTMLElement>('friendsTitle')
 const status = ref('')
 const actionError = ref('')
+// Only accepting waits for its answer: it leads to the new friend's row, which only the answer
+// names. Declining the same request meanwhile would contradict it, so the buttons wait too.
 const busy = ref<string | null>(null)
 
-async function settle(key: string, request: () => Promise<unknown>, done: string) {
-  if (busy.value) return
-  busy.value = key
-  status.value = ''
-  actionError.value = ''
-  try {
-    await request()
-    status.value = done
-  }
-  catch (failure) {
-    actionError.value = parse(failure).message
-  }
-  finally {
-    await refresh()
-    busy.value = null
-  }
+async function focusHeading() {
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) friendsTitle.value?.focus()
+}
+
+/**
+ * The row `key` names goes at the press, and `done` is said; the request follows. A refusal
+ * brings the row back and says why instead.
+ */
+async function settle(key: string, request: () => Promise<unknown>, done: string) {
+  status.value = done
+  actionError.value = ''
+  const answer = changes.change(key, true, request)
+  await focusHeading()
+  const failure = await answer
+  if (failure === null) return
+  if (status.value === done) status.value = ''
+  actionError.value = parse(failure).message
 }
 
 type Incoming = RequestsView['incoming'][number]
 type Outgoing = RequestsView['outgoing'][number]
 
 async function accept(request: Incoming) {
+  if (busy.value) return
+  busy.value = request.id
+  status.value = ''
+  actionError.value = ''
   let friendId: number | undefined
-  await settle(request.id, async () => {
+  try {
     friendId = (await $fetch<{ friendId: number }>(`/api/friends/requests/${request.id}/accept`, { method: 'POST' })).friendId
-  }, '')
+  }
+  catch (failure) {
+    actionError.value = parse(failure).message
+  }
+  finally {
+    await changes.reload()
+    busy.value = null
+  }
+  await focusHeading()
   // Nothing is ticked for a new friend: their row opens, where that is chosen.
   if (friendId !== undefined) showFriend(friendId)
 }
 
 const decline = (request: Incoming) =>
-  settle(request.id, () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST' }), t('friends.declined', { name: request.from }))
+  settle(`request:${request.id}`, () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST' }), t('friends.declined', { name: request.from }))
 
 const withdraw = (request: Outgoing) =>
-  settle(request.id, () => $fetch<unknown>(`/api/friends/requests/${request.id}`, { method: 'DELETE' }), t('friends.withdrawn'))
+  settle(`request:${request.id}`, () => $fetch<unknown>(`/api/friends/requests/${request.id}`, { method: 'DELETE' }), t('friends.withdrawn'))
 
-async function onRemoved(name: string) {
-  status.value = t('friends.removed', { name })
-  await refresh()
-  await nextTick()
-  friendsTitle.value?.focus()
-}
+// Asked first in the friend's row (FriendRow); the row goes once the answer is yes.
+const remove = (friend: { id: number, name: string }) =>
+  settle(`friend:${friend.id}`, () => $fetch<unknown>(`/api/friends/${friend.id}`, { method: 'DELETE' }), t('friends.removed', { name: friend.name }))
 </script>
 
 <template>
@@ -189,7 +205,7 @@ async function onRemoved(name: string) {
           <p v-if="actionError" class="form-message" role="alert">{{ actionError }}</p>
           <p v-if="loadError" class="form-message">{{ loadError }}</p>
           <ul v-if="friends.length" class="rows friends-list">
-            <FriendRow v-for="friend in friends" :key="friend.id" :ref="row => rowRef(friend.id, row)" :friend="friend" @changed="refresh" @removed="onRemoved" />
+            <FriendRow v-for="friend in friends" :key="friend.id" :ref="row => rowRef(friend.id, row)" :friend="friend" @remove="remove" />
           </ul>
           <p v-else-if="!loadError" class="muted friends-none">{{ t('friends.none') }}</p>
         </div>

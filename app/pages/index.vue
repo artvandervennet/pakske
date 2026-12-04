@@ -37,10 +37,12 @@ useHead(() => ({
 // The few lists of each kind the person had to do with last, and how many there are in all.
 // The lists page has every one of them.
 const { data: home, error: homeError, refresh } = await useFetch<HomeView>('/api/home')
+// A visited list that is being taken off the page is left out from the press (useForgetList).
+const changes = useChanges(refresh)
 const owned = computed(() => home.value?.owned ?? [])
-const opened = computed(() => home.value?.opened ?? [])
+const opened = computed(() => (home.value?.opened ?? []).filter(list => !changes.gone(`list:${list.token}`)))
 const ownedTotal = computed(() => home.value?.ownedTotal ?? 0)
-const openedTotal = computed(() => home.value?.openedTotal ?? 0)
+const openedTotal = computed(() => (home.value?.openedTotal ?? 0) - (home.value?.opened ?? []).filter(list => changes.gone(`list:${list.token}`)).length)
 // What the button under a section says. It is there whenever the section has a list, so the way
 // to the lists page doesn't come and go; it names how many only when the page leaves some out.
 const allLists = (shown: number, total: number) => (total > shown ? t('home.allListsOf', { n: total }) : t('home.allLists'))
@@ -59,7 +61,7 @@ const openedTitle = ref<HTMLElement>()
 const pageTitle = ref<HTMLElement>()
 // After "Weghalen" the focus goes to the section's heading. Logged out, the last list takes the
 // whole section along; then it goes to the page's heading.
-const { removeError, forget } = useForgetList(refresh, () => openedTitle.value ?? pageTitle.value)
+const { removeError, forget } = useForgetList(changes, () => openedTitle.value ?? pageTitle.value)
 
 // Logged out, the lists opened before come under the hero, when there are any.
 const showOpened = computed(() => loggedIn.value || opened.value.length > 0 || !!loadError.value)

@@ -8,7 +8,8 @@ import type { NoticeView } from '#shared/schemas/list'
 // is a button: yes or no to a friend request, "Bekijken" on something a friend sent (which
 // leads to where the answer is given), and undoing what can be undone. Where a notice only
 // points somewhere, its sentence is the link. A small cross wipes it.
-// What a press does is the panel's business (NoticesHost.vue); this only draws the rows.
+// What a press does is the panel's business (NoticesHost.vue); this only draws the rows. `busy`
+// is a request being accepted: the answers to requests wait for it, the rest doesn't.
 type FriendRequest = RequestsView['incoming'][number]
 
 defineProps<{ notices: NoticeView[], requests: FriendRequest[], busy: string | null }>()
@@ -65,11 +66,11 @@ function destination(notice: NoticeView) {
             <NuxtLink :to="localePath(`/j/${notice.invite}`)" :aria-describedby="`notice-${notice.id}`">{{ t('notice.view') }}</NuxtLink>
           </art-button>
           <art-button v-if="notice.canUndo" size="s" variant="secondary">
-            <button type="button" :aria-describedby="`notice-${notice.id}`" :aria-disabled="busy ? 'true' : undefined" @click="$emit('undo', notice)">{{ t('notice.undo') }}</button>
+            <button type="button" :aria-describedby="`notice-${notice.id}`" @click="$emit('undo', notice)">{{ t('notice.undo') }}</button>
           </art-button>
         </div>
       </div>
-      <button type="button" class="icon-button notice-close" :aria-label="t('notice.dismiss')" :aria-describedby="`notice-${notice.id}`" :aria-disabled="busy ? 'true' : undefined" @click="$emit('dismiss', notice)">
+      <button type="button" class="icon-button notice-close" :aria-label="t('notice.dismiss')" :aria-describedby="`notice-${notice.id}`" @click="$emit('dismiss', notice)">
         <AppIcon name="close" />
       </button>
     </li>
