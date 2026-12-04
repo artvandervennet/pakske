@@ -784,6 +784,34 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .wish-group-fold[aria-expanded="true"] .icon { rotate: 180deg; }
 @media (prefers-reduced-motion: no-preference) {
   .wish-group-fold .icon { transition: rotate var(--dur-dab) var(--ease-brush); }
+
+  /* A group someone opens by its heading (data-opened, WishGroup.vue) has its rows painted on
+     from left to right, one stroke per row, one after another from the top. As Gesso's own
+     strokes do, it moves only when someone acts, keeps to the motion tokens and moves nothing in
+     the layout: the rows are in place, and can be focused and clicked, from the first frame. It is a mask
+     and not a clip-path as in art-stroke, because a clip would also cut the part of a row that
+     isn't painted yet out from under the pointer, and no click waits for an animation. The #000
+     is the mask's own value (opaque, so shown), not a colour on the page. Each row waits its
+     turn unpainted (backwards) and has no mask once its stroke has ended. The delay steps by
+     40ms, as art-header's links do, and stops growing at the eighth row, so a long group is
+     done as soon as a short one. While a row is painted on, what it draws outside its box (a
+     focus ring, an open card's shadow) waits for the stroke to end. */
+  .wish-group-body[data-opened] > .wish-list > li {
+    --stroke-step: 0;
+    animation: wish-stroke var(--dur-wash) var(--ease-brush) calc(var(--stroke-step) * 40ms) backwards;
+  }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(2) { --stroke-step: 1; }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(3) { --stroke-step: 2; }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(4) { --stroke-step: 3; }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(5) { --stroke-step: 4; }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(6) { --stroke-step: 5; }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(7) { --stroke-step: 6; }
+  .wish-group-body[data-opened] > .wish-list > li:nth-child(n + 8) { --stroke-step: 7; }
+}
+/* The whole mask is in the keyframes, so a row whose stroke has ended has none left. */
+@keyframes wish-stroke {
+  from { mask: linear-gradient(#000, #000) 0 0 / 0% 100% no-repeat; }
+  to { mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; }
 }
 /* The name's field, while it is renamed, in the heading's own type. */
 .wish-group-name-field { flex: 0 1 auto; min-inline-size: 0; }
