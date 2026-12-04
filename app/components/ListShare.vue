@@ -61,6 +61,9 @@ function open(how: Mode, from?: HTMLElement | null) {
   }
 }
 
+// A press shows the tick and says so at once, and the request follows. A refusal takes the tick
+// away and puts the friend back in the row, with the reason. A friend whose request is on its way
+// can't be pressed again: that would send it twice.
 async function pick(person: SheetPerson) {
   const friend = friends.value.find(one => one.id === person.id)
   if (!friend || busy.has(friend.id) || done.has(friend.id)) return
@@ -68,16 +71,24 @@ async function pick(person: SheetPerson) {
   const mine = opening
   busy.add(friend.id)
   error.value = ''
+  const said = t(invites ? 'share.nowInvited' : 'share.nowShown', { name: friend.name })
+  if (invites) friend.invited = true
+  else friend.shown = true
+  status.value = said
+  // The tick is the answer a sighted person gets; then the row closes up.
+  done.add(friend.id)
+  const shown = new Promise(resolve => setTimeout(resolve, 1200))
   try {
     await $fetch<unknown>(`/api/lists/${props.token}/friends/${friend.id}`, { method: 'PUT', body: invites ? { invited: true } : { shown: true } })
-    if (invites) friend.invited = true
-    else friend.shown = true
-    status.value = t(invites ? 'share.nowInvited' : 'share.nowShown', { name: friend.name })
-    // The tick is the answer a sighted person gets; then the row closes up.
-    done.add(friend.id)
-    setTimeout(() => { if (mine === opening) done.delete(friend.id) }, 1200)
+    await shown
+    if (mine === opening) done.delete(friend.id)
   }
   catch (failure) {
+    if (mine !== opening) return
+    if (invites) friend.invited = false
+    else friend.shown = false
+    done.delete(friend.id)
+    if (status.value === said) status.value = ''
     error.value = parse(failure).message
   }
   finally {

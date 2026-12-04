@@ -77,25 +77,33 @@ function refused(failure: unknown) {
   emit('failed')
 }
 
+// A press shows the tick and says it went at once, and the request follows. A refusal takes the
+// tick away and puts the friend back in the row, with the reason. A friend whose request is on
+// its way can't be pressed again: that would send the wishes twice.
 async function send(friend: SheetPerson) {
-  if (busy.has(friend.id) || done.has(friend.id)) return
+  if (busy.has(friend.id) || done.has(friend.id) || sent.has(friend.id)) return
   const mine = opening
   busy.add(friend.id)
   error.value = ''
+  const said = t('share.nowSent', { name: friend.name })
+  sent.add(friend.id)
+  status.value = said
+  // The tick is the answer a sighted person gets; then the row closes up.
+  done.add(friend.id)
+  const shown = new Promise(resolve => setTimeout(resolve, 1200))
+  // Read at the press: the person may switch between Kopie and Samen while it is on its way.
+  const body = { kind: 'wishes', mode: mode.value, wishIds: ids.value, friends: [friend.id] }
   try {
-    await $fetch<unknown>(`/api/lists/${props.token}/invites`, {
-      method: 'POST',
-      body: { kind: 'wishes', mode: mode.value, wishIds: ids.value, friends: [friend.id] },
-    })
-    if (mine !== opening) return
-    sent.add(friend.id)
-    status.value = t('share.nowSent', { name: friend.name })
-    // The tick is the answer a sighted person gets; then the row closes up.
-    done.add(friend.id)
-    setTimeout(() => { if (mine === opening) done.delete(friend.id) }, 1200)
+    await $fetch<unknown>(`/api/lists/${props.token}/invites`, { method: 'POST', body })
+    await shown
+    if (mine === opening) done.delete(friend.id)
   }
   catch (failure) {
-    if (mine === opening) refused(failure)
+    if (mine !== opening) return
+    sent.delete(friend.id)
+    done.delete(friend.id)
+    if (status.value === said) status.value = ''
+    refused(failure)
   }
   finally {
     busy.delete(friend.id)

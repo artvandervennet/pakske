@@ -44,23 +44,17 @@ const { form, pending, message: failure, errors, run } = useForm(async () => {
   emit('changed')
 })
 
-const deleting = ref<string | null>(null)
+// A message goes at the press (useListChanges), and the focus goes to the field below, which is
+// always there. A refusal brings it back where it was, with the reason above the field.
+const changes = injectListChanges()
 async function remove(id: string) {
-  if (deleting.value) return
-  deleting.value = id
   failure.value = ''
   sent.value = ''
-  try {
-    await $fetch(`/api/messages/${id}`, { method: 'DELETE' })
-  }
-  catch (error) {
-    failure.value = parse(error).message
-  }
-  finally {
-    deleting.value = null
-    // Also after a failure: the message may already be gone.
-    emit('changed')
-  }
+  const done = changes.removeMessage(id)
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) document.getElementById(fieldId.value)?.focus()
+  const refusal = await done
+  if (refusal !== null) failure.value = parse(refusal).message
 }
 </script>
 
@@ -77,7 +71,6 @@ async function remove(id: string) {
             class="icon-button"
             :aria-label="t('messages.delete')"
             :title="t('messages.delete')"
-            :aria-disabled="deleting === message.id || undefined"
             @click="remove(message.id)"
           >
             <AppIcon name="close" />

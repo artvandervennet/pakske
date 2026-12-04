@@ -26,12 +26,12 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const heading = useTemplateRef<HTMLElement>('heading')
 const leaving = ref<string | null>(null)
 let asker: HTMLElement | null = null
-const busy = ref(false)
 const status = ref('')
 const error = ref('')
+// The conversation goes at the yes (useListChanges); a refusal brings it back with the reason.
+const changes = injectListChanges()
 
 function askToDelete(threadId: string, from: HTMLElement) {
-  if (busy.value) return
   leaving.value = threadId
   asker = from
   dialog.value?.showModal()
@@ -41,24 +41,17 @@ async function onDialogClose() {
   const threadId = leaving.value
   const choice = dialog.value?.returnValue ?? ''
   if (dialog.value) dialog.value.returnValue = ''
-  if (choice !== 'delete' || !threadId || busy.value) return void asker?.focus()
-  busy.value = true
-  status.value = ''
+  if (choice !== 'delete' || !threadId) return void asker?.focus()
+  const done = t('messages.threadDeleted')
+  status.value = done
   error.value = ''
-  try {
-    await $fetch(`/api/lists/${props.token}/threads/${threadId}`, { method: 'DELETE' })
-    status.value = t('messages.threadDeleted')
-  }
-  catch (failure) {
-    error.value = parse(failure).message
-  }
-  finally {
-    busy.value = false
-    // Also after a refusal: the conversation may already be gone.
-    emit('changed')
-    await nextTick()
-    heading.value?.focus()
-  }
+  const answer = changes.removeThread(threadId)
+  await nextTick()
+  heading.value?.focus()
+  const failure = await answer
+  if (failure === null) return
+  if (status.value === done) status.value = ''
+  error.value = parse(failure).message
 }
 </script>
 

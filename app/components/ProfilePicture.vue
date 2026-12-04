@@ -17,13 +17,22 @@ const error = ref('')
 const status = ref('')
 // The chosen picture, shown while it uploads and until the page has the saved one.
 const preview = ref<string | null>(null)
-const shown = computed(() => ({ id: props.person.id, picture: preview.value ?? props.person.picture }))
+// "Weghalen" takes the picture away at the press, until the page has the answer.
+const removing = ref(false)
+// The removal on its way: a photo chosen meanwhile is sent after it, so the server gets the two
+// in the order they were made and keeps the new photo.
+let removal: Promise<unknown> = Promise.resolve()
+const picture = computed(() => preview.value ?? (removing.value ? null : props.person.picture))
+const shown = computed(() => ({ id: props.person.id, picture: picture.value }))
 
 function setPreview(blob: Blob | null) {
   if (preview.value) URL.revokeObjectURL(preview.value)
   preview.value = blob ? URL.createObjectURL(blob) : null
 }
-watch(() => props.person.picture, () => setPreview(null))
+watch(() => props.person.picture, () => {
+  setPreview(null)
+  removing.value = false
+})
 onBeforeUnmount(() => setPreview(null))
 
 async function onFile() {
@@ -45,6 +54,7 @@ async function onFile() {
     setPreview(small)
     const data = new FormData()
     data.append('image', small, 'image.jpg')
+    await removal
     await $fetch<unknown>('/api/me/image', { method: 'PUT', body: data })
     status.value = t('settings.pictureSaved')
     emit('changed')
@@ -60,23 +70,25 @@ async function onFile() {
   }
 }
 
+// The picture and its button go at the press, the focus goes to the button that stays, and the
+// request follows. A refusal brings the picture back with the reason.
 async function remove() {
-  if (busy.value) return
-  busy.value = true
+  if (busy.value || removing.value) return
+  removing.value = true
   error.value = ''
-  status.value = ''
+  status.value = t('settings.pictureRemoved')
+  await nextTick()
+  chooseButton.value?.focus()
+  const request = $fetch<unknown>('/api/me/image', { method: 'DELETE' })
+  removal = request.catch(() => {})
   try {
-    await $fetch<unknown>('/api/me/image', { method: 'DELETE' })
-    status.value = t('settings.pictureRemoved')
+    await request
     emit('changed')
-    // The button goes with the picture; the focus goes to the one that stays.
-    chooseButton.value?.focus()
   }
   catch (failure) {
+    removing.value = false
+    status.value = ''
     error.value = parse(failure).message
-  }
-  finally {
-    busy.value = false
   }
 }
 </script>
@@ -90,10 +102,10 @@ async function remove() {
       <div class="actions">
         <art-button variant="secondary" size="s">
           <button ref="chooseButton" type="button" :aria-describedby="`${id}-hint`" :aria-disabled="busy || undefined" @click="!busy && input?.click()">
-            {{ person.picture ? t('settings.pictureChange') : t('settings.pictureAdd') }}
+            {{ picture ? t('settings.pictureChange') : t('settings.pictureAdd') }}
           </button>
         </art-button>
-        <art-button v-if="person.picture" variant="quiet" size="s">
+        <art-button v-if="picture" variant="quiet" size="s">
           <button type="button" :aria-disabled="busy || undefined" @click="remove">{{ t('settings.pictureRemove') }}</button>
         </art-button>
       </div>
