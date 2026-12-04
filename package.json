@@ -19,7 +19,8 @@
     "test": "vitest run",
     "theme": "gesso-theme theme.json --out app/assets/css/theme.css",
     "db:generate": "drizzle-kit generate",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "release:version": "changeset version && node scripts/stamp-changelog.mjs"
   },
   "dependencies": {
     "@nuxtjs/i18n": "^10.7.0",
