@@ -970,22 +970,26 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
    once the server has taken it, and nothing else: the component marks the tick with data-tick
    ("on", "off" or "up") and takes the mark away when the motion ends, so none of this applies
    at rest, on page load, after a refresh, or to a tick that was refused. Ticked, the box lands:
-   it settles from a little smaller to its own size, already in the accent, and the check draws
-   itself on as one stroke just after. The count lands the same way when it leaves 0. Every new
-   number rolls up into the pill from below and pushes the one before it out at the top, so a
-   count that rises reads as counting. Unticking is a single quick press of the box, without the
-   check. The fold's pace and curve (--dur-fold, --ease-brush, see "Folding open and shut"),
-   with --ease-settle for what comes to rest, and all of it is over within --dur-wash. Only
-   scale, translate and the check's dash move. */
+   it settles from a little smaller to its own size, already in the accent, and from the same
+   moment the check draws itself on as one stroke, the way it is written. The count lands the
+   same way when it leaves 0. Every new number rolls up into the pill from below and pushes the
+   one before it out at the top, so a count that rises reads as counting. Unticking is a single
+   quick press of the box, without the check. The box and the number move at the fold's pace
+   (--dur-fold, see "Folding open and shut"), with --ease-settle for what comes to rest and the
+   fold's --ease-brush for the roll; the check takes the whole of --dur-wash, and nothing runs
+   longer. Only scale, translate and the check's dash move. */
 @media (prefers-reduced-motion: no-preference) {
   :is([data-tick="on"] > .tick-box > input, [data-tick="on"] .tick-count-number) {
     animation: tick-land var(--dur-fold) var(--ease-settle);
   }
-  /* The check's path is 19.8 long in its box of 24: one dash that long, pushed out by its own
-     length, draws it from where it starts. It waits half a dab, so the box lands first. */
+  /* The check's path is 19.8 long in its box of 24, from the short leg down to the long leg up:
+     one dash of 20, pushed back out of the path, draws it from where a pen would start. It is
+     pushed 2 further than its length, past the round cap (half the stroke, 1.3), or the cap
+     would show as a dot before the stroke starts. Linear over a whole wash, as a pen moves: on
+     a curve, or any shorter, the stroke is seen to appear rather than to be drawn. */
   [data-tick="on"] > .tick-box > .icon {
-    stroke-dasharray: 20;
-    animation: tick-draw var(--dur-fold) var(--ease-brush) calc(var(--dur-dab) / 2) backwards;
+    stroke-dasharray: 20 24;
+    animation: tick-draw var(--dur-wash) linear;
   }
   [data-tick="off"] > .tick-box > input { animation: tick-press var(--dur-dab) var(--ease-settle); }
   [data-tick] .tick-count-number { overflow: clip; }
@@ -1001,7 +1005,7 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   }
   @keyframes tick-land { from { scale: 0.8; } }
   @keyframes tick-press { from { scale: 0.9; } }
-  @keyframes tick-draw { from { stroke-dashoffset: 20; } }
+  @keyframes tick-draw { from { stroke-dashoffset: 22; } }
   @keyframes tick-roll { from { translate: 0 100%; } }
 }
 
