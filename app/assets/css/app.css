@@ -432,9 +432,48 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   }
   .sheet-body { padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom)); }
 }
+
+/* ── Popups coming and going ──────────────────────────────────────────────
+   Candidate for Gesso, beside its .dialog and .menu. Every <dialog> (a .dialog, a .sheet, the
+   picture viewer) and every popover (a .menu, the notices) fades in as it opens, rising a little
+   from below and growing from a little smaller to its own size, and goes the same way, down and
+   out, when it closes; its backdrop fades over the same time. Nothing waits for it: an opening
+   dialog has the focus and takes input from its first frame, and a closing one is inert from
+   the moment it closes, so a press already reaches the page that shows through it.
+   --dur-wash with --ease-brush, as Gesso's own header menu opens: long enough to be seen as a
+   popup arriving, with a slow start and a soft lift-off. Leaving needs `overlay` and a display
+   that transitions (allow-discrete), which keep it in the top layer and drawn until it has
+   faded; a browser without them (Firefox today) shows the opening and closes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(dialog, [popover]),
+  :is(dialog, [popover])::backdrop {
+    transition-property: opacity, scale, translate, display, overlay;
+    transition-duration: var(--dur-wash);
+    transition-timing-function: var(--ease-brush);
+    transition-behavior: allow-discrete;
+  }
+  /* pointer-events for the browsers that don't know `interactivity` yet: those keep the focus
+     out of it only once it is gone. */
+  :is(dialog:not([open]), [popover]:not(:popover-open)) {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 var(--space-4);
+    pointer-events: none;
+    interactivity: inert;
+  }
+  :is(dialog:not([open]), [popover]:not(:popover-open))::backdrop { opacity: 0; pointer-events: none; }
+  @starting-style {
+    :is(dialog[open], [popover]:popover-open) { opacity: 0; scale: 0.96; translate: 0 var(--space-4); }
+    :is(dialog[open], [popover]:popover-open)::backdrop { opacity: 0; }
+  }
+}
+/* On a phone a sheet doesn't fade: it slides up from the bottom edge it lies against, and back
+   down when it closes, at the same pace as every other popup. */
 @media (max-width: 40rem) and (prefers-reduced-motion: no-preference) {
-  .sheet[open] { animation: sheet-up 0.2s ease-out; }
-  @keyframes sheet-up { from { translate: 0 100%; } }
+  .sheet:not([open]) { opacity: 1; scale: none; translate: 0 100%; }
+  @starting-style {
+    .sheet[open] { opacity: 1; scale: none; translate: 0 100%; }
+  }
 }
 
 
@@ -784,34 +823,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .wish-group-fold[aria-expanded="true"] .icon { rotate: 180deg; }
 @media (prefers-reduced-motion: no-preference) {
   .wish-group-fold .icon { transition: rotate var(--dur-dab) var(--ease-brush); }
-
-  /* A group someone opens by its heading (data-opened, WishGroup.vue) has its rows painted on
-     from left to right, one stroke per row, one after another from the top. As Gesso's own
-     strokes do, it moves only when someone acts, keeps to the motion tokens and moves nothing in
-     the layout: the rows are in place, and can be focused and clicked, from the first frame. It is a mask
-     and not a clip-path as in art-stroke, because a clip would also cut the part of a row that
-     isn't painted yet out from under the pointer, and no click waits for an animation. The #000
-     is the mask's own value (opaque, so shown), not a colour on the page. Each row waits its
-     turn unpainted (backwards) and has no mask once its stroke has ended. The delay steps by
-     40ms, as art-header's links do, and stops growing at the eighth row, so a long group is
-     done as soon as a short one. While a row is painted on, what it draws outside its box (a
-     focus ring, an open card's shadow) waits for the stroke to end. */
-  .wish-group-body[data-opened] > .wish-list > li {
-    --stroke-step: 0;
-    animation: wish-stroke var(--dur-wash) var(--ease-brush) calc(var(--stroke-step) * 40ms) backwards;
-  }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(2) { --stroke-step: 1; }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(3) { --stroke-step: 2; }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(4) { --stroke-step: 3; }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(5) { --stroke-step: 4; }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(6) { --stroke-step: 5; }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(7) { --stroke-step: 6; }
-  .wish-group-body[data-opened] > .wish-list > li:nth-child(n + 8) { --stroke-step: 7; }
-}
-/* The whole mask is in the keyframes, so a row whose stroke has ended has none left. */
-@keyframes wish-stroke {
-  from { mask: linear-gradient(#000, #000) 0 0 / 0% 100% no-repeat; }
-  to { mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; }
 }
 /* The name's field, while it is renamed, in the heading's own type. */
 .wish-group-name-field { flex: 0 1 auto; min-inline-size: 0; }
@@ -895,6 +906,40 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   margin-block: -0.375em;
 }
 .wish-title-edit .inline-edit { font: var(--weight-bold) var(--step-0)/1.3 var(--font-body); }
+
+/* ── Folding open and shut ────────────────────────────────────────────────
+   A group someone folds by its heading (WishGroup.vue) and a wish someone opens with its own
+   button (WishRow.vue) grow to their own height and shrink back, with the same timing, so the
+   two read as one motion. Only that press moves them: the component marks it with data-fold
+   ("opening" or "closing") and takes the mark away when the transition ends, so none of this
+   applies at rest, on page load, or when a link, the browser's search or edit mode opens or
+   shuts something. The part that folds is a grid of one row while it moves, and the row grows
+   from 0fr to 1fr, which is the part's own height in every browser with grid; its one child is
+   clipped to that row, so an open card's shadow and edges are cut while it grows, never at rest.
+   The rows that grow can be pressed from the first frame; what shrinks is inert, and hidden once
+   it is gone. --dur-wash with --ease-brush, as Gesso's own header menu opens: a slow start, a
+   confident middle and a soft lift-off read as one stroke, and it is over before anyone waits
+   for it. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.wish-group-body, .wish-details) { grid-template-rows: 1fr; }
+  :is(.wish-group-body[hidden], .wish-group-body[data-fold="closing"], .wish-row[data-fold="closing"] > .wish-details) { grid-template-rows: 0fr; }
+  /* Where a folded group is display: none rather than hidden "until found", and for a wish's
+     body, which is, there is no height to start from: the row starts at nothing. */
+  @starting-style {
+    :is(.wish-group-body[data-fold="opening"], .wish-row[data-fold="opening"] > .wish-details) { grid-template-rows: 0fr; }
+  }
+  :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) {
+    display: grid;
+    transition: grid-template-rows var(--dur-wash) var(--ease-brush);
+  }
+  :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) > * { min-block-size: 0; overflow: clip; }
+  /* The row becomes the card, raised and a little wider than the list, at the same pace. */
+  .wish-row[data-fold] {
+    transition-property: margin, background-color, box-shadow, border-radius, border-width;
+    transition-duration: var(--dur-wash);
+    transition-timing-function: var(--ease-brush);
+  }
+}
 
 /* The columns follow the card's own width, not the screen's: the list is narrower than the
    screen wherever the page has two columns. */

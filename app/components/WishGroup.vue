@@ -72,32 +72,18 @@ watch(() => props.editMode, (on) => {
   if (on) renaming.value = false
 })
 
-// A group someone opens by its heading has its rows painted on (`data-opened`, the stylesheet
-// does the rest). Only that press does it: a link, a focus or the browser's search that opens a
-// group is on its way to a wish, and the wish must be there at once. The mark goes when the last
-// stroke has ended, or as soon as the group folds or edit mode starts, so it never paints a row
-// that arrives later.
-const opened = ref(false)
+// A group someone opens or folds by its heading grows to its height or shrinks away (`data-fold`,
+// the stylesheet does the rest). Only that press moves it: a link, a focus or the browser's
+// search that opens a group is on its way to a wish, and the wish must be in its place at once.
+// The heading says folded at the press; the wishes stay, inert, until they have shrunk away, and
+// only then are they hidden "until found".
 const body = useTemplateRef<HTMLElement>('body')
-const isStroke = (animation: Animation) => animation instanceof CSSAnimation && animation.animationName === 'wish-stroke'
+const { motion, press: moving, onTransitionEnd } = useFoldMotion({ shown: () => !props.folded, part: () => body.value, stop: () => props.editMode })
+const closing = computed(() => motion.value === 'closing')
 
-async function press() {
-  opened.value = props.folded
-  emit('toggle')
-  if (!opened.value) return
-  await nextTick()
-  // With reduced motion, or without rows, no stroke runs and none will end to take the mark away.
-  if (!body.value?.getAnimations({ subtree: true }).some(isStroke)) opened.value = false
+function press() {
+  moving(() => emit('toggle'))
 }
-
-function onStrokeEnd(event: AnimationEvent) {
-  // The last row starts last, or with the rows before it once the delay stops growing.
-  if (event.animationName === 'wish-stroke' && (event.target as Element).matches('.wish-list > li:last-child')) opened.value = false
-}
-
-watch(() => props.folded || props.editMode, (stop) => {
-  if (stop) opened.value = false
-})
 
 async function onRenameDone(how: 'enter' | 'escape' | 'blur') {
   renaming.value = false
@@ -165,10 +151,11 @@ defineExpose({ rename: startRenaming })
       :id="bodyId"
       ref="body"
       class="wish-group-body"
-      :hidden="folded ? 'until-found' : false"
-      :data-opened="opened || undefined"
+      :hidden="folded && !closing ? 'until-found' : false"
+      :inert="closing || undefined"
+      :data-fold="motion ?? undefined"
       @beforematch="emit('found')"
-      @animationend="onStrokeEnd"
+      @transitionend="onTransitionEnd"
     >
       <slot />
     </div>

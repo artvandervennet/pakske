@@ -20,8 +20,10 @@ const sheet = useTemplateRef<HTMLDialogElement>('sheet')
 const menu = useTemplateRef<HTMLElement>('menu')
 const sheetTitle = useTemplateRef<HTMLElement>('sheetTitle')
 const menuTitle = useTemplateRef<HTMLElement>('menuTitle')
-// Which of the two is open, so the rows are in the page once.
+// Which of the two is open. The rows are in the one that was opened last (`drawn`), so they
+// are in the page once, and stay there while it fades out after closing.
 const shown = ref<'menu' | 'sheet' | null>(null)
+const drawn = ref<'menu' | 'sheet' | null>(null)
 let bell: HTMLElement | null = null
 
 const notices = ref<NoticeView[]>([])
@@ -53,11 +55,11 @@ async function toggle(from: HTMLElement) {
   status.value = ''
   error.value = ''
   if (matchMedia('(max-width: 40rem)').matches) {
-    shown.value = 'sheet'
+    shown.value = drawn.value = 'sheet'
     sheet.value?.showModal()
   }
   else {
-    shown.value = 'menu'
+    shown.value = drawn.value = 'menu'
     menu.value?.showPopover()
   }
   // The heading rather than the first button: a screen reader starts with what this is.
@@ -160,7 +162,7 @@ defineExpose({ toggle, open: computed(() => shown.value !== null) })
 
 <template>
   <dialog ref="sheet" class="dialog sheet notices-sheet" aria-labelledby="notices-sheet-title" @click="$event.target === sheet && sheet?.close()" @close="onClosed">
-    <div v-if="shown === 'sheet'" class="sheet-body">
+    <div v-if="drawn === 'sheet'" class="sheet-body">
       <!-- Words, not a cross: every row under it has a cross of its own, which wipes that row. -->
       <div class="sheet-head">
         <h2 id="notices-sheet-title" ref="sheetTitle" tabindex="-1">{{ t('nav.notices') }}</h2>
@@ -174,7 +176,7 @@ defineExpose({ toggle, open: computed(() => shown.value !== null) })
     </div>
   </dialog>
   <div id="notices-menu" ref="menu" class="menu anchored end notices-menu" popover role="dialog" aria-labelledby="notices-menu-title" style="position-anchor: --bell" @toggle="onMenuToggle">
-    <template v-if="shown === 'menu'">
+    <template v-if="drawn === 'menu'">
       <div class="notices-head">
         <h2 id="notices-menu-title" ref="menuTitle" class="notices-title" tabindex="-1">{{ t('nav.notices') }}</h2>
         <button v-if="clearable.length" type="button" class="word-button notices-clear" :aria-disabled="busy ? 'true' : undefined" @click="clearAll">{{ t('notice.clearAll') }}</button>

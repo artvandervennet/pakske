@@ -84,13 +84,21 @@ const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ti
 
 const row = useTemplateRef<HTMLElement>('row')
 
+// A wish someone opens or folds with its own button grows into its card or shrinks back
+// (`data-fold`, the stylesheet does the rest), the way a group folds. The head changes at the
+// press, and the focus with it; the card's body stays, inert, until it has shrunk away. A wish
+// opened by a link, or folded by edit mode, is open or shut at once.
+const details = useTemplateRef<HTMLElement>('details')
+const { motion, press, onTransitionEnd } = useFoldMotion({ shown: () => props.open, part: () => details.value, stop: () => !!props.editMode })
+const shown = computed(() => props.open || motion.value === 'closing')
+
 // Folding waits for the saves on their way, so a failure can still show beside its field. A
 // field holding a failed save keeps the row open and gets the focus: folding would lose it.
 function toggle() {
-  if (!editing.value) return emit('toggle')
+  if (!editing.value) return press(() => emit('toggle'))
   const unsaved = row.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
   if (unsaved) return (unsaved.querySelector<HTMLElement>('button, input') ?? unsaved).focus()
-  saving.whenSaved(() => emit('toggle'))
+  saving.whenSaved(() => press(() => emit('toggle')))
 }
 
 // "Op mijn lijst": the card's button unfolds the choice of a list at the top of the card.
@@ -148,7 +156,14 @@ defineExpose({ settle })
 </script>
 
 <template>
-  <li :id="`wish-${wish.id}`" ref="row" class="wish-row" :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut }">
+  <li
+    :id="`wish-${wish.id}`"
+    ref="row"
+    class="wish-row"
+    :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut }"
+    :data-fold="motion ?? undefined"
+    @transitionend="onTransitionEnd"
+  >
     <div v-if="!open" class="wish-head">
       <slot name="tick">
         <WishTick v-if="wish.role !== 'anon'" :wish="wish" :tick="tick" />
@@ -235,15 +250,17 @@ defineExpose({ settle })
       </div>
     </div>
 
-    <div :id="detailsId" class="wish-details" :hidden="!open">
-      <template v-if="open">
+    <!-- The body's one child is what grows and shrinks (`data-fold`): the body is a grid of one
+         row while it moves. -->
+    <div :id="detailsId" ref="details" class="wish-details" :hidden="!shown" :inert="motion === 'closing' || undefined">
+      <div v-if="shown" class="wish-details-content">
         <slot name="message" />
         <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
         <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :can-delete="viewerOwnsList" @changed="emit('changed')" @deleted="emit('deleted')" />
         <WishBuyerDetails v-else :wish="wish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
-      </template>
+      </div>
     </div>
   </li>
 </template>
