@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listSections, listWishes } from '../server/db/schema'
-import { acceptInvite, createInvite } from '../server/domain/invites'
+import { exportAccount } from '../server/domain/export'
+import { acceptInvite, createInvite, getInviteView } from '../server/domain/invites'
 import { getListView, oldLinkView } from '../server/domain/list-view'
 import { deleteList, ownedListId, relinkList } from '../server/domain/lists'
 import { putOnList } from '../server/domain/placement'
@@ -44,13 +45,18 @@ function rows(view: ListView | undefined) {
   return view!.wishes.map(wish => [wish.title, view!.sections.find(section => section.id === wish.section)?.title ?? null])
 }
 
-/** A list with two wishes outside any group, and "Games" and "Boeken" with two wishes each. */
+/**
+ * A list with two wishes outside any group, and "Games" and "Boeken" with two wishes each. The
+ * wishes and the groups are made in another order than the one they are put in, so a test only
+ * passes when the order comes from their places and not from when they were made.
+ */
 function sectioned() {
   const s = setup()
   const { db, art, A } = s
-  const [a, b, g1, g2, b1, b2] = ['A', 'B', 'G1', 'G2', 'B1', 'B2'].map(title => addWishTo(db, art.id, A, title).id) as [number, number, number, number, number, number]
-  const games = addSection(db, art.id, A, { title: 'Games' })
+  const made = Object.fromEntries(['G2', 'B2', 'B', 'G1', 'A', 'B1'].map(title => [title, addWishTo(db, art.id, A, title).id]))
+  const [a, b, g1, g2, b1, b2] = ['A', 'B', 'G1', 'G2', 'B1', 'B2'].map(title => made[title]) as [number, number, number, number, number, number]
   const books = addSection(db, art.id, A, { title: 'Boeken' })
+  const games = addSection(db, art.id, A, { title: 'Games' })
   reorderWishes(db, art.id, A, { wishIds: [a, b], sections: [{ id: games.id, wishIds: [g1, g2] }, { id: books.id, wishIds: [b1, b2] }] })
   return { ...s, a, b, g1, g2, b1, b2, games, books }
 }
@@ -149,6 +155,19 @@ describe('the order of a list with groups', () => {
     expect(wishIn(getListView(db, A, art.id), g1)).toMatchObject({ role: 'owner' })
     expect(wishIn(getListView(db, A, mom.id), g1)).toMatchObject({ role: 'buyer' })
     expect(wishIn(getListView(db, A, null), g1)).toMatchObject({ role: 'anon' })
+  })
+
+  it('shows the wishes of a share link group by group, in the owners’ order', () => {
+    const { db, art, lot, A, a, b, g1, g2, b1, b2 } = sectioned()
+    const { invite } = createInvite(db, art.id, A, { kind: 'wishes', mode: 'copy', wishIds: [b2, g1, a, b1, g2, b] })
+    expect(getInviteView(db, invite, lot.id)!.wishes.map(wish => wish.title)).toEqual(['A', 'B', 'G1', 'G2', 'B1', 'B2'])
+  })
+
+  it('writes the groups and the wishes into a copy of the owner’s data in the owners’ order', () => {
+    const { db, art } = sectioned()
+    const [list] = exportAccount(db, art.id).lists
+    expect(list!.groups).toEqual(['Games', 'Boeken'])
+    expect(list!.wishes.map(wish => [wish.title, wish.group])).toEqual([['A', null], ['B', null], ['G1', 'Games'], ['G2', 'Games'], ['B1', 'Boeken'], ['B2', 'Boeken']])
   })
 
   it('puts a wish on two lists in a group on one and in none on the other', () => {

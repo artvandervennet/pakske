@@ -84,6 +84,12 @@ describe('the sequence of a list’s page', () => {
     const blocks = blocksInSequence(['section-10', 'wish-2', 'wish-1', 'wish-99', 'section-99'], wishes, [games, empty])
     expect(blocks.map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])).toEqual([[null, [3]], [10, [2, 1]], [20, [4]]])
   })
+
+  // The wish's own `section` still names a group that is there: only the sequence puts it in none.
+  it('gives a wish under the key of a group that is gone no group', () => {
+    const blocks = blocksInSequence(['wish-1', 'section-99', 'wish-2', 'section-10', 'wish-3'], [owner(1), owner(2, 10), owner(3, 10)], [games])
+    expect(blocks.map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])).toEqual([[null, [1, 2]], [10, [3]]])
+  })
 })
 
 describe('moving a wish to a place in the sequence', () => {
@@ -161,6 +167,11 @@ describe('moving a group', () => {
     expect(sectionStep(layout, 10, 'bottom')).toEqual(['wish-1', 'wish-2', 'wish-3', 'section-20', 'section-30', 'wish-6', 'section-10', 'wish-4', 'wish-5'])
   })
 
+  it('moves the groups of a list that has no wishes without a group', () => {
+    expect(sectionStep(['section-10', 'wish-4', 'section-30', 'wish-6'], 30, 'up')).toEqual(['section-30', 'wish-6', 'section-10', 'wish-4'])
+    expect(sectionStep(['section-10', 'wish-4', 'section-30', 'wish-6'], 10, 'bottom')).toEqual(['section-30', 'wish-6', 'section-10', 'wish-4'])
+  })
+
   it('is nothing when the group is there already', () => {
     expect(sectionStep(layout, 10, 'top')).toBeNull()
     expect(sectionStep(layout, 10, 'up')).toBeNull()
@@ -185,6 +196,14 @@ describe('putting several wishes in one block', () => {
 
   it('leaves out ids the sequence doesn’t have', () => {
     expect(putWishes(layout, [99, 6], 30)).toEqual(layout)
+  })
+
+  it('puts them at the end on a list without groups', () => {
+    expect(putWishes(['wish-1', 'wish-2', 'wish-3'], [2, 1], null)).toEqual(['wish-3', 'wish-1', 'wish-2'])
+  })
+
+  it('moves nothing into a group the sequence doesn’t have', () => {
+    expect(putWishes(layout, [1, 4], 99)).toEqual(layout)
   })
 })
 

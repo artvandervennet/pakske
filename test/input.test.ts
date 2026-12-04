@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptInput, accountDeleteInput, emailChangeInput, fieldErrors, inviteInput, listInput, listPatchInput, profileInput, registerInput, targetInput, noticeIdsInput, wishInput, wishPatchInput } from '../shared/schemas/input'
+import { acceptInput, accountDeleteInput, emailChangeInput, fieldErrors, inviteInput, listInput, listOrderInput, listPatchInput, profileInput, registerInput, sectionInput, sectionPatchInput, targetInput, noticeIdsInput, wishInput, wishPatchInput } from '../shared/schemas/input'
 
 const wish = (over: Record<string, unknown> = {}) => wishInput.safeParse({ title: 'Boek', description: '', urls: [], quantity: 1, ...over })
 
@@ -99,6 +99,69 @@ describe('a change to a wish someone submits', () => {
 
   it('needs at least one field', () => {
     expect(wishPatchInput.safeParse({}).success).toBe(false)
+  })
+})
+
+describe('a group someone submits', () => {
+  it('has a name like a list’s title, trimmed, and at most 80 characters', () => {
+    expect(sectionInput.parse({ title: '  Games ' })).toEqual({ title: 'Games' })
+    expect(fieldErrors(sectionInput.safeParse({ title: '   ' }).error!)).toEqual({ title: 'required' })
+    expect(fieldErrors(sectionInput.safeParse({}).error!)).toEqual({ title: 'required' })
+    expect(sectionInput.safeParse({ title: 'x'.repeat(80) }).success).toBe(true)
+    expect(fieldErrors(sectionInput.safeParse({ title: 'x'.repeat(81) }).error!)).toEqual({ title: 'too_long' })
+  })
+
+  it('changes its name, whether it opens folded, or both, and needs one of them', () => {
+    expect(sectionPatchInput.parse({ title: ' Spellen ' })).toEqual({ title: 'Spellen' })
+    expect(sectionPatchInput.parse({ folded: true })).toEqual({ folded: true })
+    expect(sectionPatchInput.parse({ title: 'Spellen', folded: false })).toEqual({ title: 'Spellen', folded: false })
+    expect(sectionPatchInput.safeParse({}).success).toBe(false)
+    expect(fieldErrors(sectionPatchInput.safeParse({ title: ' ' }).error!)).toEqual({ title: 'required' })
+    expect(fieldErrors(sectionPatchInput.safeParse({ folded: 'yes' }).error!)).toEqual({ folded: 'invalid' })
+  })
+})
+
+describe('the group a new wish goes into', () => {
+  it('is a group’s id, or left out for none', () => {
+    expect(wishInput.parse({ title: 'Boek', section: 7 }).section).toBe(7)
+    expect(wishInput.parse({ title: 'Boek' })).not.toHaveProperty('section')
+  })
+
+  it('is never something other than a positive whole number', () => {
+    for (const section of [0, -1, 1.5, '7', null]) expect(fieldErrors(wish({ section }).error!)).toEqual({ section: 'invalid' })
+  })
+})
+
+describe('a list’s new order someone submits', () => {
+  const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => from + i)
+  const groups = (n: number) => ids(n).map(id => ({ id, wishIds: [] }))
+
+  it('takes the wishes without a group and the groups with theirs, the groups left out as none', () => {
+    expect(listOrderInput.parse({ wishIds: [2, 1] })).toEqual({ wishIds: [2, 1], sections: [] })
+    expect(listOrderInput.parse({ wishIds: [], sections: [{ id: 3, wishIds: [1] }] })).toEqual({ wishIds: [], sections: [{ id: 3, wishIds: [1] }] })
+  })
+
+  it('takes 200 wishes and refuses 201, also spread over the groups', () => {
+    expect(listOrderInput.safeParse({ wishIds: ids(200) }).success).toBe(true)
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: ids(201) }).error!)).toEqual({ wishIds: 'too_long' })
+    expect(listOrderInput.safeParse({ wishIds: ids(100), sections: [{ id: 1, wishIds: ids(100, 101) }] }).success).toBe(true)
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: ids(101), sections: [{ id: 1, wishIds: ids(100, 102) }] }).error!)).toEqual({ '': 'too_long' })
+  })
+
+  it('takes 30 groups and refuses 31', () => {
+    expect(listOrderInput.safeParse({ wishIds: [], sections: groups(30) }).success).toBe(true)
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: [], sections: groups(31) }).error!)).toEqual({ sections: 'too_long' })
+  })
+
+  it('refuses a wish twice, also in two groups, and a group twice', () => {
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: [1, 1] }).error!)).toEqual({ '': 'invalid' })
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: [1], sections: [{ id: 1, wishIds: [1] }] }).error!)).toEqual({ '': 'invalid' })
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: [], sections: [{ id: 1, wishIds: [2] }, { id: 2, wishIds: [2] }] }).error!)).toEqual({ '': 'invalid' })
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: [], sections: [{ id: 1, wishIds: [] }, { id: 1, wishIds: [2] }] }).error!)).toEqual({ '': 'invalid' })
+  })
+
+  it('needs something to put in order', () => {
+    expect(fieldErrors(listOrderInput.safeParse({ wishIds: [] }).error!)).toEqual({ '': 'required' })
   })
 })
 
