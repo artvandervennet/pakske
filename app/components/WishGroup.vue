@@ -78,7 +78,7 @@ watch(() => props.editMode, (on) => {
 // The heading says folded at the press; the wishes stay, inert, until they have shrunk away, and
 // only then are they hidden "until found".
 const body = useTemplateRef<HTMLElement>('body')
-const { motion, press: moving, onTransitionEnd } = useFoldMotion({ shown: () => !props.folded, part: () => body.value, stop: () => props.editMode })
+const { motion, press: moving, onTransitionDone } = useFoldMotion({ shown: () => !props.folded, part: () => body.value, stop: () => props.editMode })
 const closing = computed(() => motion.value === 'closing')
 
 function press() {
@@ -155,7 +155,8 @@ defineExpose({ rename: startRenaming })
       :inert="closing || undefined"
       :data-fold="motion ?? undefined"
       @beforematch="emit('found')"
-      @transitionend="onTransitionEnd"
+      @transitionend="onTransitionDone"
+      @transitioncancel="onTransitionDone"
     >
       <slot />
     </div>

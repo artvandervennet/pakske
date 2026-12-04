@@ -89,7 +89,7 @@ const row = useTemplateRef<HTMLElement>('row')
 // press, and the focus with it; the card's body stays, inert, until it has shrunk away. A wish
 // opened by a link, or folded by edit mode, is open or shut at once.
 const details = useTemplateRef<HTMLElement>('details')
-const { motion, press, onTransitionEnd } = useFoldMotion({ shown: () => props.open, part: () => details.value, stop: () => !!props.editMode })
+const { motion, press, onTransitionDone } = useFoldMotion({ shown: () => props.open, part: () => details.value, stop: () => !!props.editMode })
 const shown = computed(() => props.open || motion.value === 'closing')
 
 // Folding waits for the saves on their way, so a failure can still show beside its field. A
@@ -162,7 +162,8 @@ defineExpose({ settle })
     class="wish-row"
     :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut }"
     :data-fold="motion ?? undefined"
-    @transitionend="onTransitionEnd"
+    @transitionend="onTransitionDone"
+    @transitioncancel="onTransitionDone"
   >
     <div v-if="!open" class="wish-head">
       <slot name="tick">

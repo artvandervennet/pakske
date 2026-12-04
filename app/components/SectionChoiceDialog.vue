@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { ListSection } from '#shared/schemas/list'
+import { MAX_SECTIONS } from '#shared/utils/list-layout'
 
 // "In een groep zetten", for the wishes ticked in an owner's edit mode: which group they go to.
 // Every group of the list is a choice on view, then "Geen groep" and "Nieuwe groep", which
 // opens a field for the new group's name (as ListChooser does for lists). ask() opens it and
 // resolves when it closes: the group's id, null for none, a name for a new group, or nothing
-// when it was cancelled. The first group is chosen to begin with, else a new one.
+// when it was cancelled. The first group is chosen to begin with, else a new one. A list that has
+// as many groups as it can have offers no new one, and says why: the server would refuse it after
+// the dialog closed, and the name typed would be lost.
 type SectionChoice = { section: number | null } | { title: string }
 
 const { t } = useI18n()
@@ -21,6 +24,7 @@ const choice = ref('')
 const name = ref('')
 const nameError = ref('')
 let answer: ((chosen: SectionChoice | null) => void) | null = null
+const full = computed(() => sections.value.length >= MAX_SECTIONS)
 
 async function ask(listSections: ListSection[], n: number): Promise<SectionChoice | null> {
   if (!dialog.value) return null
@@ -93,10 +97,19 @@ defineExpose({ ask })
           <span>{{ t('listEdit.noSection') }}</span>
         </label>
         <label class="list-chooser-option list-chooser-new">
-          <input v-model="choice" type="radio" :name="id" :value="NEW" @change="pickNew">
+          <input
+            v-model="choice"
+            type="radio"
+            :name="id"
+            :value="NEW"
+            :disabled="full || undefined"
+            :aria-describedby="full ? `${id}-full` : undefined"
+            @change="pickNew"
+          >
           <span>{{ t('listEdit.newSection') }}</span>
         </label>
       </div>
+      <p v-if="full" :id="`${id}-full`" class="list-chooser-full">{{ t('errors.section_limit') }}</p>
       <input
         v-if="choice === NEW"
         ref="field"

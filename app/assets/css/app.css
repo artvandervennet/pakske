@@ -1422,6 +1422,10 @@ textarea.inline-edit { overflow: hidden; }
 .list-chooser-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .list-chooser-option input:focus-visible { outline: none; }
 .list-chooser-new { font-weight: var(--weight-regular); color: var(--ink-muted); }
+/* A list with all the groups it can have: the new one is dimmed, and a line under it says why. */
+.list-chooser-new:has(input:disabled) { opacity: 0.4; cursor: not-allowed; }
+.list-chooser-new:has(input:disabled):hover { background: none; }
+.list-chooser-full { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 .list-chooser-name { inline-size: 100%; max-inline-size: 24rem; min-block-size: 2.75rem; }
 /* In a dialog, under its heading: the chooser has no margin of its own, the dialog's spacing does. */
 .dialog > * + .list-chooser { margin-block-start: var(--space-6); }
@@ -1544,10 +1548,12 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
   inline-size: 1.25rem;
   block-size: 1.25rem;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 2px var(--ink-muted);
+  /* A border, not a shadow, so the empty box is still drawn in forced colours, which drop
+     shadows. Inside its size: boxes are border-box. */
+  border: 2px solid var(--ink-muted);
   color: transparent;
 }
-.menu-check[aria-checked="true"] .menu-check-box { background: var(--accent); box-shadow: none; color: var(--on-accent); }
+.menu-check[aria-checked="true"] .menu-check-box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 @media (forced-colors: active) { .menu-check[aria-checked="true"] .menu-check-box { background: Highlight; color: HighlightText; } }
 /* An empty group in edit mode: a line under its heading in place of the list, as tall as a row,
    so a row dragged there has room to land. */

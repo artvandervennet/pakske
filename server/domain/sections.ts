@@ -1,6 +1,7 @@
 import { and, asc, count, eq, max } from 'drizzle-orm'
 import type { SectionInput, SectionPatchInput } from '../../shared/schemas/input'
 import type { ListSection } from '../../shared/schemas/list'
+import { MAX_SECTIONS } from '../../shared/utils/list-layout'
 import type { Db } from '../db/client'
 import { listSections, lists, listWishes, wishes } from '../db/schema'
 import { DomainError } from './errors'
@@ -11,7 +12,7 @@ import { bottomOf, onListNow } from './placement'
 // Secret Santa's. Only the list's owners manage them, and everyone who opens the list gets the
 // same ones. Nothing here reads what buyers did, so the groups depend on the owners alone.
 
-export const MAX_SECTIONS = 30
+export { MAX_SECTIONS }
 
 const fields = { id: listSections.id, title: listSections.title, folded: listSections.folded }
 

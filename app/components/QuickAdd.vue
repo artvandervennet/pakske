@@ -13,6 +13,11 @@ const props = defineProps<{
   fieldLabel: string
   pending?: boolean
   error?: string
+  /**
+   * The id of what tells this row apart from others with the same words, such as the heading of
+   * the group it adds to: a screen reader says it after the + and the field.
+   */
+  describedBy?: string
 }>()
 const emit = defineEmits<{ add: [title: string] }>()
 
@@ -30,6 +35,7 @@ const busy = computed(() => props.pending || sent.value)
 // A failure the person walked away from (Escape) isn't shown again when the + opens next time.
 const dismissed = ref(false)
 const shownError = computed(() => (dismissed.value ? '' : props.error))
+const fieldDescribedBy = computed(() => [props.describedBy, shownError.value ? errorId : undefined].filter(Boolean).join(' ') || undefined)
 
 async function start() {
   open.value = true
@@ -95,7 +101,7 @@ function finish() {
 
 <template>
   <div class="quick-add">
-    <button v-if="!open" ref="plus" type="button" class="quick-add-start" @click="start">
+    <button v-if="!open" ref="plus" type="button" class="quick-add-start" :aria-describedby="describedBy" @click="start">
       <span class="quick-add-plus"><AppIcon name="plus" /></span>
       <span class="quick-add-label">{{ label }}</span>
     </button>
@@ -113,7 +119,7 @@ function finish() {
         :readonly="busy || undefined"
         :aria-busy="busy || undefined"
         :aria-invalid="shownError ? 'true' : undefined"
-        :aria-describedby="shownError ? errorId : undefined"
+        :aria-describedby="fieldDescribedBy"
         @keydown="onKeydown"
         @blur="onBlur"
       >

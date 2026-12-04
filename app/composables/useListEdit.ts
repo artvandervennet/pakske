@@ -33,7 +33,22 @@ export function useListEdit(options: {
   const error = ref('')
   // A failed order save, said in the bar and also above the list when edit mode has ended.
   const orderError = ref('')
-  const busy = ref(false)
+  // How many requests that change the list are on their way, counted so the one that ends first
+  // doesn't free the page while another still runs. While any is, nothing moves and no other
+  // such request starts (`hold`).
+  const holding = ref(0)
+  const busy = computed(() => holding.value > 0)
+
+  /** Runs a request that changes the list, with the page busy until it is done. */
+  async function hold<T>(work: () => Promise<T>): Promise<T> {
+    holding.value++
+    try {
+      return await work()
+    }
+    finally {
+      holding.value--
+    }
+  }
 
   // The order on screen follows the server's, except while a move is waiting to be saved. It
   // follows a group that is made, moved or deleted and a wish added into a group as well.
@@ -148,21 +163,19 @@ export function useListEdit(options: {
     error.value = ''
   }
 
-  async function run(request: () => Promise<unknown>): Promise<boolean> {
-    busy.value = true
-    error.value = ''
-    try {
-      await request()
-      return true
-    }
-    catch (failure) {
-      error.value = parse(failure).message
-      await options.refresh()
-      return false
-    }
-    finally {
-      busy.value = false
-    }
+  function run(request: () => Promise<unknown>): Promise<boolean> {
+    return hold(async () => {
+      error.value = ''
+      try {
+        await request()
+        return true
+      }
+      catch (failure) {
+        error.value = parse(failure).message
+        await options.refresh()
+        return false
+      }
+    })
   }
 
   /**
@@ -181,7 +194,7 @@ export function useListEdit(options: {
   /** True while a move waits to be saved: the page keeps showing `order` until then. */
   const orderPending = computed(() => unsaved.value > 0)
 
-  return { editing, selected, error, orderError, busy, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved }
+  return { editing, selected, error, orderError, busy, hold, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved }
 }
 
 export type ListEdit = ReturnType<typeof useListEdit>

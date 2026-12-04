@@ -1,6 +1,12 @@
 import type { ListSection, WishView } from '../schemas/list'
 import { removedLast } from './wish-order'
 
+/**
+ * How many groups a list can have. Here, so the page can stop offering a new one where the server
+ * would refuse it (server/domain/sections.ts).
+ */
+export const MAX_SECTIONS = 30
+
 /** One part of a list's page: the wishes without a group, or one group with its wishes. */
 export interface ListBlock { section: ListSection | null, wishes: WishView[] }
 
