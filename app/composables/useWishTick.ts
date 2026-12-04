@@ -60,22 +60,25 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   /** Nothing to do here now: none of their own to take back, and none left to take. */
   const unavailable = computed(() => !canLower.value && !raisable.value)
 
-  async function setMine(target: number) {
-    if (blocked.value) return
-    if (target > mine.value && !raisable.value) return
-    if (target < mine.value && !canLower.value) return
+  // True once the server took the change and the controls show it, so the row's tick can move
+  // for this person's own press and for nothing else (WishTick).
+  async function setMine(target: number): Promise<boolean> {
+    if (blocked.value) return false
+    if (target > mine.value && !raisable.value) return false
+    if (target < mine.value && !canLower.value) return false
     const current = wish()
     // Busy before the warning, so a second tap can't open it again behind the first.
     busy.value = true
     message.value = ''
     try {
-      if (needsWarning(current, mine.value, target) && !(await askWarning(current.title))) return
+      if (needsWarning(current, mine.value, target) && !(await askWarning(current.title))) return false
       if (target === 0) await $fetch(url.value, { method: 'DELETE' })
       // Giving without a name goes along only when the person chose it with this wish's own
       // switch; otherwise the server applies the account's setting (tickBody).
       else await $fetch(url.value, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id)) })
       pending.value = target
       changed()
+      return true
     }
     catch (error) {
       const { code, message: sentence } = parse(error)
@@ -90,6 +93,7 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
         message.value = sentence
         messageState = tickState(wish())
       }
+      return false
     }
     finally {
       busy.value = false

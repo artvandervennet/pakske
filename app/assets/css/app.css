@@ -584,7 +584,22 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   block-size: 2.75rem;
   cursor: pointer;
 }
+/* The box that gives a wish (.drawn, WishTick) is drawn here, not by the browser, whose check
+   can't be drawn on (see "A tick that lands"). It looks like the card's own box (.give-box): an
+   edge when empty, the accent with a check in the accent's ink when ticked. The check is a
+   drawing over the box. The edge is a border, not a shadow, so the empty box is still drawn in
+   forced colours. The boxes that choose rows in edit mode stay the browser's own. */
 .tick-box input { inline-size: 1.4rem; block-size: 1.4rem; margin: 0; cursor: inherit; }
+.tick-box.drawn > * { grid-area: 1 / 1; }
+.tick-box.drawn > input {
+  appearance: none;
+  box-sizing: border-box;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-chip);
+}
+.tick-box.drawn > input:checked { background: var(--accent); border-color: var(--accent); }
+.tick-box.drawn > .icon { inline-size: 1.1rem; block-size: 1.1rem; stroke-width: 2.6; color: var(--on-accent); opacity: 0; pointer-events: none; }
+.tick-box.drawn > :checked + .icon { opacity: 1; }
 .tick-count {
   all: unset;
   box-sizing: border-box;
@@ -609,6 +624,8 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
 }
+/* The number fills the pill, so a new one can roll in by the pill's own height. */
+.tick-count-figure { place-self: stretch; display: grid; place-items: center; }
 .tick-count.on .tick-count-number { background: var(--accent); box-shadow: none; color: var(--on-accent); }
 .tick-count:hover:not([aria-disabled="true"]) .tick-count-number { box-shadow: inset 0 0 0 2px var(--accent); }
 .tick-count:focus-visible .tick-count-number { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -946,6 +963,46 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
     transition-duration: var(--dur-fold);
     transition-timing-function: var(--ease-brush);
   }
+}
+
+/* ── A tick that lands ────────────────────────────────────────────────────
+   The box or the count at the start of a row (WishTick.vue) answers this person's own press,
+   once the server has taken it, and nothing else: the component marks the tick with data-tick
+   ("on", "off" or "up") and takes the mark away when the motion ends, so none of this applies
+   at rest, on page load, after a refresh, or to a tick that was refused. Ticked, the box lands:
+   it settles from a little smaller to its own size, already in the accent, and the check draws
+   itself on as one stroke just after. The count lands the same way when it leaves 0. Every new
+   number rolls up into the pill from below and pushes the one before it out at the top, so a
+   count that rises reads as counting. Unticking is a single quick press of the box, without the
+   check. The fold's pace and curve (--dur-fold, --ease-brush, see "Folding open and shut"),
+   with --ease-settle for what comes to rest, and all of it is over within --dur-wash. Only
+   scale, translate and the check's dash move. */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-tick="on"] > .tick-box > input, [data-tick="on"] .tick-count-number) {
+    animation: tick-land var(--dur-fold) var(--ease-settle);
+  }
+  /* The check's path is 19.8 long in its box of 24: one dash that long, pushed out by its own
+     length, draws it from where it starts. It waits half a dab, so the box lands first. */
+  [data-tick="on"] > .tick-box > .icon {
+    stroke-dasharray: 20;
+    animation: tick-draw var(--dur-fold) var(--ease-brush) calc(var(--dur-dab) / 2) backwards;
+  }
+  [data-tick="off"] > .tick-box > input { animation: tick-press var(--dur-dab) var(--ease-settle); }
+  [data-tick] .tick-count-number { overflow: clip; }
+  /* On the fold's own curve: on --ease-settle the number before is gone in two frames. */
+  [data-tick] .tick-count-figure { position: relative; animation: tick-roll var(--dur-fold) var(--ease-brush); }
+  /* The number before, one pill above the new one, so it leaves as the new one arrives. */
+  [data-tick] .tick-count-figure::after {
+    content: attr(data-was);
+    position: absolute;
+    inset: -100% 0 100%;
+    display: grid;
+    place-items: center;
+  }
+  @keyframes tick-land { from { scale: 0.8; } }
+  @keyframes tick-press { from { scale: 0.9; } }
+  @keyframes tick-draw { from { stroke-dashoffset: 20; } }
+  @keyframes tick-roll { from { translate: 0 100%; } }
 }
 
 /* The columns follow the card's own width, not the screen's: the list is narrower than the
@@ -1702,5 +1759,8 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   :is(.list-chooser-option, .share-mode):has(input:focus-visible) { outline: 3px solid CanvasText; outline-offset: 2px; }
   .tick-count:focus-visible .tick-count-number { outline: 3px solid CanvasText; outline-offset: 2px; }
   .tick-count.on .tick-count-number { outline-color: Highlight; outline-width: 3px; outline-offset: -3px; }
+  .tick-box.drawn > input { border-color: CanvasText; }
+  .tick-box.drawn > input:checked { background: Highlight; border-color: Highlight; }
+  .tick-box.drawn > .icon { color: HighlightText; }
   .wish-row.mine:not(.open) { border-inline-start: 4px solid Highlight; }
 }
