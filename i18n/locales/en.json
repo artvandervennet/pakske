@@ -292,9 +292,9 @@
     "showFolded": "Show folded",
     "deleteSection": "Delete group",
     "deleteSectionTitle": "Delete the group “{title}”?",
-    "deleteSectionBody": "Its wishes stay on the list, above the first group.",
+    "deleteSectionBody": "Its wishes stay on the list, without a group.",
     "deleteSectionConfirm": "Delete group",
-    "sectionDeleted": "The group “{title}” is gone. Its wishes are above the first group now.",
+    "sectionDeleted": "The group “{title}” is gone. Its wishes are still on the list, without a group.",
     "orderFailed": "The new order wasn’t saved. The list shows the last saved order."
   },
   "unlink": {
@@ -742,7 +742,7 @@
       "amount": "If you’re asking for something more than once, you say how many, or that there’s no limit. Whoever gives then chooses how many.",
       "import": "If you already have a wishlist at bol.com or Amazon, “Import from a shop” brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
-      "groups": "You can put wishes in groups with a name, like “Games” or “Books”. A group you fold is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
+      "groups": "You can put wishes in groups with a name, like “Games” or “Books”. Pressing a group’s heading folds or opens it on your own screen, for nobody else. Choose “Show folded” in the group’s menu under “Edit”, and it is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
       "more": "You can have more than one list, say one for your birthday and one for the holidays."
     },
     "share": {

@@ -292,9 +292,9 @@
     "showFolded": "Dichtgevouwen tonen",
     "deleteSection": "Groep verwijderen",
     "deleteSectionTitle": "De groep “{title}” verwijderen?",
-    "deleteSectionBody": "De wensen erin blijven op de lijst, boven de eerste groep.",
+    "deleteSectionBody": "De wensen erin blijven op de lijst, zonder groep.",
     "deleteSectionConfirm": "Groep verwijderen",
-    "sectionDeleted": "De groep “{title}” is weg. De wensen erin staan nu boven de eerste groep.",
+    "sectionDeleted": "De groep “{title}” is weg. De wensen erin staan nog op de lijst, zonder groep.",
     "orderFailed": "De nieuwe volgorde is niet bewaard. De lijst toont de laatst bewaarde volgorde."
   },
   "unlink": {
@@ -742,7 +742,7 @@
       "amount": "Vraag je iets meer dan één keer, dan zet je erbij hoeveel, of dat er geen grens is. Wie geeft, kiest dan hoeveel.",
       "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren uit een winkel”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
       "note": "Onder “Wensen” is plaats voor een notitie voor iedereen die de lijst opent: je maat, of wat je liever niet krijgt.",
-      "groups": "Je kunt wensen in groepen met een naam zetten, zoals “Spelletjes” of “Boeken”. Een groep die je dichtvouwt, is dicht voor iedereen die de lijst opent, met zijn naam en hoeveel wensen erin zitten. Wie wil, klapt hem open.",
+      "groups": "Je kunt wensen in groepen met een naam zetten, zoals “Spelletjes” of “Boeken”. Druk je op de kop van een groep, dan vouw je hem dicht of open op je eigen scherm, voor niemand anders. Kies je bij “Bewerken” in het menu van de groep “Dichtgevouwen tonen”, dan is hij dicht voor iedereen die de lijst opent, met zijn naam en hoeveel wensen erin zitten. Wie wil, klapt hem open.",
       "more": "Je kunt meer dan één lijst hebben, bijvoorbeeld een voor je verjaardag en een voor de feestdagen."
     },
     "share": {
