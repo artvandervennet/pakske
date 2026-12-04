@@ -15,13 +15,14 @@ const countId = computed(() => `wish-${props.wish.id}-tick-count`)
 // An owner ticks what they have themselves; anyone else what they give.
 const own = computed(() => props.wish.role === 'owner')
 
-// How the tick moves after this person's own press, once the server took it: 'on' when the box
-// is ticked or the count leaves 0, 'off' when the box is unticked, 'up' when the count rises
-// further. The element gets it as `data-tick` and the stylesheet does the rest ("A tick that
-// lands" in app.css). Only a press that saved sets it: a refusal, a refresh, someone else's
-// change and the page loading leave it empty, so nothing moves for them. It is ours, not the
-// row's: the card's control (WishGive) shares the state while this one isn't on the page, and
-// a mark left there would play when the card folds shut. `was` is the number the count leaves.
+// How the tick moves at this person's own press, which shows at once (useWishTick): 'on' when
+// the box is ticked or the count leaves 0, 'off' when the box is unticked, 'up' when the count
+// rises further. The element gets it as `data-tick` and the stylesheet does the rest ("A tick
+// that lands" in app.css). Only a press sets it: a refresh, someone else's change and the page
+// loading leave it empty, so nothing moves for them, and a refused request that takes the number
+// back stops it (`rollbacks`), so going back is plain. It is ours, not the row's: the card's
+// control (WishGive) shares the state while this one isn't on the page, and a mark left there
+// would play when the card folds shut. `was` is the number the count leaves.
 const motion = ref<'on' | 'off' | 'up' | null>(null)
 const was = ref(0)
 const root = useTemplateRef<HTMLElement>('root')
@@ -39,6 +40,10 @@ async function mark(before: number) {
   if (!moving()) motion.value = null
 }
 
+watch(() => props.tick.rollbacks, () => {
+  motion.value = null
+})
+
 // For both `animationend` and `animationcancel`. The box and its check end at different times,
 // and a second press cancels the first motion while the next one still needs the mark, so it
 // goes only once nothing in the tick is moving any more.
@@ -46,11 +51,16 @@ function onAnimationDone() {
   if (!moving()) motion.value = null
 }
 
-// The box never toggles itself: it shows what the server has, and changes once that does.
+// The box shows the tick's number, which mostly changes at the press itself: then the browser's
+// own toggle is that change. When it doesn't (before hydration, nothing left to take, or an
+// owner who is asked first) the toggle is cancelled, and the box changes once the number does.
+// Cancelling it in every case could undo the change: the browser puts a cancelled box back
+// when the click is over, which can be after Vue has drawn the new number.
 async function onBox(event: Event) {
-  event.preventDefault()
   const before = props.tick.mine
-  if (await props.tick.flip()) mark(before)
+  const shown = props.tick.flip()
+  if (props.tick.mine === before) event.preventDefault()
+  if (await shown) mark(before)
 }
 
 async function onCount() {

@@ -2,4 +2,4 @@
 "pakske": minor
 ---
 
-Let a tick land when you give something: the box's check draws itself on, and a new number rolls into the count.
+Show a tick the moment you press it, with its check drawing itself on and a new number rolling into the count, and save it behind that.
