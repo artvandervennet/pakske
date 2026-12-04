@@ -32,20 +32,28 @@ const saverAt = (index: number) => async (text: string): Promise<string | null> 
   const change = linkChange(saved.value, index, text)
   if (!change) return null
   if (failure.value?.index === index) failure.value = null
+  // The link this field changes; undefined for a new one.
+  const before = saved.value[index]
   const reason = await props.saving.save(change)
   if (!reason) return null
+  // The links are back as the server has them, which can put the changed one at another place
+  // than when it was typed (a removal before it was refused with it): find it again by its link,
+  // else it opens as a new one.
+  await nextTick()
+  const found = before === undefined ? -1 : saved.value.indexOf(before)
+  const at = found === -1 ? saved.value.length : found
   // Another link being typed keeps its field; the reason is said under the links, and this
   // link's field opens with the text once that one is done.
-  if (editing.value !== null && editing.value !== index) {
+  if (editing.value !== null && editing.value !== at) {
     error.value = reason
-    failure.value = { index, text, reason }
+    failure.value = { index: at, text, reason }
     return reason
   }
   // The focus goes into the field only from where the field's own Enter left it.
   const focus = document.activeElement
   const here = !focus || focus === document.body || !!root.value?.contains(focus)
-  failure.value = { index, text, reason }
-  editing.value = index
+  failure.value = { index: at, text, reason }
+  editing.value = at
   await nextTick()
   if (here) root.value?.querySelector<HTMLInputElement>('input')?.focus()
   return reason

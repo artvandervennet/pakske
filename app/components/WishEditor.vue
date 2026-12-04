@@ -43,7 +43,8 @@ async function askToUnlink(owner: { id: number, name: string }) {
 
 // The person's line goes at the yes, with the button that was pressed: the focus goes to the
 // card's fold button, as it did once the list had them gone. A refusal brings the line back.
-// The list is fetched again either way: the server may have put a copy in the wish's place.
+// The list is fetched again either way (useListChanges does that once): the server may have put
+// a copy in the wish's place.
 async function onUnlinkClose() {
   const owner = unlinking.value
   const dialog = unlinkDialog.value
@@ -58,8 +59,7 @@ async function onUnlinkClose() {
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) row?.querySelector<HTMLElement>('.wish-fold')?.focus()
   const failure = await failed
-  if (failure === null) emit('changed')
-  else changes.cardErrors.set(wishId, parse(failure).message)
+  if (failure !== null) changes.cardErrors.set(wishId, parse(failure).message)
 }
 
 const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')

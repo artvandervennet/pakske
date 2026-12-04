@@ -169,6 +169,11 @@ async function deleteWish(wish: WishView, clearForBuyers: boolean) {
   if (goneNotice.value === t('wish.deleted', { title: wish.title })) goneNotice.value = ''
   changes.cardErrors.set(wish.id, parse(failure).message)
   open.add(wish.id)
+  // Back to the row that came back, with its reason, if the focus is still where the delete put it.
+  if (document.activeElement !== wishesTitle.value) return
+  await nextTick()
+  await folds.reveal(wish.id)
+  document.querySelector<HTMLElement>(`#wish-${wish.id} :is(.wish-toggle, .wish-fold)`)?.focus()
 }
 
 // Renaming: the title in the head band is the control. Activated, it turns into a field in
@@ -862,7 +867,8 @@ async function toggleFoldedForAll(close: boolean) {
 // "Groep verwijderen" asks first (SectionDeleteDialog). At the yes the group goes and its wishes
 // show without a group, at the end of those. The focus goes to the handle of the group that
 // took its place, else the one above, else the bar. A refusal brings the group back with its
-// wishes, and says why in the bar; the focus stays where it is then.
+// wishes, and says why in the bar; the focus stays where it is then. A group that is gone
+// already counts as deleted (useListChanges).
 const sectionDelete = useTemplateRef<{ ask: (title: string) => Promise<boolean> }>('sectionDelete')
 
 async function deleteSection() {
@@ -879,7 +885,9 @@ async function deleteSection() {
   const done = t('listEdit.sectionDeleted', { title: section.title })
   barNote.value = done
   say(() => barNote.value)
-  const failed = changes.deleteSection(section.id)
+  // Moves wait for the answer (`edit.busy`): a move saved meanwhile would put the group's wishes
+  // outside it on the server, and leave the group empty if the delete is then refused.
+  const failed = edit.hold(() => changes.deleteSection(section.id))
   await nextTick()
   const next = neighbour ? sectionHandleOf(Number(neighbour.slice('section-'.length))) : null
   ;(next ?? editCount.value)?.focus()

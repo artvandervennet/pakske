@@ -168,6 +168,67 @@ describe('a change that shows before the server has it', () => {
     expect(sync.shown('Sokken')).toBe('Sokken')
   })
 
+  it('sends a value again when asked to, also when the server has it', async () => {
+    const { server, sync } = setup<number>()
+    sync.want(1)
+    await server.settle()
+    await server.answer()
+    // A choice that goes along with the value, such as giving without a name.
+    const again = sync.want(1, true)
+    await server.settle()
+    expect(server.sent).toEqual([1, 1])
+    await server.answer()
+    expect(await again).toBe(true)
+  })
+
+  it('sends again what waits with `again`, even when it is the value on its way', async () => {
+    const { server, sync } = setup<number>()
+    sync.want(2)
+    await server.settle()
+    sync.want(2, true)
+    await server.answer()
+    expect(server.sent).toEqual([2, 2])
+  })
+
+  it('takes two arrays with the same links as the same value', async () => {
+    const server = fakeServer<string[]>()
+    const sync = createSync<string[]>(server.send, { changed: () => {}, saved: () => {}, failed: () => {} }, {
+      same: (a, b) => a.length === b.length && a.every((url, at) => url === b[at]),
+    })
+    const first = sync.want(['https://a.be', 'https://b.be'])
+    await server.settle()
+    // A copy of the array on its way: nothing more to send.
+    const second = sync.want(['https://a.be', 'https://b.be'])
+    await server.answer()
+    expect(server.sent).toEqual([['https://a.be', 'https://b.be']])
+    expect(await Promise.all([first, second])).toEqual([true, true])
+  })
+
+  it('keeps the value that waits when a list comes in, as long as anything is on its way', async () => {
+    const { server, sync } = setup<string>()
+    sync.want('Lego')
+    await server.settle()
+    sync.want('Duplo')
+    sync.refreshed(syncStamp())
+    expect(sync.shown('Sokken')).toBe('Duplo')
+    await server.answer()
+    sync.refreshed(syncStamp())
+    expect(sync.shown('Sokken')).toBe('Duplo')
+  })
+
+  it('keeps what the server took first when a later value is refused, until a newer list', async () => {
+    const { server, sync } = setup<string>()
+    sync.want('Lego')
+    await server.settle()
+    await server.answer()
+    sync.want('Duplo')
+    await server.settle()
+    await server.refuse('no')
+    expect(sync.shown('Sokken')).toBe('Lego')
+    sync.refreshed(syncStamp())
+    expect(sync.shown('Sokken')).toBe('Sokken')
+  })
+
   it('fails like a refusal when the request throws before it is sent', async () => {
     const failures: unknown[] = []
     const sync = createSync<string>(() => {

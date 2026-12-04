@@ -8,7 +8,7 @@ import type { WishChange } from '#shared/utils/wish-edit'
 export type ChangeFailure = unknown
 
 /** What is on its way, as the overlay takes it, while it is being put together. */
-type Draft = Required<Pick<ListPending, 'ownersGone'>> & ListPending & {
+type Draft = Required<Pick<ListPending, 'ownersGone' | 'messagesGone' | 'threadsGone'>> & ListPending & {
   wishes: Map<number, WishPending>
   sections: Map<number, SectionPending>
 }
@@ -53,7 +53,19 @@ export function useListChanges(options: {
 
   const syncing = () => [...entries.values()].some(entry => entry.sync.syncing)
 
-  function entryFor<T>(key: string, apply: (draft: Draft, value: T) => void, same?: (a: T, b: T) => boolean): Entry<T> {
+  // Several answers that come together (a batch delete refused for every wish in it) ask for one
+  // list, not one each.
+  let refreshAsked = false
+  function refreshSoon() {
+    if (refreshAsked) return
+    refreshAsked = true
+    setTimeout(() => {
+      refreshAsked = false
+      void options.refresh()
+    }, 0)
+  }
+
+  function entryFor<T>(key: string, apply: (draft: Draft, value: T) => void, same?: (a: T, b: T) => boolean, syncOptions: { refusalDropsWaiting?: boolean } = {}): Entry<T> {
     const found = entries.get(key) as Entry<T> | undefined
     if (found) return found
     const entry: Entry<T> = {
@@ -63,14 +75,14 @@ export function useListChanges(options: {
       sync: createSync<T>(value => entry.send(value), {
         changed: () => version.value++,
         saved: () => {
-          if (!syncing()) void options.refresh()
+          if (!syncing()) refreshSoon()
         },
         failed: (error) => {
           entry.error = error
           // The thing may have changed or gone meanwhile, somewhere else.
-          void options.refresh()
+          refreshSoon()
         },
-      }, { same }),
+      }, { same, ...syncOptions }),
     }
     entries.set(key, entry as unknown as Entry<never>)
     return entry
@@ -83,8 +95,9 @@ export function useListChanges(options: {
     send: (value: T) => Promise<unknown>,
     apply: (draft: Draft, value: T) => void,
     same?: (a: T, b: T) => boolean,
+    syncOptions?: { refusalDropsWaiting?: boolean },
   ): Promise<ChangeFailure | null> {
-    const entry = entryFor(key, apply, same)
+    const entry = entryFor(key, apply, same, syncOptions)
     entry.send = send
     const done = entry.sync.want(value).then(saved => (saved ? null : entry.error ?? new Error('not saved')))
     running.add(done)
@@ -99,7 +112,7 @@ export function useListChanges(options: {
   const cache = new WeakMap<WishView, { key: string, shown: WishView }>()
   const list = computed<ListView>(() => {
     void version.value
-    const draft: Draft = { ownersGone: [], wishes: new Map(), sections: new Map() }
+    const draft: Draft = { ownersGone: [], messagesGone: [], threadsGone: [], wishes: new Map(), sections: new Map() }
     for (const entry of entries.values()) {
       const held = entry.sync.held
       if (held) entry.apply(draft, held.value)
@@ -139,16 +152,22 @@ export function useListChanges(options: {
     return change(`wish:${wishId}:${field}`, wishChange[field],
       value => $fetch(wishUrl(wishId), { method: 'PATCH', body: { [field]: value } }),
       (draft, value) => Object.assign(wishOf(draft, wishId), { [field]: value }),
-      field === 'urls' ? (a, b) => sameLinks(a as string[], b as string[]) : undefined)
+      field === 'urls' ? (a, b) => sameLinks(a as string[], b as string[]) : undefined,
+      // The links go as one array, so what waits behind a refused edit still holds the refused
+      // link: it is dropped with it rather than sent again inside the next change.
+      { refusalDropsWaiting: field === 'urls' })
   }
 
   const markWishGone = (wishId: number) => (draft: Draft, gone: boolean) => {
     if (gone) wishOf(draft, wishId).gone = true
   }
 
-  /** Deletes a wish from the list; with `clearForBuyers` it is gone for whoever ticked it too. */
+  /**
+   * Deletes a wish from the list; with `clearForBuyers` it is gone for whoever ticked it too. A
+   * wish that is gone already (another owner deleted it) is deleted as asked.
+   */
   const removeWish = (wishId: number, clearForBuyers: boolean) => change(`wish:${wishId}:gone`, true,
-    () => $fetch(wishUrl(wishId), { method: 'DELETE', body: { clearForBuyers } }),
+    () => $fetch(wishUrl(wishId), { method: 'DELETE', body: { clearForBuyers } }).catch(notFoundIsDone),
     markWishGone(wishId))
 
   /** Deletes several wishes with one request, as edit mode does. Answers with the first failure. */
@@ -184,9 +203,9 @@ export function useListChanges(options: {
       if (gone) draft.ownersGone.push(ownerId)
     })
 
-  /** A group's new name. */
+  /** A group's new name. In the same line as its delete, so it can't arrive after it. */
   const renameSection = (sectionId: number, title: string) => change(`section:${sectionId}:title`, title,
-    value => $fetch(sectionUrl(sectionId), { method: 'PATCH', body: { title: value } }),
+    value => options.inOrder(() => $fetch(sectionUrl(sectionId), { method: 'PATCH', body: { title: value } })),
     (draft, value) => (sectionOf(draft, sectionId).title = value))
 
   /** Whether a group opens folded for everyone. */
@@ -194,12 +213,32 @@ export function useListChanges(options: {
     value => options.inOrder(() => $fetch(sectionUrl(sectionId), { method: 'PATCH', body: { folded: value } })),
     (draft, value) => (sectionOf(draft, sectionId).folded = value))
 
-  /** Deletes a group; its wishes stay on the list, without a group. */
+  /**
+   * Deletes a group; its wishes stay on the list, without a group. A group that is gone already
+   * is deleted as asked.
+   */
   const deleteSection = (sectionId: number) => change(`section:${sectionId}:gone`, true,
-    () => options.inOrder(() => $fetch(sectionUrl(sectionId), { method: 'DELETE' })),
+    () => options.inOrder(() => $fetch(sectionUrl(sectionId), { method: 'DELETE' }).catch(notFoundIsDone)),
     (draft, gone) => {
       if (gone) sectionOf(draft, sectionId).gone = true
     })
+
+  /** Deletes a message of the viewer's own. A conversation left without one goes with it. */
+  const removeMessage = (messageId: string) => change(`message:${messageId}:gone`, true,
+    () => $fetch(`/api/messages/${messageId}`, { method: 'DELETE' }),
+    (draft, gone) => {
+      if (gone) draft.messagesGone.push(messageId)
+    })
+
+  /** Deletes a conversation on a list of the viewer's own. */
+  const removeThread = (threadId: string) => change(`thread:${threadId}:gone`, true,
+    () => $fetch(`${listUrl()}/threads/${threadId}`, { method: 'DELETE' }),
+    (draft, gone) => {
+      if (gone) draft.threadsGone.push(threadId)
+    })
+
+  /** When the list the page has was asked for (syncStamp), for the ticks. */
+  const servedAt = computed(() => options.servedAt.value)
 
   /** Resolves once nothing is on its way, for what must find the list as it shows (leaving it). */
   async function settled() {
@@ -210,7 +249,7 @@ export function useListChanges(options: {
   // since a deleted wish's card is gone by the time a refusal brings it back.
   const cardErrors = reactive(new Map<number, string>())
 
-  return { list, cardErrors, renameList, setNote, setWish, removeWish, removeWishes, unlinkOwner, removeNote, removeOwner, renameSection, foldSection, deleteSection, settled }
+  return { list, servedAt, cardErrors, renameList, setNote, setWish, removeWish, removeWishes, unlinkOwner, removeNote, removeOwner, renameSection, foldSection, deleteSection, removeMessage, removeThread, settled }
 }
 
 export type ListChanges = ReturnType<typeof useListChanges>

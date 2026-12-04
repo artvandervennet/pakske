@@ -54,11 +54,15 @@ const { line: lineOf, amountTag } = useWishStatus()
 const names = useNames()
 
 // One tick per row, shown by the box or the count at the row's start and by the card's stepper.
-const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason))
+// It counts a list as come in when one arrived (`servedAt`), not when a change on its way gave
+// the wish a new object.
+const listChanges = injectListChanges()
+const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason), () => listChanges.servedAt.value)
 
-// For a buyer, the wish with their own number as the tick shows it (withMine): the edge, the
-// crossed-out title and their line among who gives follow a press at once, and go back with a
-// refused one. Everyone else's row is the wish as it came.
+// The wish with the viewer's own number as the tick shows it (withMine): for a buyer the edge,
+// the crossed-out title and their line among who gives follow a press at once, and go back with
+// a refused one; for an owner their own "Je hebt er 1" and cross-out do. A visitor's row is the
+// wish as it came.
 const { user } = useUserSession()
 const { isAnonymous } = useBuyAnonymously()
 const shownWish = computed(() => withMine(props.wish, tick.mine, { name: user.value?.displayName ?? null, anonymous: isAnonymous(props.wish) }))

@@ -21,8 +21,11 @@ export interface TickSync {
    * carries it was saved, false when that request was refused or failed.
    */
   want: (target: number, again?: boolean) => Promise<boolean>
-  /** The list came in with new numbers: once nothing is on its way, they count again. */
-  refreshed: () => void
+  /**
+   * The list came in with new numbers: once nothing is on its way, they count again, if it was
+   * asked for after the server took the last number (`at`, from syncStamp).
+   */
+  refreshed: (at?: number) => void
   /** Whether a request is on its way or waiting. */
   readonly syncing: boolean
 }
@@ -40,7 +43,7 @@ export function createTickSync(
   return {
     shown: sync.shown,
     want: sync.want,
-    refreshed: () => sync.refreshed(),
+    refreshed: at => sync.refreshed(at),
     get syncing() {
       return sync.syncing
     },

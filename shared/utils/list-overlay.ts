@@ -35,6 +35,10 @@ export interface ListPending {
   ownersGone?: number[]
   wishes?: ReadonlyMap<number, WishPending>
   sections?: ReadonlyMap<number, SectionPending>
+  /** Messages of the viewer's own being deleted, by id. */
+  messagesGone?: string[]
+  /** Conversations an owner is deleting, by id. */
+  threadsGone?: string[]
 }
 
 const has = <T extends object>(pending: T, key: keyof T) => Object.hasOwn(pending, key)
@@ -80,7 +84,8 @@ export function overlayList(
   const wishes = pending.wishes ?? new Map<number, WishPending>()
   const sections = pending.sections ?? new Map<number, SectionPending>()
   const ownersGone = pending.ownersGone ?? []
-  if (!has(pending, 'title') && !has(pending, 'note') && !ownersGone.length && !wishes.size && !sections.size) return view
+  if (!has(pending, 'title') && !has(pending, 'note') && !ownersGone.length && !wishes.size && !sections.size
+    && !pending.messagesGone?.length && !pending.threadsGone?.length) return view
 
   const shown: ListView = { ...view }
   if (has(pending, 'title')) shown.title = pending.title!
@@ -113,20 +118,40 @@ export function overlayList(
   }
 
   if (wishes.size || goneSections.size) {
+    // A deleted group's wishes are without a group. The server moves them to the bottom of the
+    // list, in the order they had, so they come after every other wish here too.
+    const loosened: WishView[] = []
     shown.wishes = view.wishes.flatMap((wish): WishView[] => {
       const change = wishes.get(wish.id)
       if (change?.gone) return []
-      // A deleted group's wishes are without a group. The list has them after the wishes without
-      // one, so they come at the end of those, in the order they had, as the server puts them.
       const loose = wish.section !== null && goneSections.has(wish.section)
       if (!change && !loose) return [wish]
       const key = JSON.stringify([change ?? {}, loose])
       const cached = cache?.get(wish)
-      if (cached?.key === key) return [cached.shown]
-      const next = overlayWish(wish, change ?? {})
-      if (loose) next.section = null
-      cache?.set(wish, { key, shown: next })
+      let next = cached?.key === key ? cached.shown : undefined
+      if (!next) {
+        next = overlayWish(wish, change ?? {})
+        if (loose) next.section = null
+        cache?.set(wish, { key, shown: next })
+      }
+      if (loose) {
+        loosened.push(next)
+        return []
+      }
       return [next]
+    })
+    shown.wishes.push(...loosened)
+  }
+
+  const messagesGone = pending.messagesGone ?? []
+  const threadsGone = pending.threadsGone ?? []
+  if (view.threads && (messagesGone.length || threadsGone.length)) {
+    // A conversation whose last message goes is gone, as the server has it.
+    shown.threads = view.threads.flatMap((thread) => {
+      if (threadsGone.includes(thread.id)) return []
+      if (!thread.messages.some(message => messagesGone.includes(message.id))) return [thread]
+      const messages = thread.messages.filter(message => !messagesGone.includes(message.id))
+      return messages.length ? [{ ...thread, messages }] : []
     })
   }
   return shown

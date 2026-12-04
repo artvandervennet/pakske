@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { syncStamp } from '../shared/utils/sync'
 import { createTickSync } from '../shared/utils/tick-sync'
 
 // A server that answers when the test says so, and remembers what it was sent.
@@ -146,6 +147,20 @@ describe('a tick that shows before the server has it', () => {
     syncingWhenSaved.push(sync.syncing)
     expect(saves).toEqual([1, 2])
     expect(syncingWhenSaved).toEqual([true, false])
+  })
+
+  it('keeps a saved number over a list that was asked for before the server took it', async () => {
+    const { server, sync } = setup()
+    sync.want(1)
+    const asked = syncStamp()
+    await server.settle()
+    await server.answer()
+    // A list asked for before the tick was saved still has the old number: it doesn't count.
+    sync.refreshed(asked)
+    expect(sync.shown(0)).toBe(1)
+    // One asked for after it does.
+    sync.refreshed(syncStamp())
+    expect(sync.shown(0)).toBe(0)
   })
 
   it('fails like a refusal when the request throws before it is sent', async () => {

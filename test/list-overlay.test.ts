@@ -99,6 +99,45 @@ describe('a list as it shows while changes are on their way', () => {
     expect((shown.wishes[0] as BuyerWish).notes.map(note => note.id)).toEqual(['a'])
   })
 
+  it('puts a deleted group’s wishes after every wish without a group, also one added later', () => {
+    // A wish without a group that was added after the group's wishes stands after them in the
+    // list; the server moves the group's wishes to the bottom when the group goes.
+    const served = view({ wishes: [owner(1), owner(3, 10), owner(4, 10), owner(2), owner(5, 20)] })
+    const shown = overlayList(served, { sections: new Map([[10, { gone: true }]]) })
+    expect(shape(shown)).toEqual([[null, [1, 2, 3, 4]], [20, [5]]])
+  })
+
+  it('leaves the names of a buyer’s row alone when an unlink is on its way, and an owner’s notes', () => {
+    const notes = [{ id: 'b', author: 'Art', body: 'Goed', createdAt: base.createdAt, mine: true }]
+    const buyerRow = buyer(1, { notes, sharedWith: ['Jo'] })
+    const ownerRow = owner(2, null, { sharedWith: ['Jo'], coOwners: [{ id: 9, name: 'Jo', canUnlink: true }] })
+    const shown = overlayList(view({ wishes: [buyerRow, ownerRow] }), { wishes: new Map([[1, { unlinked: [9] }], [2, { notesGone: ['b'] }]]) })
+    expect(shown.wishes[0]).toMatchObject({ sharedWith: ['Jo'], notes })
+    expect(shown.wishes[1]).toMatchObject({ sharedWith: ['Jo'], coOwners: [{ id: 9, name: 'Jo', canUnlink: true }] })
+  })
+
+  it('ignores what is on its way for a wish or a co-owner the list no longer has', () => {
+    const served = view()
+    const shown = overlayList(served, { wishes: new Map([[99, { title: 'Weg' }]]), ownersGone: [99] })
+    expect(ids(shown)).toEqual([1, 2, 3, 4, 5])
+    expect(shown.owners).toEqual(served.owners)
+    expect(shown.coOwners).toEqual(served.coOwners)
+  })
+
+  it('leaves out a message of the viewer’s own that is being deleted, and a conversation that has none left', () => {
+    const message = (id: string, mine: boolean) => ({ id, fromOwner: mine, owner: mine ? 'Art' : null, mine, body: 'Hoi', createdAt: base.createdAt })
+    const threads = [
+      { id: 't1', messages: [message('a', false), message('b', true)] },
+      { id: 't2', messages: [message('c', true)] },
+      { id: 't3', messages: [message('d', false)] },
+    ]
+    const shown = overlayList(view({ threads }), { messagesGone: ['b', 'c'], threadsGone: ['t3'] })
+    expect(shown.threads).toEqual([{ id: 't1', messages: [message('a', false)] }])
+    // Nothing on its way for the conversations: they are the list's own.
+    const served = view({ threads })
+    expect(overlayList(served, { messagesGone: [], threadsGone: [] }).threads).toBe(threads)
+  })
+
   it('keeps the same object for a changed wish while what is on its way stays the same', () => {
     const served = view()
     const cache = new WeakMap<WishView, { key: string, shown: WishView }>()

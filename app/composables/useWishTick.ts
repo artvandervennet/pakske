@@ -13,9 +13,10 @@ import type { WishView } from '#shared/schemas/list'
  * nobody and gives no number.
  *
  * `changed` runs once the last change on its way was saved, and after a refusal; 'gone' when the
- * wish no longer exists, so the page can say so if the row disappears.
+ * wish no longer exists, so the page can say so if the row disappears. `servedAt` is when the
+ * list the page has was asked for (syncStamp): a new one is a list that came in.
  */
-export function useWishTick(wish: () => WishView, token: () => string, changed: (reason?: 'gone') => void) {
+export function useWishTick(wish: () => WishView, token: () => string, changed: (reason?: 'gone') => void, servedAt: () => number) {
   const { t } = useI18n()
   const { parse } = useApiError()
   const askWarning = useTickWarning()
@@ -69,14 +70,17 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   const message = ref('')
   // The tick state a refusal is about. A refusal asks for a refresh, and that refresh brings the
   // state it refers to (null until then); the message goes once a later refresh changes it.
+  // Both follow a list that arrived (`servedAt`), never a new wish object alone: a change on
+  // its way elsewhere on the wish (its title, a note) gives it one without new numbers. After
+  // the render, so `wish` is the one from that list.
   let messageState: string | null = null
-  watch(wish, (current) => {
-    sync.refreshed()
+  watch(servedAt, (at) => {
+    sync.refreshed(at)
     if (!message.value) return
-    const state = tickState(current)
+    const state = tickState(wish())
     if (messageState === null) messageState = state
     else if (state !== messageState) message.value = ''
-  })
+  }, { flush: 'post' })
 
   // Until the page is hydrated a tap does nothing, and a box would tick itself without asking,
   // so the box is really disabled until then.
