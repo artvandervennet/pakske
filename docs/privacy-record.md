@@ -15,7 +15,7 @@ You do: the name and address in `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_OPE
 | What | Why the site may keep it | Until |
 | --- | --- | --- |
 | Account: name, email address, profile picture, the number of a linked Google account, when it was made | To carry out the agreement with the person (article 6(1)(b)) | The account is deleted |
-| Lists and wishes: titles, descriptions, links, pictures | Same | 30 days after their owner deletes them, or deletes the account |
+| Lists and wishes: titles, descriptions, links, pictures, the names of groups | Same | 30 days after their owner deletes them, or deletes the account |
 | What someone ticks on other people's lists, and their notes there | Same | They take it back, the wish is erased, or their account is deleted. A note then stays without a name until its wish is erased |
 | What someone writes to the owners of a list, and the owners' answers | Same | The writer or an owner deletes it, or the list is erased |
 | Visited lists, friends and requests, notices, Secret Santa groups and whose name was drawn | Same | The person removes it, or their account is deleted |

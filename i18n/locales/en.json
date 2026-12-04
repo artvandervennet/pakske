@@ -742,6 +742,7 @@
       "amount": "If you’re asking for something more than once, you say how many, or that there’s no limit. Whoever gives then chooses how many.",
       "import": "If you already have a wishlist at bol.com or Amazon, “Import from a shop” brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
+      "groups": "You can put wishes in groups with a name, like “Games” or “Books”. A group you fold is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
       "more": "You can have more than one list, say one for your birthday and one for the holidays."
     },
     "share": {
@@ -786,7 +787,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "What this site keeps about you, who gets to see it, and how you take it away again.",
-    "updated": "Last changed on 26 November 2026.",
+    "updated": "Last changed on 4 December 2026.",
     "who": {
       "title": "Who keeps your data",
       "named": "{operator} runs this site, decides what happens with what you put on it, and is responsible for it.",
@@ -798,7 +799,7 @@
       "title": "What the site keeps",
       "intro": "What you put on it yourself, and the little the site needs to work:",
       "account": "Your account: your name, your email address, your profile picture if you choose one, and when you made it. If you log in with Google, also the number Google knows your account by.",
-      "lists": "Your lists and wishes: their titles, the note on a list, descriptions, links and pictures.",
+      "lists": "Your lists and wishes: their titles, the note on a list, the names of groups, descriptions, links and pictures.",
       "giving": "What you tick on other people’s lists: which wish, how many, whether you give anonymously, and the notes you write there.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
