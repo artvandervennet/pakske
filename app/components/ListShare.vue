@@ -12,6 +12,9 @@ import type { SheetPerson } from './SheetPeople.vue'
 // ends by itself. The server says who was invited the same way whether that friend said no or
 // nothing, so the row never tells what a friend did.
 const props = defineProps<{ token: string, title: string, text: string, owner: boolean }>()
+// A refusal that comes after the sheet was closed, or opened again, is said on the page, with
+// the friend's name: the sheet that showed the tick is no longer there to take it back.
+const emit = defineEmits<{ refused: [sentence: string] }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -20,7 +23,7 @@ const { parse } = useApiError()
 type Friend = SheetPerson & { shown: boolean, invited: boolean }
 type Mode = 'share' | 'invite'
 
-const sheet = useTemplateRef<{ open: (from?: HTMLElement | null) => void }>('sheet')
+const sheet = useTemplateRef<{ open: (from?: HTMLElement | null) => void, isOpen: () => boolean }>('sheet')
 const mode = ref<Mode>('share')
 const friends = ref<Friend[]>([])
 // The invitation link, once the server gave it. The buttons that hand it on wait for it:
@@ -84,15 +87,17 @@ async function pick(person: SheetPerson) {
     if (mine === opening) done.delete(friend.id)
   }
   catch (failure) {
-    if (mine !== opening) return
+    const reason = parse(failure).message
+    if (mine !== opening || !sheet.value?.isOpen()) return emit('refused', t('list.shareRefused', { name: friend.name, reason }))
     if (invites) friend.invited = false
     else friend.shown = false
     done.delete(friend.id)
     if (status.value === said) status.value = ''
-    error.value = parse(failure).message
+    error.value = reason
   }
   finally {
-    busy.delete(friend.id)
+    // Only this opening's mark: a later opening has its own.
+    if (mine === opening) busy.delete(friend.id)
   }
 }
 

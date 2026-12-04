@@ -14,7 +14,7 @@ const props = defineProps<{
   /** An owner's conversations are told apart by a number. */
   label?: string
 }>()
-const emit = defineEmits<{ changed: [], remove: [from: HTMLElement] }>()
+const emit = defineEmits<{ changed: [], remove: [from: HTMLElement], removeLast: [messageId: string] }>()
 
 const { t, locale } = useI18n()
 const names = useNames()
@@ -63,6 +63,9 @@ const { form, pending, message: failure, errors, run } = useForm(async () => {
 // A message goes at the press (useListChanges), and the focus goes to the field below, which is
 // always there. A refusal brings it back where it was, with the reason above the field.
 async function remove(id: string) {
+  // An owner's conversation goes with its last message, and this part of the page with it: the
+  // band around it says what happened and why, as for deleting the whole conversation.
+  if (props.owns && props.thread?.messages.length === 1) return emit('removeLast', id)
   failure.value = ''
   sent.value = ''
   const done = changes.removeMessage(id)

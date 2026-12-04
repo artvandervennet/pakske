@@ -29,8 +29,10 @@ function setPreview(blob: Blob | null) {
   if (preview.value) URL.revokeObjectURL(preview.value)
   preview.value = blob ? URL.createObjectURL(blob) : null
 }
+// A photo on its way keeps its preview: the page may get the saved removal before it (the photo
+// waits for that removal), and the photo's own answer brings the page the photo.
 watch(() => props.person.picture, () => {
-  setPreview(null)
+  if (!busy.value) setPreview(null)
   removing.value = false
 })
 onBeforeUnmount(() => setPreview(null))
@@ -56,6 +58,8 @@ async function onFile() {
     data.append('image', small, 'image.jpg')
     await removal
     await $fetch<unknown>('/api/me/image', { method: 'PUT', body: data })
+    // A removal refused meanwhile said why; the photo that is saved now replaces what it was about.
+    error.value = ''
     status.value = t('settings.pictureSaved')
     emit('changed')
   }

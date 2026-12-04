@@ -231,6 +231,17 @@ export function useListChanges(options: {
       if (gone) wishOf(draft, wishId).image = null
     })
 
+  /**
+   * A delete answered "not found" counts as done only when the list, asked again, is still the
+   * viewer's at this address and lacks the thing (goneFrom): another owner deleted it. Otherwise
+   * the "not found" was about the list (a new link, no longer an owner, deleted), and it stands.
+   */
+  async function goneAlready(error: unknown, what: { wish?: number, section?: number }) {
+    notFoundIsDone(error)
+    const answer = await $fetch<ListView | { movedTo: string }>(listUrl()).catch(() => null)
+    if (!goneFrom(answer, what)) throw error
+  }
+
   const markWishGone = (wishId: number) => (draft: Draft, gone: boolean) => {
     if (gone) wishOf(draft, wishId).gone = true
   }
@@ -240,7 +251,10 @@ export function useListChanges(options: {
    * wish that is gone already (another owner deleted it) is deleted as asked.
    */
   const removeWish = (wishId: number, clearForBuyers: boolean) => change(`wish:${now(wishId)}:gone`, true,
-    async () => $fetch(await wishUrl(wishId), { method: 'DELETE', body: { clearForBuyers } }).catch(notFoundIsDone),
+    async () => {
+      const url = await wishUrl(wishId)
+      await $fetch(url, { method: 'DELETE', body: { clearForBuyers } }).catch(error => goneAlready(error, { wish: now(wishId) }))
+    },
     markWishGone(wishId))
 
   /**
@@ -287,9 +301,20 @@ export function useListChanges(options: {
       if (gone) draft.ownersGone.push(ownerId)
     })
 
-  /** A group's new name. In the same line as its delete, so it can't arrive after it. */
+  /** Whether the group is being deleted, or was deleted from this page. */
+  const sectionGoing = (sectionId: number) => (entries.get(`section:${now(sectionId)}:gone`)?.sync.held?.value as boolean | undefined) === true
+
+  /**
+   * A group's new name. In the same line as its delete, so it can't arrive after it; a name that
+   * waited behind another one can still go out after a delete made meanwhile, and the group being
+   * gone is then no refusal.
+   */
   const renameSection = (sectionId: number, title: string) => change(`section:${now(sectionId)}:title`, title,
-    value => options.inOrder(async () => $fetch(await sectionUrl(sectionId), { method: 'PATCH', body: { title: value } })),
+    value => options.inOrder(async () => $fetch(await sectionUrl(sectionId), { method: 'PATCH', body: { title: value } })
+      .catch((error) => {
+        if (!sectionGoing(sectionId)) throw error
+        notFoundIsDone(error)
+      })),
     (draft, value) => (sectionOf(draft, sectionId).title = value))
 
   /** Whether a group opens folded for everyone. */
@@ -302,7 +327,10 @@ export function useListChanges(options: {
    * is deleted as asked.
    */
   const deleteSection = (sectionId: number) => change(`section:${now(sectionId)}:gone`, true,
-    () => options.inOrder(async () => $fetch(await sectionUrl(sectionId), { method: 'DELETE' }).catch(notFoundIsDone)),
+    () => options.inOrder(async () => {
+      const url = await sectionUrl(sectionId)
+      await $fetch(url, { method: 'DELETE' }).catch(error => goneAlready(error, { section: now(sectionId) }))
+    }),
     (draft, gone) => {
       if (gone) sectionOf(draft, sectionId).gone = true
     })

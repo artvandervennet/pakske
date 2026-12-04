@@ -60,6 +60,19 @@ export interface ListPending {
 
 const has = <T extends object>(pending: T, key: keyof T) => Object.hasOwn(pending, key)
 
+/**
+ * Whether a delete the server answered with "not found" found the wish or the group gone, given
+ * the list as it answers now (null when it didn't): the list is still the viewer's own at this
+ * address and lacks it. The server says "not found" the same way when the list itself moved to a
+ * new link, is no longer theirs or was deleted; that is no delete, so it counts as a refusal.
+ */
+export function goneFrom(answer: ListView | { movedTo: string } | null, what: { wish?: number, section?: number }): boolean {
+  if (!answer || 'movedTo' in answer || !answer.viewerOwnsList || answer.deleted) return false
+  if (what.wish !== undefined && answer.wishes.some(wish => wish.id === what.wish)) return false
+  if (what.section !== undefined && answer.sections.some(section => section.id === what.section)) return false
+  return true
+}
+
 /** The list without one occurrence of `name`, preferring the one at `at`. */
 function withoutName(names: string[], name: string, at: number): string[] {
   const index = names[at] === name ? at : names.lastIndexOf(name)

@@ -45,9 +45,17 @@ const canManage = computed(() => list.value.viewerOwnsList && !list.value.delete
 // Writing to the owners, in a band under the wishes (ListMessages.vue): for everyone who opened
 // a list that has owners to read it, and for an owner once someone wrote. Not at an address the
 // list no longer has, and not on a deleted list, which its owners can't open.
+// An owner's band stays while the list the server sent has a conversation, so deleting the last
+// one keeps its words and a refusal's reason there until the list without it comes in; then the
+// focus, if it was in the band, goes to the heading above the wishes.
 const threads = computed(() => list.value.threads ?? [])
 const showMessages = computed(() => !list.value.old && !list.value.deleted && !gone.value
-  && list.value.owners.length > 0 && (!list.value.viewerOwnsList || threads.value.length > 0))
+  && list.value.owners.length > 0 && (!list.value.viewerOwnsList || threads.value.length > 0 || (served.value.threads?.length ?? 0) > 0))
+watch(showMessages, async (on) => {
+  if (on) return
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) wishesTitle.value?.focus()
+})
 // Whose name the viewer drew in a Secret Santa, when that is an owner of this list: what they
 // tick here is given without their name, and the page says so before they do.
 const drew = computed(() => names(list.value.drewOwners ?? []))
@@ -1318,11 +1326,11 @@ async function addSection() {
     <SectionChoiceDialog v-if="canManage" ref="sectionChoice" />
     <SectionDeleteDialog v-if="canManage" ref="sectionDelete" />
 
-    <ListShare v-if="!list.deleted && !list.old" ref="shareSheet" :token="list.token" :title="list.title" :text="shareText" :owner="canManage" />
+    <ListShare v-if="!list.deleted && !list.old" ref="shareSheet" :token="list.token" :title="list.title" :text="shareText" :owner="canManage" @refused="sentence => (bandError = sentence)" />
 
     <ImportDialog v-if="canManage" ref="importDialog" :token="list.token" :wishes="list.wishes" @added="onImported" />
 
-    <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @close="onShareClose" @failed="refreshList" />
+    <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @close="onShareClose" @failed="refreshList" @refused="sentence => (bandError = sentence)" />
 
     <dialog v-if="canManage && shared" ref="leaveDialog" class="dialog" aria-labelledby="list-leave-title" aria-describedby="list-leave-text" @close="onLeaveDialogClose">
       <h2 id="list-leave-title">{{ t('list.leaveTitle', { title: list.title }) }}</h2>

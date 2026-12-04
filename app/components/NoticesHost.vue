@@ -38,13 +38,22 @@ const notices = computed(() => served.value.notices.filter(notice => !changes.go
 const requests = computed(() => served.value.requests.filter(request => !changes.gone(`request:${request.id}`)))
 const empty = computed(() => loaded.value && !notices.value.length && !requests.value.length)
 
-async function load() {
+// The latest load wins: an older answer that comes after a newer one is dropped. False when no
+// rows came of it (it failed, or was overtaken), so the changes don't count it as a list that came
+// in (useChanges).
+let loads = 0
+async function load(): Promise<boolean> {
+  const mine = ++loads
   try {
-    served.value = await $fetch<{ notices: NoticeView[], requests: FriendRequest[] }>('/api/notices')
+    const answer = await $fetch<{ notices: NoticeView[], requests: FriendRequest[] }>('/api/notices')
+    if (mine !== loads) return false
+    served.value = answer
     loaded.value = true
+    return true
   }
   catch (failure) {
-    error.value = parse(failure).message
+    if (mine === loads) error.value = parse(failure).message
+    return false
   }
 }
 
@@ -130,14 +139,19 @@ function clearAll() {
   if (!ids.length) return
   return settle(ids.map(id => `notice:${id}`), () => $fetch<unknown>('/api/notices/dismiss', { method: 'POST', body: { ids } }), t('notice.cleared'))
 }
-// Declining says so here and tells the sender nothing.
-const decline = (request: FriendRequest) => settle(
+// Declining says so here and tells the sender nothing. Not while an accept is on its way: the
+// buttons say so (`aria-disabled`), and a press then does nothing, so the two can't cross.
+const decline = (request: FriendRequest) => busy.value ? undefined : settle(
   [`request:${request.id}`],
   () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST' }),
   t('friends.declined', { name: request.from }),
 )
 
-/** Accepting goes on to the new friend's row on the friends page, where nothing is switched on yet. */
+/**
+ * Accepting goes on to the new friend's row on the friends page, where nothing is switched on
+ * yet. It waits for the server: that page loads its friends when it opens, and the new friend is
+ * among them only once the server made the two friends.
+ */
 async function accept(request: FriendRequest) {
   if (busy.value) return
   busy.value = request.id

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BuyerWish, ListView, OwnerWish, WishView } from '../shared/schemas/list'
 import { blocksOf } from '../shared/utils/list-layout'
-import { overlayList, type WishPending } from '../shared/utils/list-overlay'
+import { goneFrom, overlayList, type WishPending } from '../shared/utils/list-overlay'
 
 const base = {
   title: 'Boek',
@@ -35,6 +35,25 @@ const view = (more: Partial<ListView> = {}): ListView => ({
 
 const ids = (list: ListView) => list.wishes.map(wish => wish.id)
 const shape = (list: ListView) => blocksOf(list.wishes, list.sections).map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])
+
+describe('whether a delete that found nothing was about the wish or group, not the list', () => {
+  it('is done when the list answers as before and the wish or group isn’t on it', () => {
+    expect(goneFrom(view(), { wish: 9 })).toBe(true)
+    expect(goneFrom(view(), { section: 30 })).toBe(true)
+  })
+
+  it('is not when the wish or group is still there', () => {
+    expect(goneFrom(view(), { wish: 2 })).toBe(false)
+    expect(goneFrom(view(), { section: 10 })).toBe(false)
+  })
+
+  it('is not when the list moved to a new link, is no longer the viewer’s, is deleted or didn’t answer', () => {
+    expect(goneFrom({ movedTo: 'xyz' }, { wish: 9 })).toBe(false)
+    expect(goneFrom(view({ viewerOwnsList: false }), { wish: 9 })).toBe(false)
+    expect(goneFrom(view({ deleted: true }), { wish: 9 })).toBe(false)
+    expect(goneFrom(null, { wish: 9 })).toBe(false)
+  })
+})
 
 describe('a list as it shows while changes are on their way', () => {
   it('is the list itself when nothing is on its way', () => {

@@ -13,7 +13,7 @@ import type { SheetPerson } from './SheetPeople.vue'
 // closes. `close` says whether a link was made or something sent; `failed` that it was refused,
 // which usually means the list changed meanwhile.
 const props = defineProps<{ token: string, wishIds: number[] }>()
-const emit = defineEmits<{ close: [made: boolean], failed: [] }>()
+const emit = defineEmits<{ close: [made: boolean], failed: [], refused: [sentence: string] }>()
 
 const { t } = useI18n()
 const { parse } = useApiError()
@@ -43,6 +43,10 @@ const error = ref('')
 const status = ref('')
 // Counts the openings, so a late answer never lands in a later one.
 let opening = 0
+// The sends on their way, and how many of this opening's the server took: closing says something
+// was sent only once it is known.
+const inFlight = new Set<Promise<boolean>>()
+let delivered = 0
 
 // Who it can still go to. Someone just pressed stays until their tick has been seen.
 const people = computed(() => friends.value.filter(friend => done.has(friend.id) || !sent.has(friend.id)))
@@ -58,6 +62,7 @@ async function open() {
   done.clear()
   error.value = ''
   status.value = ''
+  delivered = 0
   const mine = ++opening
   // Not waited for: the sheet opens at once, and friends join it when they arrive.
   friends.value = []
@@ -93,20 +98,34 @@ async function send(friend: SheetPerson) {
   const shown = new Promise(resolve => setTimeout(resolve, 1200))
   // Read at the press: the person may switch between Kopie and Samen while it is on its way.
   const body = { kind: 'wishes', mode: mode.value, wishIds: ids.value, friends: [friend.id] }
+  const request = $fetch<unknown>(`/api/lists/${props.token}/invites`, { method: 'POST', body })
+  const answered = request.then(() => {
+    if (mine === opening) delivered++
+    return true
+  }, () => false)
+  inFlight.add(answered)
   try {
-    await $fetch<unknown>(`/api/lists/${props.token}/invites`, { method: 'POST', body })
+    await request
     await shown
     if (mine === opening) done.delete(friend.id)
   }
   catch (failure) {
-    if (mine !== opening) return
     sent.delete(friend.id)
+    // Closed or opened again meanwhile: said on the page, with the friend's name.
+    if (mine !== opening || !dialog.value?.open) {
+      const parsed = parse(failure)
+      emit('refused', t('list.shareRefused', { name: friend.name, reason: parsed.fields.wishIds ? t('joint.tooMany') : parsed.message }))
+      emit('failed')
+      return
+    }
     done.delete(friend.id)
     if (status.value === said) status.value = ''
     refused(failure)
   }
   finally {
-    busy.delete(friend.id)
+    inFlight.delete(answered)
+    // Only this opening's mark: a later opening has its own.
+    if (mine === opening) busy.delete(friend.id)
   }
 }
 
@@ -139,10 +158,14 @@ function onClick(event: MouseEvent) {
   if (event.target === dialog.value) dialog.value?.close()
 }
 
-function onClose() {
+async function onClose() {
   // Escape sets no value, and browsers differ on whether it clears the last one: reset it.
   if (dialog.value) dialog.value.returnValue = ''
-  emit('close', path.value !== null || sent.size > 0)
+  const mine = opening
+  const made = path.value !== null
+  // A send still on its way counts once the server took it; a refused one doesn't.
+  await Promise.all([...inFlight])
+  if (mine === opening) emit('close', made || delivered > 0)
 }
 
 defineExpose({ open })

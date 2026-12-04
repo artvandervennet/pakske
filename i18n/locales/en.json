@@ -221,7 +221,8 @@
     "befriendAsked": "Request sent to {name}",
     "befriendFriends": "You and {name} are friends now",
     "deleteRefused": "“{title}” wasn’t deleted. {reason}",
-    "leaveRefused": "You haven’t left “{title}”. {reason}"
+    "leaveRefused": "You haven’t left “{title}”. {reason}",
+    "shareRefused": "Not shared with {name}. {reason}"
   },
   "wish": {
     "yours": "You have this yourself | You have {n} yourself",

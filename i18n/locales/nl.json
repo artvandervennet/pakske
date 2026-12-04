@@ -221,7 +221,8 @@
     "befriendAsked": "Verzoek verstuurd naar {name}",
     "befriendFriends": "Jij en {name} zijn nu vrienden",
     "deleteRefused": "“{title}” is niet verwijderd. {reason}",
-    "leaveRefused": "Je bent niet weggegaan uit “{title}”. {reason}"
+    "leaveRefused": "Je bent niet weggegaan uit “{title}”. {reason}",
+    "shareRefused": "Niet gedeeld met {name}. {reason}"
   },
   "wish": {
     "yours": "Je hebt dit zelf | Je hebt er zelf {n}",

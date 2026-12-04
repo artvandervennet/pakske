@@ -14,19 +14,32 @@ import { createChanges } from '#shared/utils/changes'
 export function useChanges(refresh: () => Promise<unknown>) {
   const version = ref(0)
 
+  // `refresh` may answer false: it got no data (it failed, or a newer answer came first). That
+  // is no list that came in.
   async function reload() {
     const at = syncStamp()
-    await refresh()
-    changes.refreshed(at)
+    if ((await refresh()) !== false) changes.refreshed(at)
+  }
+
+  // Several refusals that come together (a bulk action, one request shared by several rows) ask
+  // for the data once.
+  let reloadAsked = false
+  function reloadSoon() {
+    if (reloadAsked) return
+    reloadAsked = true
+    setTimeout(() => {
+      reloadAsked = false
+      void reload()
+    }, 0)
   }
 
   const changes = createChanges({
     changed: () => version.value++,
-    settled: () => void reload(),
+    settled: reloadSoon,
     failed: (error) => {
       // The thing may have changed or gone meanwhile, somewhere else; a request that got no
       // answer says nothing about that.
-      if ((error as { statusCode?: number } | null)?.statusCode !== undefined) void reload()
+      if ((error as { statusCode?: number } | null)?.statusCode !== undefined) reloadSoon()
     },
   })
 

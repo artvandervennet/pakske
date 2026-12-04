@@ -42,10 +42,18 @@ async function onDialogClose() {
   const choice = dialog.value?.returnValue ?? ''
   if (dialog.value) dialog.value.returnValue = ''
   if (choice !== 'delete' || !threadId) return void asker?.focus()
+  await goes(changes.removeThread(threadId))
+}
+
+// The last message of a conversation takes the conversation along, as the server has it.
+const removeLast = (messageId: string) => goes(changes.removeMessage(messageId))
+
+// A conversation that goes: said here, with the focus on the heading. The page keeps this band
+// while the delete is on its way, also for the last conversation, so a refusal shows here.
+async function goes(answer: Promise<unknown>) {
   const done = t('messages.threadDeleted')
   status.value = done
   error.value = ''
-  const answer = changes.removeThread(threadId)
   await nextTick()
   heading.value?.focus()
   const failure = await answer
@@ -79,6 +87,7 @@ async function onDialogClose() {
                 owns
                 @changed="emit('changed')"
                 @remove="from => askToDelete(thread.id, from)"
+                @remove-last="removeLast"
               />
             </li>
           </ul>
