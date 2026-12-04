@@ -53,14 +53,24 @@ const { t } = useI18n()
 const { line: lineOf, amountTag } = useWishStatus()
 const names = useNames()
 
+// One tick per row, shown by the box or the count at the row's start and by the card's stepper.
+const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason))
+
+// For a buyer, the wish with their own number as the tick shows it (withMine): the edge, the
+// crossed-out title and their line among who gives follow a press at once, and go back with a
+// refused one. Everyone else's row is the wish as it came.
+const { user } = useUserSession()
+const { isAnonymous } = useBuyAnonymously()
+const shownWish = computed(() => withMine(props.wish, tick.mine, { name: user.value?.displayName ?? null, anonymous: isAnonymous(props.wish) }))
+
 const detailsId = computed(() => `wish-${props.wish.id}-details`)
 const addId = computed(() => `wish-${props.wish.id}-add`)
-const line = computed(() => lineOf(props.wish))
+const line = computed(() => lineOf(shownWish.value))
 const amount = computed(() => amountTag(props.wish))
 // On an old link's page every row is "removed" so nothing more can be given; the tag would be untrue.
 const removed = computed(() => props.wish.role === 'buyer' && props.wish.removed && !props.bare)
-const mine = computed(() => givenByMe(props.wish))
-const crossedOut = computed(() => isCrossedOut(props.wish))
+const mine = computed(() => givenByMe(shownWish.value))
+const crossedOut = computed(() => isCrossedOut(shownWish.value))
 const ownerTag = computed(() => {
   const tag = wishOwnerTag(props.wish, props.viewerOwnsList)
   if (!tag) return null
@@ -79,9 +89,6 @@ const cardAmount = computed(() => (ownWish.value ? null : amount.value))
 // owner edits.
 const saving = useWishSave(() => props.wish.id, () => props.token, () => props.refresh())
 const saveTitle = (text: string, saved: string) => saving.save(fieldChange('title', text, saved))
-
-// One tick per row, shown by the box or the count at the row's start and by the card's stepper.
-const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason))
 
 const row = useTemplateRef<HTMLElement>('row')
 
@@ -261,7 +268,7 @@ defineExpose({ settle })
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
         <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :can-delete="viewerOwnsList" @changed="emit('changed')" @delete="clear => emit('delete', clear)" />
-        <WishBuyerDetails v-else :wish="wish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
+        <WishBuyerDetails v-else :wish="shownWish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
       </div>
     </div>
   </li>

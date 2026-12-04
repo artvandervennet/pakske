@@ -58,6 +58,29 @@ export function isCrossedOut(wish: WishView): boolean {
   return isCheckedOff(wish) && !givenByMe(wish)
 }
 
+/**
+ * The wish as a buyer's row shows it while their tick is ahead of the list: their own number
+ * `mine` (the tick's, useWishTick) in place of the list's, so the edge, the crossed-out title
+ * and their line among who gives follow the tick from the press and go back with it. What
+ * others give stays as the server sent it; `bought` moves by the difference only. Their own
+ * line is named and marked as the page knows them (`own`): their name and whether it shows
+ * without it, as the switch shows. Anyone else's row is as it came: an owner never sees what
+ * was bought, and a visitor gives nothing.
+ */
+export function withMine(wish: WishView, mine: number, own: { name: string | null, anonymous: boolean }): WishView {
+  if (wish.role !== 'buyer') return wish
+  const entry = wish.purchases.find(purchase => purchase.mine)
+  if (mine === wish.mine && (!entry || entry.anonymous === own.anonymous)) return wish
+  const others = wish.purchases.filter(purchase => !purchase.mine)
+  const purchases = mine === 0
+    ? others
+    : entry
+      ? wish.purchases.map(purchase => (purchase.mine ? { ...purchase, quantity: mine, anonymous: own.anonymous } : purchase))
+      // A new purchase is the latest, and the server lists them in the order they were made.
+      : [...wish.purchases, { name: own.name, quantity: mine, mine: true, anonymous: own.anonymous }]
+  return { ...wish, mine, bought: wish.bought - wish.mine + mine, purchases }
+}
+
 /** Does going from `from` to `to` need the owner's warning first? Only an owner's increase. */
 export function needsWarning(wish: WishView, from: number, to: number): boolean {
   return wish.role === 'owner' && to > from
