@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FriendsView, RequestsView } from '#shared/schemas/friends'
+import type { FriendsView, FriendView, RequestsView } from '#shared/schemas/friends'
 
 // The person's friends: who asked, whom they asked, and for each friend which lists go each
 // way. There is no search for people here, on purpose: someone becomes a friend through the
@@ -20,7 +20,19 @@ const { data, error, refresh } = await useFetch<FriendsView>('/api/friends')
 // it, with the reason under the friends' heading.
 const changes = useChanges(refresh)
 providePageChanges(changes)
-const friends = computed(() => (data.value?.friends ?? []).filter(friend => !changes.gone(`friend:${friend.id}`)))
+// A request that is accepted is a friend from the press: a row built from the request (`waiting`)
+// stands where the server will put the new friend, among the others by name, until the friends
+// that come in have them. It has the name the request had, the picture drawn from the id, and no
+// lists yet: those come with the server's answer.
+const accepted = reactive(new Set<string>())
+const newFriends = computed((): FriendView[] => (data.value?.requests.incoming ?? [])
+  .filter(request => accepted.has(request.id) && changes.gone(`request:${request.id}`))
+  .filter(request => !data.value?.friends.some(friend => friend.id === request.fromId))
+  .map(request => ({ id: request.fromId, name: request.from, picture: null, shows: [], sees: [] })))
+const waitingFor = computed(() => new Set(newFriends.value.map(friend => friend.id)))
+// The server's order: by name, then by id.
+const byName = (a: FriendView, b: FriendView) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id)
+const friends = computed(() => [...(data.value?.friends ?? []).filter(friend => !changes.gone(`friend:${friend.id}`)), ...newFriends.value].sort(byName))
 const incoming = computed(() => (data.value?.requests.incoming ?? []).filter(request => !changes.gone(`request:${request.id}`)))
 const outgoing = computed(() => (data.value?.requests.outgoing ?? []).filter(request => !changes.gone(`request:${request.id}`)))
 // Without it a failed load would look like having no friends at all.
@@ -86,9 +98,6 @@ async function addFriend(event: Event) {
 const friendsTitle = useTemplateRef<HTMLElement>('friendsTitle')
 const status = ref('')
 const actionError = ref('')
-// Only accepting waits for its answer: it leads to the new friend's row, which only the answer
-// names. Declining the same request meanwhile would contradict it, so the buttons wait too.
-const busy = ref<string | null>(null)
 
 async function focusHeading() {
   await nextTick()
@@ -113,25 +122,23 @@ async function settle(key: string, request: () => Promise<unknown>, done: string
 type Incoming = RequestsView['incoming'][number]
 type Outgoing = RequestsView['outgoing'][number]
 
+// Accepting takes the request away at the press and puts the new friend among the friends, with
+// their row open and the focus on it: nothing is switched on for a new friend, and that is where
+// it is chosen. The server's answer brings their lists. A refusal takes the row away again and
+// brings the request back, with the reason under the friends' heading. Accepting and declining a
+// request are one thing on its way (`request:<id>`), and its buttons go with the row at the press,
+// so the two can't cross.
 async function accept(request: Incoming) {
-  if (busy.value) return
-  busy.value = request.id
   status.value = ''
   actionError.value = ''
-  let friendId: number | undefined
-  try {
-    friendId = (await $fetch<{ friendId: number }>(`/api/friends/requests/${request.id}/accept`, { method: 'POST' })).friendId
-  }
-  catch (failure) {
-    actionError.value = parse(failure).message
-  }
-  finally {
-    await changes.reload()
-    busy.value = null
-  }
+  accepted.add(request.id)
+  const answer = changes.change(`request:${request.id}`, true, () => $fetch<unknown>(`/api/friends/requests/${request.id}/accept`, { method: 'POST' }))
+  await showFriend(request.fromId)
+  const failure = await answer
+  if (failure === null) return
+  accepted.delete(request.id)
+  actionError.value = parse(failure).message
   await focusHeading()
-  // Nothing is ticked for a new friend: their row opens, where that is chosen.
-  if (friendId !== undefined) showFriend(friendId)
 }
 
 const decline = (request: Incoming) =>
@@ -168,10 +175,10 @@ const remove = (friend: { id: number, name: string }) =>
               </p>
               <div class="notice-actions">
                 <art-button size="s">
-                  <button type="button" :aria-describedby="`request-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="accept(request)">{{ t('friends.accept') }}</button>
+                  <button type="button" :aria-describedby="`request-${request.id}`" @click="accept(request)">{{ t('friends.accept') }}</button>
                 </art-button>
                 <art-button variant="quiet" size="s">
-                  <button type="button" :aria-describedby="`request-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="decline(request)">{{ t('friends.decline') }}</button>
+                  <button type="button" :aria-describedby="`request-${request.id}`" @click="decline(request)">{{ t('friends.decline') }}</button>
                 </art-button>
               </div>
             </li>
@@ -185,7 +192,7 @@ const remove = (friend: { id: number, name: string }) =>
                   <span class="row-meta">{{ t('friends.waiting') }}</span>
                 </div>
                 <art-button variant="quiet" size="s">
-                  <button type="button" :aria-describedby="`sent-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="withdraw(request)">{{ t('friends.withdraw') }}</button>
+                  <button type="button" :aria-describedby="`sent-${request.id}`" @click="withdraw(request)">{{ t('friends.withdraw') }}</button>
                 </art-button>
               </li>
             </ul>
@@ -205,7 +212,7 @@ const remove = (friend: { id: number, name: string }) =>
           <p v-if="actionError" class="form-message" role="alert">{{ actionError }}</p>
           <p v-if="loadError" class="form-message">{{ loadError }}</p>
           <ul v-if="friends.length" class="rows friends-list">
-            <FriendRow v-for="friend in friends" :key="friend.id" :ref="row => rowRef(friend.id, row)" :friend="friend" @remove="remove" />
+            <FriendRow v-for="friend in friends" :key="friend.id" :ref="row => rowRef(friend.id, row)" :friend="friend" :waiting="waitingFor.has(friend.id)" @remove="remove" />
           </ul>
           <p v-else-if="!loadError" class="muted friends-none">{{ t('friends.none') }}</p>
         </div>

@@ -7,7 +7,10 @@ import type { FriendView } from '#shared/schemas/friends'
 // page can't drift apart. What the friend shows the person is a list of links.
 // Removing the friend asks first; the page takes the row away (`remove`). Nothing here tells the
 // friend anything.
-const props = defineProps<{ friend: FriendView }>()
+// `waiting`: a friend accepted a moment ago, whose lists the server hasn't sent yet. Their row
+// says nothing about lists until then (not that there are none), and can't be removed yet: the
+// two aren't friends on the server until the accept is through.
+const props = defineProps<{ friend: FriendView, waiting?: boolean }>()
 const emit = defineEmits<{ remove: [friend: FriendView] }>()
 
 const { t } = useI18n()
@@ -80,7 +83,7 @@ function onRemoveClose() {
         <PersonPicture :person="friend" />
         <span class="friend-text">
           <span class="friend-name">{{ friend.name }}</span>
-          <span class="row-meta">{{ counts }}</span>
+          <span class="row-meta">{{ waiting ? '' : counts }}</span>
         </span>
         <AppIcon name="chevron" />
       </summary>
@@ -89,7 +92,7 @@ function onRemoveClose() {
       <div class="friend-body">
         <fieldset class="friend-shows">
           <legend class="wish-label">{{ t('friends.showsTitle', { name: friend.name }) }}</legend>
-          <p v-if="!friend.shows.length" class="muted">{{ t('friends.showsNone') }}</p>
+          <p v-if="!friend.shows.length && !waiting" class="muted">{{ t('friends.showsNone') }}</p>
           <label v-for="list in friend.shows" :key="list.token" class="switch">
             <input
               type="checkbox"
@@ -107,14 +110,14 @@ function onRemoveClose() {
               <NuxtLink :to="localePath(`/l/${list.token}`)">{{ list.title }}</NuxtLink>
             </li>
           </ul>
-          <p v-else class="muted">{{ t('friends.seesNone', { name: friend.name }) }}</p>
+          <p v-else-if="!waiting" class="muted">{{ t('friends.seesNone', { name: friend.name }) }}</p>
         </div>
 
         <div class="friend-foot">
           <p v-if="error" class="form-message" role="alert">{{ error }}</p>
           <!-- Always there, so the word is announced when it appears; the switch shows the rest. -->
           <p class="visually-hidden" role="status">{{ saved ? t('friends.saved') : '' }}</p>
-          <button type="button" class="word-button danger" @click="removeDialog?.showModal()">{{ t('friends.remove') }}</button>
+          <button v-if="!waiting" type="button" class="word-button danger" @click="removeDialog?.showModal()">{{ t('friends.remove') }}</button>
         </div>
       </div>
     </details>
