@@ -310,9 +310,15 @@ describe('a buyer’s row while their tick is ahead of the list', () => {
     expect(withMine(served, 1, art)).toBe(served)
   })
 
-  it('leaves an owner’s and a visitor’s row as they came', () => {
+  it('gives an owner’s row their own number only, and leaves a visitor’s as it came', () => {
     const own = owner(3, 1)
-    expect(withMine(own, 2, art)).toBe(own)
+    const shown = withMine(own, 3, art)
+    expect(shown).toEqual({ ...own, mine: 3 })
+    // Nothing about what others bought reaches an owner's row this way.
+    expect(shown).not.toHaveProperty('bought')
+    expect(shown).not.toHaveProperty('purchases')
+    expect(isCheckedOff(shown)).toBe(true)
+    expect(withMine(own, 1, art)).toBe(own)
     expect(withMine(anon, 1, art)).toBe(anon)
   })
 })

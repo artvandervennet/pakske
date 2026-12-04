@@ -64,10 +64,12 @@ export function isCrossedOut(wish: WishView): boolean {
  * and their line among who gives follow the tick from the press and go back with it. What
  * others give stays as the server sent it; `bought` moves by the difference only. Their own
  * line is named and marked as the page knows them (`own`): their name and whether it shows
- * without it, as the switch shows. Anyone else's row is as it came: an owner never sees what
- * was bought, and a visitor gives nothing.
+ * without it, as the switch shows. An owner's row gets their own number and nothing else: it is
+ * no secret to them, and their row has nothing of what others bought to move. A visitor gives
+ * nothing, so their row is as it came.
  */
 export function withMine(wish: WishView, mine: number, own: { name: string | null, anonymous: boolean }): WishView {
+  if (wish.role === 'owner') return mine === wish.mine ? wish : { ...wish, mine }
   if (wish.role !== 'buyer') return wish
   const entry = wish.purchases.find(purchase => purchase.mine)
   if (mine === wish.mine && (!entry || entry.anonymous === own.anonymous)) return wish
