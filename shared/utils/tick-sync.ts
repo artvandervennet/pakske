@@ -1,5 +1,8 @@
+import { createSync } from './sync'
+
 /**
- * How a tick reaches the server while the page already shows it (useWishTick.ts).
+ * How a tick reaches the server while the page already shows it (useWishTick.ts): the queue of
+ * every change that shows at once (createSync in sync.ts), for one wish's number.
  *
  * A press shows its number at once and the request goes out behind it. One request per wish is
  * on its way at a time: presses made meanwhile are kept, and only the last of them goes out when
@@ -8,9 +11,6 @@
  * last, and drops what was waiting behind it. While anything is on its way, a list that comes in
  * shows the person's own number as they asked for it, not the older one the server had; once
  * nothing is, the list is the truth again.
- *
- * No Vue in here: `changed` says when `shown` may give another answer, so the composable can
- * follow it, and the tests can drive it with requests of their own.
  */
 export interface TickSync {
   /** The number to show, given the list's own number for this person. */
@@ -27,8 +27,6 @@ export interface TickSync {
   readonly syncing: boolean
 }
 
-type Waiter = (saved: boolean) => void
-
 export function createTickSync(
   send: (target: number) => Promise<unknown>,
   hooks: {
@@ -38,61 +36,13 @@ export function createTickSync(
     failed: (error: unknown) => void
   },
 ): TickSync {
-  // What the person asked for last, until the requests behind it are done.
-  let wanted: number | null = null
-  // What the server took last, until a list that has it comes in.
-  let confirmed: number | null = null
-  let running: { target: number, waiters: Waiter[] } | null = null
-  let waiting: { target: number, again: boolean, waiters: Waiter[] } | null = null
-
-  function start(target: number, waiters: Waiter[]) {
-    running = { target, waiters }
-    // A request that throws before it is sent fails like one the server refused.
-    Promise.resolve().then(() => send(target)).then(
-      () => {
-        const done = running!
-        confirmed = target
-        const next = waiting
-        waiting = null
-        running = null
-        if (next && (next.again || next.target !== target)) start(next.target, next.waiters)
-        else {
-          wanted = null
-          for (const waiter of next?.waiters ?? []) waiter(true)
-        }
-        for (const waiter of done.waiters) waiter(true)
-        hooks.saved(target)
-        hooks.changed()
-      },
-      (error: unknown) => {
-        const waiters = [...running!.waiters, ...(waiting?.waiters ?? [])]
-        running = null
-        waiting = null
-        wanted = null
-        hooks.failed(error)
-        hooks.changed()
-        for (const waiter of waiters) waiter(false)
-      },
-    )
-  }
-
+  const sync = createSync(send, hooks, { refusalDropsWaiting: true })
   return {
-    shown: server => wanted ?? confirmed ?? server,
-    want(target, again = false) {
-      wanted = target
-      hooks.changed()
-      return new Promise<boolean>((resolve) => {
-        if (running) waiting = { target, again: again || (waiting?.again ?? false), waiters: [...(waiting?.waiters ?? []), resolve] }
-        else start(target, [resolve])
-      })
-    },
-    refreshed() {
-      if (running || waiting) return
-      confirmed = null
-      hooks.changed()
-    },
+    shown: sync.shown,
+    want: sync.want,
+    refreshed: () => sync.refreshed(),
     get syncing() {
-      return running !== null || waiting !== null
+      return sync.syncing
     },
   }
 }
