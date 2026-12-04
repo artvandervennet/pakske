@@ -24,6 +24,8 @@ export function useListEdit(options: {
   refresh: () => Promise<unknown>
   open: Set<number>
   rows: Map<number, RowControl>
+  /** Deletes wishes at the press (useListChanges); null once the server did, else what went wrong. */
+  removeWishes: (wishIds: number[], clearForBuyers: boolean) => Promise<unknown>
 }) {
   const { t } = useI18n()
   const { parse } = useApiError()
@@ -90,6 +92,18 @@ export function useListEdit(options: {
    * request that changes groups (a new one, a delete, `folded`) waits for this first, so the
    * order it finds is the one on screen and the two don't overwrite each other.
    */
+  /**
+   * Runs a request that changes the groups in line with the order's saves, after a move made
+   * before it and before one made after it, so the server gets them in the order they were made.
+   * Answers with the request's own answer.
+   */
+  function queue<T>(work: () => Promise<T>): Promise<T> {
+    flushOrder()
+    const result = saving.then(work)
+    saving = result.then(() => {}, () => {})
+    return result
+  }
+
   async function orderSaved() {
     flushOrder()
     let last: Promise<void> | undefined
@@ -163,38 +177,29 @@ export function useListEdit(options: {
     error.value = ''
   }
 
-  function run(request: () => Promise<unknown>): Promise<boolean> {
-    return hold(async () => {
-      error.value = ''
-      try {
-        await request()
-        return true
-      }
-      catch (failure) {
-        error.value = parse(failure).message
-        await options.refresh()
-        return false
-      }
-    })
-  }
-
   /**
    * Deletes the chosen wishes, each the way a single delete goes. Edit mode stays on. With
-   * `clearForBuyers` they are gone at once for whoever ticked them too.
+   * `clearForBuyers` they are gone at once for whoever ticked them too. They go at the press; a
+   * refusal brings them back where they were, chosen again while edit mode is on, and says why.
    */
   async function deleteSelected(how: { clearForBuyers?: boolean } = {}): Promise<void> {
     const wishIds = chosen().map(wish => wish.id)
-    if (busy.value || !wishIds.length) return
-    const done = await run(() => $fetch<unknown>(`/api/lists/${options.token()}/wishes/delete`, { method: 'POST', body: { wishIds, clearForBuyers: how.clearForBuyers === true } }))
-    if (!done) return
+    if (!wishIds.length) return
+    error.value = ''
     selected.clear()
-    await options.refresh()
+    const failure = await options.removeWishes(wishIds, how.clearForBuyers === true)
+    if (failure === null) return
+    error.value = parse(failure).message
+    if (!editing.value) return
+    for (const id of wishIds) {
+      if (options.wishes().some(wish => wish.id === id)) selected.add(id)
+    }
   }
 
   /** True while a move waits to be saved: the page keeps showing `order` until then. */
   const orderPending = computed(() => unsaved.value > 0)
 
-  return { editing, selected, error, orderError, busy, hold, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved }
+  return { editing, selected, error, orderError, busy, hold, queue, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved }
 }
 
 export type ListEdit = ReturnType<typeof useListEdit>

@@ -47,23 +47,33 @@ const field = useTemplateRef<{ focus: (select?: boolean) => void }>('field')
 const renameButton = useTemplateRef<HTMLButtonElement>('renameButton')
 
 async function startRenaming() {
+  renameFailure.value = null
   renaming.value = true
   await nextTick()
   field.value?.focus(true)
 }
 
+// The new name shows at the press and the field turns back into the name (the list's changes).
+// A refusal puts the old name back and opens the field again, with what was typed and why; the
+// focus goes into it only from the name that took its place. Not in edit mode, which has no field.
+const changes = injectListChanges()
+const renameFailure = ref<{ text: string, reason: string } | null>(null)
+
 async function rename(text: string, saved: string): Promise<string | null> {
   const title = cleanText(text, 'line')
   if (title === saved || !props.section) return null
-  try {
-    await $fetch(`/api/lists/${props.token}/sections/${props.section.id}`, { method: 'PATCH', body: { title } })
-    await props.refresh()
-    return null
-  }
-  catch (error) {
-    const parsed = parse(error)
-    return parsed.fields.title ?? parsed.message
-  }
+  renameFailure.value = null
+  const failure = await changes.renameSection(props.section.id, title)
+  if (failure === null) return null
+  const parsed = parse(failure)
+  const reason = parsed.fields.title ?? parsed.message
+  if (props.editMode) return reason
+  const onName = !document.activeElement || document.activeElement === document.body || document.activeElement === renameButton.value
+  renameFailure.value = { text, reason }
+  renaming.value = true
+  await nextTick()
+  if (onName) field.value?.focus()
+  return reason
 }
 
 // Edit mode takes the field away; its save, if one is on its way, still goes through. Afterwards
@@ -128,6 +138,8 @@ defineExpose({ rename: startRenaming })
             :label="t('list.sectionName')"
             :save="rename"
             :maxlength="80"
+            instant
+            :failure="renameFailure"
             @done="onRenameDone"
           />
           <button type="button" class="wish-group-fold" :aria-expanded="folded ? 'false' : 'true'" :aria-controls="bodyId" @click="press">

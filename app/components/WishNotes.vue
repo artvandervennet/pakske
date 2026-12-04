@@ -25,27 +25,24 @@ const { form, pending, message, errors, run } = useForm(async () => {
   emit('changed')
 })
 
-const deleting = ref<string | null>(null)
+// A note of your own goes at the press, with the button that was pressed: the focus goes to the
+// card's fold button, where it ended up once the list had it gone. A refusal brings the note
+// back and says why above the field. The list is fetched again either way (useListChanges).
+const changes = injectListChanges()
+const root = useTemplateRef<HTMLElement>('root')
 async function remove(id: string) {
-  if (deleting.value) return
-  deleting.value = id
   message.value = ''
-  try {
-    await $fetch(`/api/notes/${id}`, { method: 'DELETE' })
-  }
-  catch (error) {
-    message.value = parse(error).message
-  }
-  finally {
-    deleting.value = null
-    // Also after a failure: the note may already be gone.
-    emit('changed')
-  }
+  const failed = changes.removeNote(props.wish.id, id)
+  const row = root.value?.closest('.wish-row')
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) row?.querySelector<HTMLElement>('.wish-fold')?.focus()
+  const failure = await failed
+  if (failure !== null) message.value = parse(failure).message
 }
 </script>
 
 <template>
-  <div class="wish-notes">
+  <div ref="root" class="wish-notes">
     <h4 v-if="wish.notes.length" :id="`${fieldId}-title`" class="wish-label">{{ t('notes.title') }}</h4>
     <ul v-if="wish.notes.length" class="wish-notes-list" :aria-labelledby="`${fieldId}-title`">
       <li v-for="note in wish.notes" :key="note.id" class="note">
@@ -59,7 +56,6 @@ async function remove(id: string) {
             class="icon-button"
             :aria-label="t('notes.delete')"
             :title="t('notes.delete')"
-            :aria-disabled="deleting === note.id || undefined"
             @click="remove(note.id)"
           >
             <AppIcon name="close" />

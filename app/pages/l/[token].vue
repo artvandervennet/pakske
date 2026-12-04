@@ -11,7 +11,12 @@ const localePath = useLocalePath()
 const { parse } = useApiError()
 
 const token = computed(() => String(route.params.token))
-const { list, gone, refresh, movedTo } = await useListView(token)
+const { list: served, servedAt, gone, refresh, movedTo } = await useListView(token)
+// What the viewer changes shows at the press; `list` is the list with those changes laid over
+// it, and the page shows that. Changes to the groups go in line with the order's saves.
+const changes = useListChanges({ served, servedAt, token: () => token.value, refresh, inOrder: work => edit.queue(work) })
+provideListChanges(changes)
+const list = changes.list
 // An owner at an address the list had before a new link: on to where it is now. Also when the
 // list moved while this page was open (another tab, or the other owner): the next time the page
 // asks for the list it follows, or it would go on copying a link that no longer works.
@@ -148,15 +153,22 @@ async function onAddRemoved(wish: WishView) {
   keepFocus(wish.id)
 }
 
-// "Verwijderen" in an owner's card took the wish off the list, and its row with the focus in it.
-// The list says which one went, and the focus goes to the heading above the wishes.
-async function onWishDeleted(wish: WishView) {
+// "Verwijderen" in an owner's card takes the wish off the list at the press, and its row with
+// the focus in it. The list says which one went, and the focus goes to the heading above the
+// wishes. A refusal brings the row back where it was, opened, with the reason in its card.
+async function deleteWish(wish: WishView, clearForBuyers: boolean) {
   open.delete(wish.id)
   rowMessage.value = null
+  changes.cardErrors.delete(wish.id)
   goneNotice.value = t('wish.deleted', { title: wish.title })
-  await refresh()
+  const failed = changes.removeWish(wish.id, clearForBuyers)
   await nextTick()
   wishesTitle.value?.focus()
+  const failure = await failed
+  if (failure === null) return
+  if (goneNotice.value === t('wish.deleted', { title: wish.title })) goneNotice.value = ''
+  changes.cardErrors.set(wish.id, parse(failure).message)
+  open.add(wish.id)
 }
 
 // Renaming: the title in the head band is the control. Activated, it turns into a field in
@@ -166,23 +178,31 @@ const renameField = useTemplateRef<{ focus: (select?: boolean) => void }>('renam
 const renameButton = useTemplateRef<HTMLButtonElement>('renameButton')
 
 async function startRenaming() {
+  renameFailure.value = null
   renaming.value = true
   await nextTick()
   renameField.value?.focus(true)
 }
 
+// The new name shows at the press, in the heading and everywhere else, and the field turns back
+// into the title. A refusal puts the old name back and opens the field again, with what was
+// typed and why it wasn't saved; the focus goes into it only from the title that took its place.
+const renameFailure = ref<{ text: string, reason: string } | null>(null)
+
 async function rename(text: string, saved: string): Promise<string | null> {
   const title = cleanText(text, 'line')
   if (title === saved) return null
-  try {
-    await $fetch(`/api/lists/${token.value}`, { method: 'PATCH', body: { title } })
-    await refresh()
-    return null
-  }
-  catch (error) {
-    const parsed = parse(error)
-    return parsed.fields.title ?? parsed.message
-  }
+  renameFailure.value = null
+  const failure = await changes.renameList(title)
+  if (failure === null) return null
+  const parsed = parse(failure)
+  const reason = parsed.fields.title ?? parsed.message
+  const onTitle = !document.activeElement || document.activeElement === document.body || document.activeElement === renameButton.value
+  renameFailure.value = { text, reason }
+  renaming.value = true
+  await nextTick()
+  if (onTitle) renameField.value?.focus()
+  return reason
 }
 
 // The note on the list, above its wishes: an owner edits it where it stands, like a wish's
@@ -190,15 +210,10 @@ async function rename(text: string, saved: string): Promise<string | null> {
 async function saveNote(text: string, saved: string): Promise<string | null> {
   const note = cleanText(text, 'text')
   if (note === saved) return null
-  try {
-    await $fetch(`/api/lists/${token.value}`, { method: 'PATCH', body: { note: note || null } })
-    await refresh()
-    return null
-  }
-  catch (error) {
-    const parsed = parse(error)
-    return parsed.fields.note ?? parsed.message
-  }
+  const failure = await changes.setNote(note || null)
+  if (failure === null) return null
+  const parsed = parse(failure)
+  return parsed.fields.note ?? parsed.message
 }
 
 async function onRenameDone(how: 'enter' | 'escape' | 'blur') {
@@ -247,6 +262,9 @@ async function deleteOrLeave(how: 'delete' | 'leave') {
   deleting.value = true
   listError.value = ''
   try {
+    // A co-owner removed a moment ago may still be on the server's list, which would then refuse
+    // to delete a list it thinks is shared: what shows goes first.
+    await changes.settled()
     if (how === 'delete') await $fetch(`/api/lists/${token.value}`, { method: 'DELETE', body: { clearForBuyers: clearForBuyers.value } })
     else await $fetch(`/api/lists/${token.value}/leave`, { method: 'POST' })
     await navigateTo(localePath('/'))
@@ -270,8 +288,9 @@ function onLeaveDialogClose() {
 }
 
 // Removing a co-owner, in edit mode beside leaving: one quiet button per person who joined the
-// list after you, which asks first. What happened is said in a line that is always there, since
-// the button that was pressed goes with the person.
+// list after you, which asks first. The person goes at the yes, and what happened is said then,
+// in a line that is always there, since the button that was pressed goes with the person. A
+// refusal brings them back and says why above the buttons.
 type CoOwner = NonNullable<typeof list.value.coOwners>[number]
 const removable = computed(() => (list.value.coOwners ?? []).filter(owner => owner.canRemove))
 const removeOwnerDialog = useTemplateRef<HTMLDialogElement>('removeOwnerDialog')
@@ -290,25 +309,18 @@ async function askToRemove(owner: CoOwner) {
 async function onRemoveOwnerClose() {
   const owner = leaving.value
   if (answer(removeOwnerDialog.value) !== 'remove' || !owner || deleting.value) return
-  deleting.value = true
   listError.value = ''
-  ownerStatus.value = ''
-  try {
-    await $fetch(`/api/lists/${token.value}/owners/${owner.id}`, { method: 'DELETE' })
-    ownerStatus.value = t('list.removeOwnerDone', { name: owner.name })
-  }
-  catch (error) {
-    listError.value = parse(error).message
-  }
-  finally {
-    deleting.value = false
-    // Also after a refusal: someone joined, left or was removed since the page loaded.
-    await refresh()
-    // The button that was pressed went with the person. The focus goes to what stands there
-    // now: the next co-owner's button, or "Nieuwe link".
-    await nextTick()
-    listActions.value?.querySelector('button')?.focus()
-  }
+  const done = t('list.removeOwnerDone', { name: owner.name })
+  ownerStatus.value = done
+  const failed = changes.removeOwner(owner.id)
+  // The button that was pressed went with the person. The focus goes to what stands there now:
+  // the next co-owner's button, or "Nieuwe link".
+  await nextTick()
+  listActions.value?.querySelector('button')?.focus()
+  const failure = await failed
+  if (failure === null) return
+  if (ownerStatus.value === done) ownerStatus.value = ''
+  listError.value = parse(failure).message
 }
 
 // Someone who opened a list may ask its owners to be friends, one button per owner. That is how
@@ -422,6 +434,8 @@ async function onNewLinkClose() {
   relinking.value = true
   listError.value = ''
   try {
+    // A change still on its way goes to the address it was made at, before that one stops.
+    await changes.settled()
     const made = await $fetch<{ token: string }>(`/api/lists/${token.value}/new-link`, { method: 'POST' })
     relinkedTo.value = made.token
     await navigateTo(localePath(`/l/${made.token}`), { replace: true })
@@ -447,7 +461,7 @@ function rowRef(id: number, row: unknown) {
   if (row) rows.set(id, row as RowControl)
   else rows.delete(id)
 }
-const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows })
+const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes })
 const { editing, selected } = edit
 const editButton = useTemplateRef<HTMLButtonElement>('editButton')
 const editCount = useTemplateRef<HTMLElement>('editCount')
@@ -767,9 +781,8 @@ const sectionMenuOpen = ref(false)
 const menuSection = computed(() => list.value.sections.find(section => section.id === menuSectionId.value) ?? null)
 const sectionHandleOf = (sectionId: number) => document.querySelector<HTMLElement>(`[data-order-key="section-${sectionId}"] .wish-group-handle`)
 const menuSteps = computed(() => Object.fromEntries(STEPS.map(step => [step, menuSectionId.value !== null && !edit.busy.value && sectionStep(order.value, menuSectionId.value, step) !== null])) as Record<Step, boolean>)
-// "Dichtgevouwen tonen" shows what it was set to while that is being saved.
-const foldsSaving = reactive(new Map<number, boolean>())
-const isFoldedForAll = (section: ListSection) => foldsSaving.get(section.id) ?? section.folded
+// "Dichtgevouwen tonen" shows what it was set to from the press (the list's changes).
+const isFoldedForAll = (section: ListSection) => section.folded
 
 // Pressing the handle of the open menu closes it before the click comes (a press outside a
 // popover closes it): that click then leaves it closed rather than opening it again.
@@ -834,21 +847,22 @@ function chooseSectionStep(step: Step, event: MouseEvent) {
 /** Switches whether the group opens folded for everyone; `close` takes the focus back to its handle. */
 async function toggleFoldedForAll(close: boolean) {
   const section = menuSection.value
-  // A press while the last one is on its way changes nothing, so two saves never cross.
-  if (!section || edit.busy.value) return
+  if (!section) return
   const folded = !isFoldedForAll(section)
-  foldsSaving.set(section.id, folded)
+  edit.error.value = ''
+  const failed = changes.foldSection(section.id, folded)
   if (close) {
     sectionHandleOf(section.id)?.focus()
     sectionMenu.value?.hide()
   }
-  await changeSections(() => $fetch<unknown>(`/api/lists/${token.value}/sections/${section.id}`, { method: 'PATCH', body: { folded } }))
-  foldsSaving.delete(section.id)
+  const failure = await failed
+  if (failure !== null) edit.error.value = parse(failure).message
 }
 
-// "Groep verwijderen" asks first (SectionDeleteDialog). The group's wishes stay on the list,
-// without a group. The focus goes to the handle of the group that took its place, else the one
-// above, else the bar; when the group is still there, to its own handle.
+// "Groep verwijderen" asks first (SectionDeleteDialog). At the yes the group goes and its wishes
+// show without a group, at the end of those. The focus goes to the handle of the group that
+// took its place, else the one above, else the bar. A refusal brings the group back with its
+// wishes, and says why in the bar; the focus stays where it is then.
 const sectionDelete = useTemplateRef<{ ask: (title: string) => Promise<boolean> }>('sectionDelete')
 
 async function deleteSection() {
@@ -861,17 +875,18 @@ async function deleteSection() {
   const keys = order.value.filter(key => key.startsWith('section-'))
   const at = keys.indexOf(`section-${section.id}`)
   const neighbour = keys[at + 1] ?? keys[at - 1]
-  barNote.value = ''
-  const done = await changeSections(() => $fetch<unknown>(`/api/lists/${token.value}/sections/${section.id}`, { method: 'DELETE' }))
-  if (done) {
-    barNote.value = t('listEdit.sectionDeleted', { title: section.title })
-    say(() => barNote.value)
-  }
+  edit.error.value = ''
+  const done = t('listEdit.sectionDeleted', { title: section.title })
+  barNote.value = done
+  say(() => barNote.value)
+  const failed = changes.deleteSection(section.id)
   await nextTick()
   const next = neighbour ? sectionHandleOf(Number(neighbour.slice('section-'.length))) : null
-  const own = sectionHandleOf(section.id)
-  // A refused delete leaves the group, unless another owner deleted it already.
-  ;((done ? next ?? own : own ?? next) ?? editCount.value)?.focus()
+  ;(next ?? editCount.value)?.focus()
+  const failure = await failed
+  if (failure === null) return
+  if (barNote.value === done) barNote.value = ''
+  edit.error.value = parse(failure).message
 }
 
 // The menu belongs to edit mode, and to a group that is still on the list.
@@ -890,7 +905,8 @@ function askToDeleteChosen() {
 
 async function onEditDeleteClose() {
   if (answer(editDeleteDialog.value) !== 'delete') return
-  await edit.deleteSelected({ clearForBuyers: clearForBuyers.value })
+  // The rows go at the yes; a refusal brings them back, chosen, and says why in the bar.
+  void edit.deleteSelected({ clearForBuyers: clearForBuyers.value })
   await nextTick()
   editCount.value?.focus()
 }
@@ -992,6 +1008,8 @@ async function addSection() {
             :label="t('list.renameLabel')"
             :save="rename"
             :maxlength="80"
+            instant
+            :failure="renameFailure"
             @done="onRenameDone"
           />
         </template>
@@ -1028,6 +1046,7 @@ async function addSection() {
               :placeholder="t('list.noteEmpty')"
               :save="saveNote"
               :maxlength="1000"
+              instant
             />
           </div>
           <div v-else-if="list.note && !list.old && !list.deleted" class="list-note">
@@ -1138,7 +1157,7 @@ async function addSection() {
                   @added="landed => onAdded(wish, landed)"
                   @removed="onAddRemoved(wish)"
                   @share="openShare([wish.id])"
-                  @deleted="onWishDeleted(wish)"
+                  @delete="clear => deleteWish(wish, clear)"
                 >
                   <template #message>
                     <!-- Always there in an open row, so the words are announced when they appear. -->

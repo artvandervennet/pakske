@@ -15,50 +15,51 @@ import type { WishTickState } from '~/composables/useWishTick'
 // unlinking goes the same way whatever they did.
 // `tick` is the row's own tick (useWishTick), shown here with its full stepper.
 const props = defineProps<{ wish: OwnerWish, saving: WishSave, tick: WishTickState, canDelete: boolean }>()
-const emit = defineEmits<{ changed: [], deleted: [] }>()
+const emit = defineEmits<{ changed: [], delete: [clearForBuyers: boolean] }>()
 
 const { t } = useI18n()
 const { parse } = useApiError()
+const changes = injectListChanges()
 // Several rows can be open at once; every id here is its own.
 const id = useId()
 
 const saveDescription = (text: string, saved: string) => props.saving.save(fieldChange('description', text, saved))
 
-// One request at a time: unlinking and deleting stay unavailable while one runs.
-const busy = ref(false)
-const actionError = ref('')
+// Unlinking and deleting show at the press; a refusal says why here. The words are kept by the
+// list's changes, since a deleted wish's card is gone until a refusal brings it back.
+const actionError = computed(() => changes.cardErrors.get(props.wish.id) ?? '')
+const root = useTemplateRef<HTMLElement>('root')
 
 // It asks first, in a native dialog with the safe button focused.
 const unlinkDialog = useTemplateRef<HTMLDialogElement>('unlinkDialog')
 const unlinking = ref<{ id: number, name: string } | null>(null)
 
 async function askToUnlink(owner: { id: number, name: string }) {
-  if (busy.value) return
   unlinking.value = owner
   // The question names the person; let it render first.
   await nextTick()
   unlinkDialog.value?.showModal()
 }
 
+// The person's line goes at the yes, with the button that was pressed: the focus goes to the
+// card's fold button, as it did once the list had them gone. A refusal brings the line back.
+// The list is fetched again either way: the server may have put a copy in the wish's place.
 async function onUnlinkClose() {
   const owner = unlinking.value
   const dialog = unlinkDialog.value
   // Escape sets no answer, and browsers differ on whether it clears the last one: reset it.
   const choice = dialog?.returnValue ?? ''
   if (dialog) dialog.returnValue = ''
-  if (choice !== 'unlink' || busy.value || !owner) return
-  busy.value = true
-  actionError.value = ''
-  try {
-    await $fetch<unknown>(`${props.saving.url()}/owners/${owner.id}`, { method: 'DELETE' })
-    emit('changed')
-  }
-  catch (error) {
-    actionError.value = parse(error).message
-  }
-  finally {
-    busy.value = false
-  }
+  if (choice !== 'unlink' || !owner) return
+  const wishId = props.wish.id
+  changes.cardErrors.delete(wishId)
+  const failed = changes.unlinkOwner(wishId, owner.id)
+  const row = root.value?.closest('.wish-row')
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) row?.querySelector<HTMLElement>('.wish-fold')?.focus()
+  const failure = await failed
+  if (failure === null) emit('changed')
+  else changes.cardErrors.set(wishId, parse(failure).message)
 }
 
 const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')
@@ -66,33 +67,22 @@ const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')
 const clearForBuyers = ref(false)
 
 function askToDelete() {
-  if (busy.value) return
   clearForBuyers.value = false
   deleteDialog.value?.showModal()
 }
 
-async function onDeleteClose() {
+// The page takes the wish off at the yes (its deleteWish), and brings it back on a refusal.
+function onDeleteClose() {
   const dialog = deleteDialog.value
   const choice = dialog?.returnValue ?? ''
   if (dialog) dialog.returnValue = ''
-  if (choice !== 'delete' || busy.value) return
-  busy.value = true
-  actionError.value = ''
-  try {
-    await $fetch<unknown>(props.saving.url(), { method: 'DELETE', body: { clearForBuyers: clearForBuyers.value } })
-    emit('deleted')
-  }
-  catch (error) {
-    actionError.value = parse(error).message
-  }
-  finally {
-    busy.value = false
-  }
+  if (choice !== 'delete') return
+  emit('delete', clearForBuyers.value)
 }
 </script>
 
 <template>
-  <div class="wish-card-body owner">
+  <div ref="root" class="wish-card-body owner">
     <WishPictureEdit :wish="wish" :saving="saving" />
     <div class="wish-card-column">
       <EditableText
@@ -117,7 +107,7 @@ async function onDeleteClose() {
     <!-- Always there, so the words are announced when they appear. -->
     <p class="wish-saved" role="status">{{ saving.saved.value ? t('edit.saved') : '' }}</p>
     <art-button v-if="canDelete" class="wish-delete danger" variant="quiet" size="s">
-      <button type="button" :aria-disabled="busy || undefined" @click="askToDelete">{{ t('listEdit.delete') }}</button>
+      <button type="button" @click="askToDelete">{{ t('listEdit.delete') }}</button>
     </art-button>
   </div>
 
@@ -127,7 +117,7 @@ async function onDeleteClose() {
       <li v-for="owner in wish.coOwners" :key="owner.id">
         <span :id="`${id}-owner-${owner.id}`" class="co-owner-name">{{ owner.name }}</span>
         <art-button v-if="owner.canUnlink" variant="quiet" size="s">
-          <button type="button" :aria-describedby="`${id}-owner-${owner.id}`" :aria-disabled="busy || undefined" @click="askToUnlink(owner)">{{ t('unlink.action') }}</button>
+          <button type="button" :aria-describedby="`${id}-owner-${owner.id}`" @click="askToUnlink(owner)">{{ t('unlink.action') }}</button>
         </art-button>
       </li>
     </ul>

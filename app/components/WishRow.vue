@@ -18,8 +18,9 @@ import type { WishView } from '#shared/schemas/list'
 // in the card's head: giving is done in the card's body, with the full stepper.
 //
 // `owners` is the list's owners; `viewerOwnsList` says whether the viewer is one of them.
-// `refresh` refreshes the list after an owner's edit saved; `changed` is for what can take the
-// focused control away with it, such as unlinking. `ticked` is a tick that was saved or
+// `refresh` refreshes the list after an owner's photo saved; `changed` is for what can take the
+// focused control away with it. `delete` is the owner's yes to deleting the wish, which the page
+// carries out. `ticked` is a tick that was saved or
 // refused ('gone' when the wish no longer exists). `added` and `removed` come from "Op mijn
 // lijst": where the wish went, or that it left this list meanwhile. `share` is the owner's
 // "Delen": the page opens its share dialog for this wish.
@@ -45,7 +46,7 @@ const emit = defineEmits<{
   added: [list: { token: string, title: string }]
   removed: []
   share: []
-  deleted: []
+  delete: [clearForBuyers: boolean]
 }>()
 
 const { t } = useI18n()
@@ -207,7 +208,7 @@ defineExpose({ settle })
         <template v-if="ownWish">
           <!-- The card keeps a heading while its visible title is a field. -->
           <h3 class="visually-hidden">{{ wish.title }}</h3>
-          <EditableText class="wish-title-edit" :value="wish.title" :label="t('edit.title')" :save="saveTitle" :maxlength="WISH_TITLE_MAX" :over-limit="t('fields.title_too_long')" />
+          <EditableText class="wish-title-edit" :value="wish.title" :label="t('edit.title')" :save="saveTitle" :maxlength="WISH_TITLE_MAX" :over-limit="t('fields.title_too_long')" instant />
         </template>
         <h3 v-else class="wish-card-title">{{ wish.title }}</h3>
         <div v-if="cardAmount || removed || cardOwnerTag" class="wish-tags">
@@ -259,7 +260,7 @@ defineExpose({ settle })
         <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
-        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :can-delete="viewerOwnsList" @changed="emit('changed')" @deleted="emit('deleted')" />
+        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :can-delete="viewerOwnsList" @changed="emit('changed')" @delete="clear => emit('delete', clear)" />
         <WishBuyerDetails v-else :wish="wish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
       </div>
     </div>

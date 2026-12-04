@@ -15,6 +15,10 @@ export async function useListView(token: MaybeRefOrGetter<string>) {
   const headers = useRequestHeaders(['cookie'])
   const url = () => `/api/lists/${encodeURIComponent(toValue(token))}`
 
+  // When each answer was asked for (syncStamp), so a change the page shows before the server has
+  // it (useListChanges) gives way only to a list that was asked for after the server took it.
+  // The list the server put in the page counts as the oldest.
+  const askedAt = new WeakMap<object, number>()
   const result = await useAsyncData(() => `list:${toValue(token)}`, async () => {
     if (import.meta.server && event) {
       // Opening a list puts it on the visitor's home page, through a cookie when they aren't
@@ -24,7 +28,10 @@ export async function useListView(token: MaybeRefOrGetter<string>) {
       for (const cookie of response.headers.getSetCookie()) event.node.res.appendHeader('set-cookie', cookie)
       return response._data!
     }
-    return $fetch<Answer>(url())
+    const at = syncStamp()
+    const answer = await $fetch<Answer>(url())
+    askedAt.set(answer, at)
+    return answer
   })
   if (result.error.value || !result.data.value) {
     throw pageError(result.error.value?.statusCode ?? 404)
@@ -39,14 +46,16 @@ export async function useListView(token: MaybeRefOrGetter<string>) {
   // A refresh answered with "not found": the list was deleted, say in another tab. The page
   // keeps the last list and says the list is gone.
   const gone = ref(false)
+  const servedAt = ref(0)
   watch(result.data, (value) => {
     if (!value) return
     if ('movedTo' in value) return void (movedTo.value = value.movedTo)
     list.value = value
+    servedAt.value = askedAt.get(value) ?? 0
     gone.value = false
   })
   watch(result.error, (error) => {
     if (error?.statusCode === 404) gone.value = true
   })
-  return { list, gone: readonly(gone), refresh: result.refresh, movedTo: readonly(movedTo) }
+  return { list, servedAt: readonly(servedAt), gone: readonly(gone), refresh: result.refresh, movedTo: readonly(movedTo) }
 }
