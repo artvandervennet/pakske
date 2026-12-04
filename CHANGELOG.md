@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0
+
+### Minor Changes
+
+- 5885fb9: Add a changelog at `/changelog`, linked from every footer, with what was added and fixed in each release, and an RSS feed of it.
+- 65cb286: Show a renamed list or group, a wish's text, links and amount, and a deleted wish, group, co-owner or note the moment you make the change, and put it back with the reason when the server refuses. A wish you tick is marked as yours at once too. The same goes for taking lists off your page or deleting them, answering and withdrawing friend requests, removing a friend, the notices, a Secret Santa group's name, your name and profile picture, deleting messages, and sharing with a friend. A wish, a group, a note or a message you add is there the moment you press, and so are a friend request you send or accept, and a photo you remove. Deleting or leaving a list or a Secret Santa group takes you on at once, and brings it back with the reason if the server refuses.
+- 5885fb9: Follow a list in a feed reader: every list has an RSS feed at its link, with the wishes as a visitor sees them, and the share sheet copies its address.
+- 65cb286: Show a tick the moment you press it, with its check drawing itself on and a new number rolling into the count, and save it behind that.
+- 65cb286: Put the wishes on a list in groups with a name, and fold a group away.
+
+### Patch Changes
+
+- d471afe: Use Gesso 1.10.3. What changed: https://github.com/artvandervennet/gesso/blob/v1.10.3/CHANGELOG.md
+
 ## 1.2.1
 
 ### Patch Changes
