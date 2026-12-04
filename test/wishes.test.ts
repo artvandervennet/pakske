@@ -448,7 +448,7 @@ describe('wishes', () => {
     })
   })
 
-  it.each(['server/domain/public-wishes.ts', 'server/domain/wishes.ts', 'server/domain/lists.ts'])('%s never touches purchases or notes', (file) => {
+  it.each(['server/domain/public-wishes.ts', 'server/domain/wishes.ts', 'server/domain/lists.ts', 'server/domain/list-feed.ts'])('%s never touches purchases or notes', (file) => {
     expect(readFileSync(file, 'utf8')).not.toMatch(/purchases|notes/i)
   })
 })

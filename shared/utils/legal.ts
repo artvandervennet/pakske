@@ -56,7 +56,7 @@ export function privacyOutline(operator: Operator): LegalSection[] {
   return [
     section('privacy', 'who', [operator.name ? 'named' : 'unnamed', ...contact(operator)]),
     section('privacy', 'what', ['intro', ['account', 'lists', 'giving', 'messages', 'visited', 'sharing', 'friends', 'santa'], 'address', 'errors', 'nothing']),
-    section('privacy', 'see', ['link', 'preview', 'buyers', 'owners', 'messages', 'picture', 'hidden', 'friends', 'santa']),
+    section('privacy', 'see', ['link', 'preview', 'feed', 'buyers', 'owners', 'messages', 'picture', 'hidden', 'friends', 'santa']),
     section('privacy', 'where', ['server', 'firebase', 'transfer', 'passwords', 'google', ...(operator.network ? ['network'] : []), ...(operator.backups ? ['backups'] : []), 'shops', 'nobody']),
     section('privacy', 'cookies', ['intro', ['login', 'opened', 'google', 'scheme']]),
     section('privacy', 'why', ['service', 'needed', 'safety']),

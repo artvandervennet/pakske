@@ -23,7 +23,14 @@ const list = changes.list
 if (movedTo.value) await navigateTo(localePath(`/l/${movedTo.value}`), { replace: true })
 watch(movedTo, to => to && navigateTo(localePath(`/l/${to}`), { replace: true }))
 
-useHead({ title: () => list.value.title })
+// A feed reader that is given the list's address finds the feed from here. An address that opens
+// no list for a visitor has no feed (server/utils/feeds.ts).
+useHead({
+  title: () => list.value.title,
+  link: () => list.value.deleted || list.value.old
+    ? []
+    : [{ rel: 'alternate', type: 'application/rss+xml', title: list.value.title, href: `${localePath(`/l/${list.value.token}`)}/feed.xml` }],
+})
 
 const names = useNames()
 // Empty for a list whose owners' accounts are gone: the page then names nobody.

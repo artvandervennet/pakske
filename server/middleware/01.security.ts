@@ -1,8 +1,11 @@
 // Runs before every request.
 
-import { indexedPage } from '../../shared/utils/seo'
+import { CHANGELOG_FEEDS, indexedPage } from '../../shared/utils/seo'
 
 const STATIC = /^\/(_nuxt|_i18n|uploads|__nuxt)\//
+// The same for everyone who asks, and meant to be fetched by machines. A list's feed is not among
+// them: it is as private as the list's page.
+const OPEN = new Set(['/robots.txt', '/sitemap.xml', ...CHANGELOG_FEEDS])
 
 // Half a year: how long a browser that has seen the site over HTTPS keeps asking for it that way.
 const HSTS = 'max-age=15552000'
@@ -23,7 +26,7 @@ export default defineEventHandler((event) => {
     if (forwardedScheme(forwardedProto) === 'https') setResponseHeader(event, 'Strict-Transport-Security', HSTS)
   }
 
-  if (!STATIC.test(path) && path !== '/robots.txt' && path !== '/sitemap.xml') {
+  if (!STATIC.test(path) && !OPEN.has(path)) {
     // Pages and API answers depend on who is asking. Nothing in between may keep a copy.
     setResponseHeader(event, 'Cache-Control', 'private, no-store')
     appendResponseHeader(event, 'Vary', 'Cookie')

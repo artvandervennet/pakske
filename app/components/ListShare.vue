@@ -110,6 +110,7 @@ defineExpose({ open })
     :title="inviting ? t('share.inviteTitle') : t('share.open')"
     :note="inviting ? t('share.asOwnerNote') : undefined"
     :path="path"
+    :feed="inviting ? null : `${localePath(`/l/${token}`)}/feed.xml`"
     :text="inviting ? t('list.inviteShareText', { title }) : text"
     :people="people"
     :people-label="inviting ? t('share.friendsInvite') : t('share.friends')"

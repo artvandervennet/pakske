@@ -146,6 +146,8 @@ It asks whether the change is a patch (a fix), a minor (something new) or a majo
 
 While `main` has changesets, the Release workflow (`.github/workflows/release.yml`) keeps a pull request named "Version Packages" open. It sets the next version in `package.json`, moves the sentences into `CHANGELOG.md` and deletes the files. Merging that pull request is the release: the workflow tags the merge `vMAJOR.MINOR.PATCH` and makes a release page on GitHub with the new part of the changelog. The Pi deploys it within a few minutes.
 
+The site's changelog page (`/changelog`) and its feed are that same `CHANGELOG.md`. The workflow also writes the day of the release to `shared/data/release-dates.json` (`pnpm release:version`, which runs `scripts/stamp-changelog.mjs` after Changesets), each time it rewrites the pull request, because Changesets puts no date in the file. A test fails when a release in `CHANGELOG.md` has no day, so a release made by hand needs its line there too.
+
 To take a release back, delete its tag on GitHub, together with its release page (`gh release delete v1.2.4 --cleanup-tag`). The Pi then deploys the newest release that is left. Fix the problem in a new release with a higher number, so a version number is never used twice. Until the fix is released, push nothing to `main` without a changeset: `package.json` still names the version you took back, and the workflow would tag it again.
 
 The script installs its own Node, at the version and checksum in `deploy/node-version`, under `~/.local/share/pakske/node/`, so the Pi's own Node can stay at what its other sites need. pm2 runs the server from `~/.local/share/pakske/current`, a link to the live build in `releases/`; the three newest builds stay there.
