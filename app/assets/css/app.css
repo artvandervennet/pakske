@@ -433,6 +433,13 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   .sheet-body { padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
+/* ── The pace of what opens and closes ────────────────────────────────────
+   Candidate for Gesso's tokens. Popups (below) and folds ("Folding open and shut") move at one
+   pace, set here only: 240ms, between a dab (140ms, too short to see a popup arrive) and a wash
+   (400ms, which made people wait). Gesso has no token there, and derives one from a wash the
+   same way itself (art-button). */
+:root { --dur-fold: calc(var(--dur-wash) * 0.6); }
+
 /* ── Popups coming and going ──────────────────────────────────────────────
    Candidate for Gesso, beside its .dialog and .menu. Every <dialog> (a .dialog, a .sheet, the
    picture viewer) and every popover (a .menu, the notices) fades in as it opens, rising a little
@@ -440,15 +447,15 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
    out, when it closes; its backdrop fades over the same time. Nothing waits for it: an opening
    dialog has the focus and takes input from its first frame, and a closing one is inert from
    the moment it closes, so a press already reaches the page that shows through it.
-   --dur-wash with --ease-brush, as Gesso's own header menu opens: long enough to be seen as a
-   popup arriving, with a slow start and a soft lift-off. Leaving needs `overlay` and a display
-   that transitions (allow-discrete), which keep it in the top layer and drawn until it has
-   faded; a browser without them (Firefox today) shows the opening and closes at once. */
+   --dur-fold with --ease-brush, the curve Gesso's own header menu opens with: long enough to be
+   seen as a popup arriving, with a slow start and a soft lift-off. Leaving needs `overlay` and a
+   display that transitions (allow-discrete), which keep it in the top layer and drawn until it
+   has faded; a browser without them (Firefox today) shows the opening and closes at once. */
 @media (prefers-reduced-motion: no-preference) {
   :is(dialog, [popover]),
   :is(dialog, [popover])::backdrop {
     transition-property: opacity, scale, translate, display, overlay;
-    transition-duration: var(--dur-wash);
+    transition-duration: var(--dur-fold);
     transition-timing-function: var(--ease-brush);
     transition-behavior: allow-discrete;
   }
@@ -917,9 +924,9 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
    from 0fr to 1fr, which is the part's own height in every browser with grid; its one child is
    clipped to that row, so an open card's shadow and edges are cut while it grows, never at rest.
    The rows that grow can be pressed from the first frame; what shrinks is inert, and hidden once
-   it is gone. --dur-wash with --ease-brush, as Gesso's own header menu opens: a slow start, a
-   confident middle and a soft lift-off read as one stroke, and it is over before anyone waits
-   for it. */
+   it is gone. --dur-fold (see "The pace of what opens and closes"), the popups' pace, with
+   --ease-brush, the curve Gesso's own header menu opens with: a slow start, a confident middle
+   and a soft lift-off read as one stroke, and it is over before anyone waits for it. */
 @media (prefers-reduced-motion: no-preference) {
   :is(.wish-group-body, .wish-details) { grid-template-rows: 1fr; }
   :is(.wish-group-body[hidden], .wish-group-body[data-fold="closing"], .wish-row[data-fold="closing"] > .wish-details) { grid-template-rows: 0fr; }
@@ -930,13 +937,13 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   }
   :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) {
     display: grid;
-    transition: grid-template-rows var(--dur-wash) var(--ease-brush);
+    transition: grid-template-rows var(--dur-fold) var(--ease-brush);
   }
   :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) > * { min-block-size: 0; overflow: clip; }
   /* The row becomes the card, raised and a little wider than the list, at the same pace. */
   .wish-row[data-fold] {
     transition-property: margin, background-color, box-shadow, border-radius, border-width;
-    transition-duration: var(--dur-wash);
+    transition-duration: var(--dur-fold);
     transition-timing-function: var(--ease-brush);
   }
 }
