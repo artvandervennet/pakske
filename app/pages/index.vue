@@ -39,9 +39,13 @@ useHead(() => ({
 const { data: home, error: homeError, refresh } = await useFetch<HomeView>('/api/home')
 // A visited list that is being taken off the page is left out from the press (useForgetList).
 const changes = useChanges(refresh)
-const owned = computed(() => home.value?.owned ?? [])
+// A list or a group that is being deleted or left from its own page is gone from here already;
+// a refusal brings it back, with why (useLeaving).
+const leaving = useLeaving()
+onBeforeUnmount(leaving.seen)
+const owned = computed(() => (home.value?.owned ?? []).filter(list => !leaving.hides(`list:${list.token}`)))
 const opened = computed(() => (home.value?.opened ?? []).filter(list => !changes.gone(`list:${list.token}`)))
-const ownedTotal = computed(() => home.value?.ownedTotal ?? 0)
+const ownedTotal = computed(() => (home.value?.ownedTotal ?? 0) - (home.value?.owned ?? []).filter(list => leaving.hides(`list:${list.token}`)).length)
 const openedTotal = computed(() => (home.value?.openedTotal ?? 0) - (home.value?.opened ?? []).filter(list => changes.gone(`list:${list.token}`)).length)
 // What the button under a section says. It is there whenever the section has a list, so the way
 // to the lists page doesn't come and go; it names how many only when the page leaves some out.
@@ -51,7 +55,7 @@ const allLists = (shown: number, total: number) => (total > shown ? t('home.allL
 const given = computed(() => home.value?.given ?? [])
 const names = useNames()
 // Secret Santa is something extra: it is on this page only for someone who is in a group.
-const santa = computed(() => home.value?.santa ?? [])
+const santa = computed(() => (home.value?.santa ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
 // Without it a failed load would look like having no lists at all.
 const loadError = computed(() => (homeError.value ? parse(homeError.value).message : ''))
 
@@ -115,6 +119,7 @@ const paints = computed(() => {
         </div>
         <div class="section-body">
           <p v-if="loadError" class="form-message">{{ loadError }}</p>
+          <p v-if="leaving.refused('list')" class="form-message" role="alert">{{ leaving.refused('list') }}</p>
           <ul class="rows">
             <OwnedListRow v-for="list in owned" :key="list.token" :list="list" />
             <li>
@@ -177,6 +182,7 @@ const paints = computed(() => {
           <h2 id="santa-title" class="section-title">{{ t('santa.title') }}</h2>
         </div>
         <div class="section-body">
+          <p v-if="leaving.refused('santa')" class="form-message" role="alert">{{ leaving.refused('santa') }}</p>
           <ul class="rows">
             <SantaGroupRow v-for="group in santa" :key="group.token" :group="group" />
           </ul>

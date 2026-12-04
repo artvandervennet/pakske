@@ -26,6 +26,11 @@ export function useListEdit(options: {
   rows: Map<number, RowControl>
   /** Deletes wishes at the press (useListChanges); null once the server did, else what went wrong. */
   removeWishes: (wishIds: number[], clearForBuyers: boolean) => Promise<unknown>
+  /**
+   * The id the server gave a wish or a group that was added at the press, null when it refused
+   * it, else the id itself (useListChanges `current`): a save sends no local id.
+   */
+  real: (id: number) => number | null
 }) {
   const { t } = useI18n()
   const { parse } = useApiError()
@@ -116,9 +121,11 @@ export function useListEdit(options: {
 
   function sendOrder() {
     saveTimer = undefined
-    const body = orderBody(order.value)
-    // One save at a time, in the order they were made: each sends the whole order.
+    // One save at a time, in the order they were made: each sends the whole order as it is when
+    // it goes out. By then a wish or a group added before the move has its real id: the request
+    // that adds it is earlier in this line. One the server refused is left out (realOrder).
     saving = saving.then(async () => {
+      const body = realOrder(orderBody(order.value), options.real)
       try {
         // An empty list has nothing to put in order, and the server refuses an empty order.
         if (body.wishIds.length || body.sections.length) await $fetch<unknown>(`/api/lists/${options.token()}/order`, { method: 'PUT', body })
@@ -199,7 +206,19 @@ export function useListEdit(options: {
   /** True while a move waits to be saved: the page keeps showing `order` until then. */
   const orderPending = computed(() => unsaved.value > 0)
 
-  return { editing, selected, error, orderError, busy, hold, queue, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved }
+  /**
+   * A wish or a group added at the press got its real id (`to`), or was refused (null): the order
+   * on screen and the chosen wishes follow it, so it stays where it was moved and stays chosen. A
+   * refused group keeps its place in the order until the next save leaves it out, with what is
+   * under it, so those wishes don't join the group above it.
+   */
+  function swap(kind: 'wish' | 'section', from: number, to: number | null) {
+    const key = `${kind}-${from}`
+    if (order.value.includes(key) && (to !== null || kind === 'wish')) order.value = order.value.flatMap(other => (other !== key ? [other] : to === null ? [] : [`${kind}-${to}`]))
+    if (kind === 'wish' && selected.delete(from) && to !== null) selected.add(to)
+  }
+
+  return { editing, selected, error, orderError, busy, hold, queue, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved, swap }
 }
 
 export type ListEdit = ReturnType<typeof useListEdit>

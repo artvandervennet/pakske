@@ -6,7 +6,7 @@ import type { BuyerWish } from '#shared/schemas/list'
 // list's owners and the wish's other owners. The field's label says so ("Art ziet dit niet"),
 // between its name and the field (FormField), so it is read before anything is typed.
 const props = defineProps<{ wish: BuyerWish, token: string, hiddenFrom: string[] }>()
-const emit = defineEmits<{ changed: [] }>()
+defineEmits<{ changed: [] }>()
 
 const { t, locale } = useI18n()
 const names = useNames()
@@ -19,16 +19,30 @@ const hint = computed(() => props.hiddenFrom.length
   ? t('notes.hint', { names: names(props.hiddenFrom) }, props.hiddenFrom.length)
   : undefined)
 
+// A note shows under the others at the press and the field empties for the next one; the notes
+// on one wish go out in the order they were written (useListChanges). A refusal takes the note
+// away and puts what was written back in the field, above what is typed there now, with the
+// reason above it. An empty field still asks the server, which says what is missing.
+const changes = injectListChanges()
 const { form, pending, message, errors, run } = useForm(async () => {
-  await $fetch(`/api/lists/${props.token}/wishes/${props.wish.id}/notes`, { method: 'POST', body: { body: body.value } })
+  const text = body.value
+  if (!text.trim()) {
+    await $fetch(`/api/lists/${props.token}/wishes/${props.wish.id}/notes`, { method: 'POST', body: { body: text } })
+    return
+  }
   body.value = ''
-  emit('changed')
+  void changes.addNote(props.wish.id, text).then((failure) => {
+    if (failure === null) return
+    const parsed = parse(failure)
+    message.value = parsed.fields.body ? '' : parsed.message
+    errors.value = parsed.fields.body ? { body: parsed.fields.body } : {}
+    body.value = body.value.trim() ? `${text}\n${body.value}` : text
+  })
 })
 
 // A note of your own goes at the press, with the button that was pressed: the focus goes to the
 // card's fold button, where it ended up once the list had it gone. A refusal brings the note
 // back and says why above the field. The list is fetched again either way (useListChanges).
-const changes = injectListChanges()
 const root = useTemplateRef<HTMLElement>('root')
 async function remove(id: string) {
   message.value = ''
@@ -45,7 +59,7 @@ async function remove(id: string) {
   <div ref="root" class="wish-notes">
     <h4 v-if="wish.notes.length" :id="`${fieldId}-title`" class="wish-label">{{ t('notes.title') }}</h4>
     <ul v-if="wish.notes.length" class="wish-notes-list" :aria-labelledby="`${fieldId}-title`">
-      <li v-for="note in wish.notes" :key="note.id" class="note">
+      <li v-for="note in wish.notes" :key="changes.keyOf(note.id)" class="note">
         <header>
           <!-- No author: the account that wrote it is deleted. -->
           <strong>{{ note.mine ? t('purchase.you') : note.author ?? t('purchase.someone') }}</strong>

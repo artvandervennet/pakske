@@ -267,25 +267,19 @@ async function askToEnd(how: 'leave' | 'delete') {
   endDialog.value?.showModal()
 }
 
-async function onEndClose() {
+// At the yes the person goes to the page of groups, where this one is gone already (useLeaving);
+// the request follows, after a new name on its way. A refusal shows the group there again, with
+// a sentence that names it and says why.
+const goAway = useLeaving()
+
+function onEndClose() {
   const how = answer(endDialog.value)
-  if (how !== 'leave' && how !== 'delete') return
-  const request = how === 'delete'
-    ? () => $fetch<unknown>(api, { method: 'DELETE' })
-    : () => $fetch<unknown>(`${api}/leave`, { method: 'POST' })
+  if ((how !== 'leave' && how !== 'delete') || busy.value || !group.value) return
   busy.value = true
   actionError.value = ''
-  try {
-    await request()
-    await navigateTo(localePath('/santa'))
-  }
-  catch (error) {
-    actionError.value = parse(error).message
-    await refresh()
-  }
-  finally {
-    busy.value = false
-  }
+  void goAway.leave(`santa:${token}`, { title: group.value.title, how }, localePath('/santa'), () => changes.settled(), () => how === 'delete'
+    ? $fetch<unknown>(api, { method: 'DELETE' })
+    : $fetch<unknown>(`${api}/leave`, { method: 'POST' }))
 }
 </script>
 

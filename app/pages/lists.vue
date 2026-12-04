@@ -23,7 +23,10 @@ const loadError = computed(() => (error.value ? parse(error.value).message : '')
 // A list that is being deleted, left or taken off the page is left out from the press
 // (useForgetList, useListsEdit), and comes back where it was when that is refused.
 const changes = useChanges(refresh)
-const owned = computed(() => (data.value?.owned ?? []).filter(list => !changes.gone(`list:${list.token}`)))
+// So is one being deleted or left from its own page (useLeaving).
+const leaving = useLeaving()
+onBeforeUnmount(leaving.seen)
+const owned = computed(() => (data.value?.owned ?? []).filter(list => !changes.gone(`list:${list.token}`) && !leaving.hides(`list:${list.token}`)))
 const opened = computed(() => (data.value?.opened ?? []).filter(list => !changes.gone(`list:${list.token}`)))
 
 // The search filters both tabs at once, in the browser: the page already has every list.
@@ -237,6 +240,7 @@ async function onDeleteClose() {
           </div>
           <!-- A refusal that comes after "Klaar": the lists it was about are back, and this says why. -->
           <p v-else-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
+          <p v-if="leaving.refused('list')" class="form-message" role="alert">{{ leaving.refused('list') }}</p>
 
           <!-- Left and Right move between the tabs, so only the chosen one is a Tab stop. -->
           <div v-if="loggedIn" class="tabs" role="tablist" :aria-label="t('lists.title')" @keydown="onTabKey">

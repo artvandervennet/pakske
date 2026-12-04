@@ -14,7 +14,7 @@ const token = computed(() => String(route.params.token))
 const { list: served, servedAt, gone, refresh, movedTo } = await useListView(token)
 // What the viewer changes shows at the press; `list` is the list with those changes laid over
 // it, and the page shows that. Changes to the groups go in line with the order's saves.
-const changes = useListChanges({ served, servedAt, token: () => token.value, refresh, inOrder: work => edit.queue(work) })
+const changes = useListChanges({ served, servedAt, token: () => token.value, refresh, inOrder: work => edit.queue(work), orderSaved: () => edit.orderSaved() })
 provideListChanges(changes)
 const list = changes.list
 // An owner at an address the list had before a new link: on to where it is now. Also when the
@@ -263,25 +263,21 @@ function answer(dialog: HTMLDialogElement | null): string {
   return choice
 }
 
-async function deleteOrLeave(how: 'delete' | 'leave') {
+// At the yes the person goes home, where the list is gone from their lists already (useLeaving).
+// The request follows once what this page was still sending is done: a co-owner removed a moment
+// ago may still be on the server's list, which would then refuse to delete a list it thinks is
+// shared, and a move or a tick would go to a list that is gone. A refusal shows the list on the
+// home page again, with a sentence that names it and says why.
+const goAway = useLeaving()
+
+function deleteOrLeave(how: 'delete' | 'leave') {
   deleting.value = true
   listError.value = ''
-  try {
-    // A co-owner removed a moment ago may still be on the server's list, which would then refuse
-    // to delete a list it thinks is shared: what shows goes first.
-    await changes.settled()
-    if (how === 'delete') await $fetch(`/api/lists/${token.value}`, { method: 'DELETE', body: { clearForBuyers: clearForBuyers.value } })
-    else await $fetch(`/api/lists/${token.value}/leave`, { method: 'POST' })
-    await navigateTo(localePath('/'))
-  }
-  catch (error) {
-    listError.value = parse(error).message
-    // Someone joined or left since the page loaded: the bar then offers the other one.
-    await refresh()
-  }
-  finally {
-    deleting.value = false
-  }
+  const at = token.value
+  const clear = clearForBuyers.value
+  void goAway.leave(`list:${at}`, { title: list.value.title, how }, localePath('/'), () => changes.settled(), () => how === 'delete'
+    ? $fetch(`/api/lists/${at}`, { method: 'DELETE', body: { clearForBuyers: clear } })
+    : $fetch(`/api/lists/${at}/leave`, { method: 'POST' }))
 }
 
 function onDeleteDialogClose() {
@@ -379,19 +375,26 @@ async function openOwnerCard(owner: Befriendable, event: MouseEvent) {
   if (byKeyboard) card.querySelector<HTMLElement>('button, [tabindex]')?.focus()
 }
 
+// The card says "asked" at the press; the server's answer may make it "friends" (they had asked
+// too). The button is gone then, and the line that took its place gets the focus and is read
+// out. A refusal brings the button back with the reason under it, and the focus on it.
 async function befriend(owner: Befriendable) {
   if (befriending.value) return
   befriending.value = true
   bandError.value = ''
+  asked.set(owner.id, 'asked')
+  await nextTick()
+  cardState.value?.focus()
   try {
     const answered = await $fetch<{ state: 'asked' | 'friends' }>(`/api/lists/${token.value}/friend-requests`, { method: 'POST', body: { owner: owner.id } })
     asked.set(owner.id, answered.state)
-    // The button is gone; the line that took its place gets the focus and is read out.
-    await nextTick()
-    cardState.value?.focus()
   }
   catch (error) {
+    const onLine = document.activeElement === cardState.value
+    asked.delete(owner.id)
     bandError.value = parse(error).message
+    await nextTick()
+    if (onLine) ownerCard.value?.querySelector<HTMLElement>('button')?.focus()
   }
   finally {
     befriending.value = false
@@ -466,8 +469,18 @@ function rowRef(id: number, row: unknown) {
   if (row) rows.set(id, row as RowControl)
   else rows.delete(id)
 }
-const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes })
+const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes, real: changes.current })
 const { editing, selected } = edit
+// A wish or a group added at the press got its real id, or was refused: the order being edited
+// and the chosen wishes follow it, and so does the menu that hangs from it.
+changes.onSettle((from, to) => {
+  if (typeof from !== 'number') return
+  const real = to as number | null
+  edit.swap('wish', from, real)
+  edit.swap('section', from, real)
+  if (movingId.value === from) movingId.value = real
+  if (menuSectionId.value === from) menuSectionId.value = real
+})
 const editButton = useTemplateRef<HTMLButtonElement>('editButton')
 const editCount = useTemplateRef<HTMLElement>('editCount')
 
@@ -513,7 +526,9 @@ const shareDialog = useTemplateRef<{ open: () => Promise<void> }>('shareDialog')
 const shareIds = ref<number[]>([])
 
 async function openShare(wishIds: number[]) {
-  shareIds.value = wishIds
+  // A wish that was just added is shared by the id the server gives it; one it refused is gone.
+  shareIds.value = (await Promise.all(wishIds.map(id => changes.real(id)))).filter(id => id !== null)
+  if (!shareIds.value.length) return
   // The dialog takes its wishes when it opens: let it have these first.
   await nextTick()
   await shareDialog.value?.open()
@@ -694,33 +709,35 @@ async function onHandleKey(wish: WishView, event: KeyboardEvent) {
 const barNote = ref('')
 watch(editing, () => (barNote.value = ''))
 
-/**
- * A request that changes the groups, in edit mode. A move waiting to be saved goes first, so the
- * two don't overwrite each other; afterwards the list is refreshed. A refusal is said in the bar.
- * Resolves with the answer, or null when it failed.
- */
-function changeSections<T>(request: () => Promise<T>): Promise<{ answer: T } | null> {
-  return edit.hold(async () => {
-    edit.error.value = ''
-    try {
-      await edit.orderSaved()
-      const answer = await request()
-      await refreshList()
-      return { answer }
-    }
-    catch (failure) {
-      edit.error.value = parse(failure).message
-      await refreshList()
-      return null
-    }
-  })
-}
 
 // "In een groep zetten", for the ticked wishes: a dialog asks which group (SectionChoiceDialog),
-// and they go to the end of it in the order they have on screen. A new group is made first, at
-// the bottom of the others. The ticks stay.
+// and they go to the end of it in the order they have on screen. The ticks stay.
+//
+// A new group shows at the press, at the bottom of the others, with the wishes in it, and the
+// bar says so. The group's request and then the order's save go in the order's line, so the save
+// goes out with the group's real id. A refusal takes the group away, says why in the bar, and the
+// save leaves the group and its wishes out (realOrder), so they are back where they were once the
+// list comes in.
 type SectionChoice = { section: number | null } | { title: string }
 const sectionChoice = useTemplateRef<{ ask: (sections: ListSection[], n: number) => Promise<SectionChoice | null> }>('sectionChoice')
+
+async function putInNewSection(wishIds: number[], title: string) {
+  const { id, done } = changes.addSection(title)
+  // The order being edited follows the list once nothing waits to be saved; else the group is
+  // put at the end here.
+  await nextTick()
+  const base = order.value.includes(`section-${id}`) ? order.value : [...order.value, `section-${id}`]
+  edit.arrange(putWishes(base, wishIds, id))
+  edit.saveOrder()
+  const n = wishIds.length
+  const said = t('listEdit.putDone', { n, group: title }, n)
+  barNote.value = said
+  say(() => barNote.value)
+  const failure = await done
+  if (failure === null) return
+  if (barNote.value === said) barNote.value = ''
+  edit.error.value = parse(failure).message
+}
 
 async function putInSection() {
   if (!selected.size || edit.busy.value) return
@@ -731,14 +748,10 @@ async function putInSection() {
   barNote.value = ''
   edit.error.value = ''
   edit.orderError.value = ''
+  if ('title' in chosen) return putInNewSection(wishIds, chosen.title)
   // Busy from the new group to the last save, so nothing moves or starts in between.
   await edit.hold(async () => {
-    let sectionId: number | null = 'title' in chosen ? null : chosen.section
-    if ('title' in chosen) {
-      const made = await changeSections(() => $fetch<ListSection>(`/api/lists/${token.value}/sections`, { method: 'POST', body: { title: chosen.title } }))
-      if (!made) return
-      sectionId = made.answer.id
-    }
+    const sectionId = chosen.section
     // The wishes move in the server's order: every move still waiting is saved first and the
     // list refreshed, so `order` has a group that was just made and lacks one another owner
     // deleted. A move made meanwhile is saved too.
@@ -937,51 +950,30 @@ async function onImported(count: number) {
 }
 
 // The + row under the wishes without a group, and one at the end of each group, which adds the
-// wish straight into it. Each row has its own pending state and its own error, by the group's id.
-const adding = reactive(new Set<number | null>())
-const addErrors = reactive(new Map<number | null, string>())
-
-async function addWish(title: string, section: ListSection | null) {
-  const key = section?.id ?? null
-  adding.add(key)
-  addErrors.delete(key)
-  try {
-    await $fetch(`/api/lists/${token.value}/wishes`, { method: 'POST', body: section ? { title, section: section.id } : { title } })
-    // The new row stays busy until its wish is in the list, so it doesn't empty before that shows.
-    await refresh()
-    if (section) folds.unfold(section)
-  }
-  catch (error) {
-    const parsed = parse(error)
-    addErrors.set(key, parsed.fields.title ?? parsed.message)
-  }
-  finally {
-    adding.delete(key)
-  }
+// wish straight into it. The row is there at Enter and the field is empty for the next one
+// (QuickAdd); the requests go in the order's line, so they arrive in the order they were typed.
+// A refusal takes the row away and gives the text back to the field it was typed in, with why.
+async function addWish(title: string, section: ListSection | null): Promise<string | null> {
+  if (section) folds.unfold(section)
+  const failure = await changes.addWish(title, section?.id ?? null).done
+  if (failure === null) return null
+  const parsed = parse(failure)
+  return parsed.fields.title ?? parsed.message
 }
 
 // "Groep toevoegen", beside the import: a group named "Nieuwe groep" at the bottom of the others,
-// with the focus in its name's field and the name selected, to type the real one over it.
-const addingSection = ref(false)
+// at the press, with the focus in its name's field and the name selected, to type the real one
+// over it. A name typed before the server answers goes out once the group has its id. A refusal
+// takes the group away and says why beside the button.
 const sectionError = ref('')
 
 async function addSection() {
-  if (addingSection.value) return
-  addingSection.value = true
   sectionError.value = ''
-  try {
-    const made = await $fetch<ListSection>(`/api/lists/${token.value}/sections`, { method: 'POST', body: { title: t('list.newSection') } })
-    await refresh()
-    // The list follows the fetched data through a watcher, which runs after this resolves.
-    await nextTick()
-    await sectionControls.get(made.id)?.rename()
-  }
-  catch (error) {
-    sectionError.value = parse(error).message
-  }
-  finally {
-    addingSection.value = false
-  }
+  const { id, done } = changes.addSection(t('list.newSection'))
+  await nextTick()
+  await sectionControls.get(id)?.rename()
+  const failure = await done
+  if (failure !== null) sectionError.value = parse(failure).message
 }
 </script>
 
@@ -1109,7 +1101,7 @@ async function addSection() {
           <div ref="wishArea" class="wish-lists">
             <WishGroup
               v-for="block in shownBlocks"
-              :key="block.section?.id ?? 'none'"
+              :key="block.section ? changes.keyOf(block.section.id) : 'none'"
               :ref="control => sectionRef(block.section, control)"
               :section="block.section"
               :count="block.wishes.length"
@@ -1148,7 +1140,7 @@ async function addSection() {
               >
                 <WishRow
                   v-for="wish in block.wishes"
-                  :key="wish.id"
+                  :key="changes.keyOf(wish.id)"
                   :ref="row => rowRef(wish.id, row)"
                   :data-order-key="`wish-${wish.id}`"
                   :wish="wish"
@@ -1219,9 +1211,7 @@ async function addSection() {
                     :label="t('list.add')"
                     :field-label="t('list.newWish')"
                     :described-by="block.section ? `section-${block.section.id}-title` : undefined"
-                    :pending="adding.has(block.section?.id ?? null)"
-                    :error="addErrors.get(block.section?.id ?? null) ?? ''"
-                    @add="title => addWish(title, block.section)"
+                    :send="title => addWish(title, block.section)"
                   />
                 </li>
               </ul>
@@ -1232,7 +1222,7 @@ async function addSection() {
               <button type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
             </art-button>
             <art-button variant="quiet" size="s">
-              <button type="button" :aria-disabled="addingSection || undefined" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
+              <button type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
             </art-button>
             <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
             <!-- Always there, so the words are announced when the sheet has closed. -->

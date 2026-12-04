@@ -17,7 +17,11 @@ const [{ data, error }, { data: mine }] = await Promise.all([
   useFetch<SantaGroupRow[]>('/api/santa'),
   useFetch<MyLists>('/api/me/lists'),
 ])
-const groups = computed(() => data.value ?? [])
+// A group that is being left or ended from its own page is gone from here already; a refusal
+// brings it back, with why (useLeaving).
+const leaving = useLeaving()
+onBeforeUnmount(leaving.seen)
+const groups = computed(() => (data.value ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
 // Without it a failed load would look like being in no group at all.
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
 
@@ -40,6 +44,7 @@ const { form, pending, message, errors, run } = useForm(async () => {
           <h2 id="santa-yours-title" class="section-title">{{ t('santa.yours') }}</h2>
         </div>
         <div class="section-body">
+          <p v-if="leaving.refused('santa')" class="form-message" role="alert">{{ leaving.refused('santa') }}</p>
           <p v-if="loadError" class="form-message">{{ loadError }}</p>
           <ul v-else-if="groups.length" class="rows">
             <SantaGroupRow v-for="group in groups" :key="group.token" :group="group" />

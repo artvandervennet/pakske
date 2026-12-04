@@ -180,6 +180,16 @@ describe('a list as it shows while changes are on their way', () => {
     expect((later.wishes[0] as BuyerWish).notes).toEqual([earlier, saved])
   })
 
+  it('leaves out a note or a message the viewer wrote and is deleting again', () => {
+    const note = { id: 'n2', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true }
+    const shown = overlayList(view({ wishes: [buyer(1)] }), { wishes: new Map([[1, { notesAdded: [note], notesGone: ['n2'] }]]) })
+    expect((shown.wishes[0] as BuyerWish).notes).toEqual([])
+    const message = { id: 'm1', fromOwner: false, owner: null, mine: true, body: 'Hoi', createdAt: base.createdAt }
+    const own = { id: 't1', messages: [{ ...message, id: 'a' }] }
+    const threads = overlayList(view({ viewerOwnsList: false, threads: [own] }), { messagesAdded: [{ thread: 't1', message }], messagesGone: ['m1'] }).threads
+    expect(threads).toEqual([own])
+  })
+
   it('shows a photo that is being removed as gone, the shop’s cover too', () => {
     const shown = overlayList(view({ wishes: [owner(1, null, { image: '/uploads/a.jpg', imageFromLink: false })] }), { wishes: new Map([[1, { image: null }]]) })
     expect(shown.wishes[0]).toMatchObject({ image: null, imageFromLink: false })

@@ -4,8 +4,12 @@
 // opens the next new row, so several can be typed one after another. Escape, or leaving the
 // row empty, brings the + back; leaving it with text adds.
 //
-// The parent does the request and passes `pending` while it runs, and `error` when it failed.
-// The text stays until the request worked, so a failure loses nothing.
+// Two ways to add. With `send` the row shows at once: the field empties at Enter, ready for the
+// next one, and `send` answers once the server did, null or the reason it refused. A refused text
+// comes back into the field with its reason; when something else is being typed there, it waits
+// until that one is added, so nothing typed is lost. Without `send` the parent does the request on
+// `add` and passes `pending` while it runs and `error` when it failed, and the text stays until
+// the request worked.
 const props = defineProps<{
   /** What the + says at rest: "Voeg iets toe". */
   label: string
@@ -13,6 +17,8 @@ const props = defineProps<{
   fieldLabel: string
   pending?: boolean
   error?: string
+  /** Adds at once; answers null when the server took it, else why it didn't. */
+  send?: (title: string) => Promise<string | null>
   /**
    * The id of what tells this row apart from others with the same words, such as the heading of
    * the group it adds to: a screen reader says it after the + and the field.
@@ -32,9 +38,13 @@ const plus = useTemplateRef<HTMLButtonElement>('plus')
 // before that.
 const sent = ref(false)
 const busy = computed(() => props.pending || sent.value)
+// With `send`: why the last refused text wasn't added, and the refused texts that wait for the
+// field to be free.
+const refusal = ref('')
+const returned: string[] = []
 // A failure the person walked away from (Escape) isn't shown again when the + opens next time.
 const dismissed = ref(false)
-const shownError = computed(() => (dismissed.value ? '' : props.error))
+const shownError = computed(() => (dismissed.value ? '' : props.send ? refusal.value : props.error))
 const fieldDescribedBy = computed(() => [props.describedBy, shownError.value ? errorId : undefined].filter(Boolean).join(' ') || undefined)
 
 async function start() {
@@ -48,6 +58,7 @@ async function start() {
 async function close(refocus: boolean) {
   open.value = false
   title.value = ''
+  returned.length = 0
   dismissed.value = true
   if (!refocus) return
   await nextTick()
@@ -78,12 +89,30 @@ async function add() {
   if (busy.value) return
   const value = title.value.trim()
   if (!value) return
-  sent.value = true
   dismissed.value = false
+  if (props.send) return sendNow(value)
+  sent.value = true
   emit('add', value)
   await nextTick()
   // A parent that answered at once, without ever being pending, is done already.
   if (!props.pending) finish()
+}
+
+async function sendNow(value: string) {
+  refusal.value = ''
+  // A text that came back waits for its turn in the field.
+  title.value = returned.shift() ?? ''
+  // Left the field (it was added on blur): the + comes back, unless a text waits to be added.
+  if (document.activeElement !== input.value && !title.value) open.value = false
+  const reason = await props.send!(value)
+  if (reason === null) return
+  refusal.value = reason
+  dismissed.value = false
+  if (open.value && title.value.trim()) returned.push(value)
+  else {
+    title.value = value
+    open.value = true
+  }
 }
 
 watch(() => props.pending, (pending) => {

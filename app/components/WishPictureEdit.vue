@@ -51,6 +51,7 @@ async function onFile() {
       return
     }
     setPreview(resized)
+    await removing
     const data = new FormData()
     data.append('image', resized, 'image.jpg')
     const reason = await props.saving.run(() => $fetch<unknown>(imageUrl(), { method: 'PUT', body: data }))
@@ -66,15 +67,23 @@ async function onFile() {
   }
 }
 
+// Removing shows at the press (the list's changes): the photo and its button go, and the focus
+// goes to the picture's own control. The shop's cover of the first link may come back with the
+// next list. A refusal brings the photo back with the reason under it. A photo chosen right after
+// waits for this request, so the server gets the two in the order they were made.
+const changes = injectListChanges()
+const { parse } = useApiError()
+let removing: Promise<unknown> = Promise.resolve()
+
 async function remove() {
   if (busy.value) return
   error.value = ''
-  busy.value = true
-  const reason = await props.saving.run(() => $fetch<unknown>(imageUrl(), { method: 'DELETE' }))
-  busy.value = false
-  if (reason) error.value = reason
-  // The button goes with the picture; the focus goes to the picture's own control.
-  else picture.value?.focus()
+  const done = changes.removeImage(props.wish.id)
+  removing = done
+  await nextTick()
+  picture.value?.focus()
+  const failure = await done
+  if (failure !== null) error.value = parse(failure).message
 }
 
 const picture = useTemplateRef<HTMLButtonElement>('picture')

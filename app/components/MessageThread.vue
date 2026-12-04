@@ -33,20 +33,35 @@ const who = (message: ThreadMessage) => message.mine
   // An owner whose account is gone has no name left; the other side never had one here.
   : message.fromOwner ? message.owner ?? t('purchase.someone') : t('messages.someone')
 
+// A message shows at the end of the conversation at the press, "Verzonden" is said and the field
+// empties (useListChanges). Someone's first message starts their conversation on the page; the
+// server makes it and gives it its id, which nothing here makes up or sends. A refusal takes the
+// message away and puts it back in the field, above what is typed there now, with the reason
+// above it. An empty field still asks the server, which says what is missing.
+const changes = injectListChanges()
 const { form, pending, message: failure, errors, run } = useForm(async () => {
   sent.value = ''
-  await $fetch(`/api/lists/${props.token}/messages`, {
-    method: 'POST',
-    body: { body: body.value, thread: props.owns ? props.thread?.id : undefined },
-  })
+  const text = body.value
+  const thread = props.owns ? props.thread?.id : undefined
+  if (!text.trim()) {
+    await $fetch(`/api/lists/${props.token}/messages`, { method: 'POST', body: { body: text, thread } })
+    return
+  }
   body.value = ''
-  sent.value = t('messages.sent')
-  emit('changed')
+  const done = t('messages.sent')
+  sent.value = done
+  void changes.sendMessage(text, thread).then((refusal) => {
+    if (refusal === null) return
+    if (sent.value === done) sent.value = ''
+    const parsed = parse(refusal)
+    failure.value = parsed.fields.body ? '' : parsed.message
+    errors.value = parsed.fields.body ? { body: parsed.fields.body } : {}
+    body.value = body.value.trim() ? `${text}\n${body.value}` : text
+  })
 })
 
 // A message goes at the press (useListChanges), and the focus goes to the field below, which is
 // always there. A refusal brings it back where it was, with the reason above the field.
-const changes = injectListChanges()
 async function remove(id: string) {
   failure.value = ''
   sent.value = ''
@@ -61,7 +76,7 @@ async function remove(id: string) {
 <template>
   <div class="thread" :role="label ? 'group' : undefined" :aria-label="label">
     <ol v-if="thread" class="thread-messages">
-      <li v-for="message in thread.messages" :key="message.id" class="note" :class="{ mine: message.mine }">
+      <li v-for="message in thread.messages" :key="changes.keyOf(message.id)" class="note" :class="{ mine: message.mine }">
         <header>
           <strong>{{ who(message) }}</strong>
           <NuxtTime :datetime="message.createdAt" :locale="locale" date-style="medium" time-style="short" />

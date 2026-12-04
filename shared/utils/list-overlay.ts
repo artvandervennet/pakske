@@ -90,7 +90,7 @@ function overlayWish(wish: WishView, pending: WishPending): WishView {
   }
   if (shown.role === 'buyer' && pending.notesAdded?.length) {
     const known = new Set(wish.role === 'buyer' ? wish.notes.map(note => note.id) : [])
-    shown.notes = [...shown.notes, ...pending.notesAdded.filter(note => !known.has(note.id))]
+    shown.notes = [...shown.notes, ...pending.notesAdded.filter(note => !known.has(note.id) && !pending.notesGone?.includes(note.id))]
   }
   return shown
 }
@@ -186,6 +186,7 @@ export function overlayList(
       return messages.length ? [{ ...thread, messages }] : []
     })
     for (const { thread, message } of messagesAdded) {
+      if (messagesGone.includes(message.id)) continue
       let at = threads.findIndex(other => other.id === thread)
       // Someone who doesn't own the list has one conversation with its owners at most: the one
       // the list has, or one the server just made, which the list doesn't have yet.

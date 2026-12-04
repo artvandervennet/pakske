@@ -57,7 +57,7 @@ const names = useNames()
 // It counts a list as come in when one arrived (`servedAt`), not when a change on its way gave
 // the wish a new object.
 const listChanges = injectListChanges()
-const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason), () => listChanges.servedAt.value)
+const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason), () => listChanges.servedAt.value, listChanges)
 
 // The wish with the viewer's own number as the tick shows it (withMine): for a buyer the edge,
 // the crossed-out title and their line among who gives follow a press at once, and go back with
@@ -106,7 +106,14 @@ const shown = computed(() => props.open || motion.value === 'closing')
 
 // Folding waits for the saves on their way, so a failure can still show beside its field. A
 // field holding a failed save keeps the row open and gets the focus: folding would lose it.
-function toggle() {
+// A wish that was just added opens once the server gave it its id, which everything in its card
+// needs; that is a moment later. When the server refused it, the row goes, and the field it was
+// typed in says why.
+async function toggle() {
+  if (isTemp(props.wish.id)) {
+    if ((await listChanges.real(props.wish.id)) === null) return
+    await nextTick()
+  }
   if (!editing.value) return press(() => emit('toggle'))
   const unsaved = row.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
   if (unsaved) return (unsaved.querySelector<HTMLElement>('button, input') ?? unsaved).focus()

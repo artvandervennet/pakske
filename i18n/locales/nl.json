@@ -219,7 +219,9 @@
     "newLinkBodyInvite": "Een uitnodigingslink stopt ook met werken.",
     "befriendDo": "Vrienden worden",
     "befriendAsked": "Verzoek verstuurd naar {name}",
-    "befriendFriends": "Jij en {name} zijn nu vrienden"
+    "befriendFriends": "Jij en {name} zijn nu vrienden",
+    "deleteRefused": "“{title}” is niet verwijderd. {reason}",
+    "leaveRefused": "Je bent niet weggegaan uit “{title}”. {reason}"
   },
   "wish": {
     "yours": "Je hebt dit zelf | Je hebt er zelf {n}",
@@ -554,6 +556,8 @@
     "lead": "Trek namen met een groep. Iedereen krijgt één naam om voor te kopen, en alleen jij ziet wie je trok.",
     "yours": "Je groepen",
     "none": "Je zit nog in geen groep. Maak er hieronder een, of open de link die iemand je stuurde.",
+    "deleteRefused": "“{title}” is niet verwijderd. {reason}",
+    "leaveRefused": "Je bent niet weggegaan uit “{title}”. {reason}",
     "rowMembers": "{n} deelnemer | {n} deelnemers",
     "rowOpen": "namen nog niet getrokken",
     "rowDrawn": "namen getrokken",

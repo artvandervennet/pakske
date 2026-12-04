@@ -15,14 +15,20 @@ import type { WishView } from '#shared/schemas/list'
  * `changed` runs once the last change on its way was saved, and after a refusal; 'gone' when the
  * wish no longer exists, so the page can say so if the row disappears. `servedAt` is when the
  * list the page has was asked for (syncStamp): a new one is a list that came in.
+ *
+ * `list` is the page's changes (useListChanges). A wish that was just added has a local id: its
+ * request waits for the real one (`real`). Each request is counted there (`track`), so leaving
+ * the list waits for it.
  */
-export function useWishTick(wish: () => WishView, token: () => string, changed: (reason?: 'gone') => void, servedAt: () => number) {
+export function useWishTick(wish: () => WishView, token: () => string, changed: (reason?: 'gone') => void, servedAt: () => number, list: {
+  real: (id: number) => Promise<number | null>
+  track: <T>(work: Promise<T>) => Promise<T>
+}) {
   const { t } = useI18n()
   const { parse } = useApiError()
   const askWarning = useTickWarning()
   const { choiceFor } = useBuyAnonymously()
 
-  const url = computed(() => `/api/lists/${token()}/wishes/${wish().id}/purchase`)
   const messageId = computed(() => `wish-${wish().id}-tick-message`)
 
   // A press shows at once and its request goes out behind it, one at a time (createTickSync in
@@ -34,13 +40,16 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   // A request was saved while another waited behind it, so the list wasn't fetched for it yet.
   let savedUnseen = false
   const sync = createTickSync(
-    (target) => {
+    async (target) => {
+      const id = await list.real(wish().id)
+      if (id === null) throw NOT_FOUND
       const current = wish()
-      if (target === 0) return $fetch(url.value, { method: 'DELETE' })
+      const url = `/api/lists/${token()}/wishes/${id}/purchase`
+      if (target === 0) return $fetch(url, { method: 'DELETE' })
       // Giving without a name goes along only when the person chose it with this wish's own
       // switch; otherwise the server applies the account's setting (tickBody). The choice is read
       // when the request goes out, so one made while another request was on its way goes along.
-      return $fetch(url.value, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id)) })
+      return $fetch(url, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id)) })
     },
     {
       changed: () => version.value++,
@@ -143,7 +152,7 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
       }
     }
     message.value = ''
-    void sync.want(target)
+    void list.track(sync.want(target))
     return true
   }
 
@@ -155,7 +164,7 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   function resend(): Promise<boolean> {
     if (mine.value === 0) return Promise.resolve(true)
     message.value = ''
-    return sync.want(mine.value, true)
+    return list.track(sync.want(mine.value, true))
   }
 
   /** One more, for the count at the start of a row and the stepper's +. */

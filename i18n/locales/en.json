@@ -219,7 +219,9 @@
     "newLinkBodyInvite": "An invitation link stops working too.",
     "befriendDo": "Become friends",
     "befriendAsked": "Request sent to {name}",
-    "befriendFriends": "You and {name} are friends now"
+    "befriendFriends": "You and {name} are friends now",
+    "deleteRefused": "“{title}” wasn’t deleted. {reason}",
+    "leaveRefused": "You haven’t left “{title}”. {reason}"
   },
   "wish": {
     "yours": "You have this yourself | You have {n} yourself",
@@ -554,6 +556,8 @@
     "lead": "Draw names with a group. Everyone gets one name to buy for, and only you see whose name you drew.",
     "yours": "Your groups",
     "none": "You aren’t in a group yet. Make one below, or open the link someone sent you.",
+    "deleteRefused": "“{title}” wasn’t deleted. {reason}",
+    "leaveRefused": "You haven’t left “{title}”. {reason}",
     "rowMembers": "{n} member | {n} members",
     "rowOpen": "names not drawn yet",
     "rowDrawn": "names drawn",
