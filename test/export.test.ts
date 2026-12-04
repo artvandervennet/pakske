@@ -9,8 +9,10 @@ import { addNote } from '../server/domain/notes'
 import { setPurchase } from '../server/domain/purchases'
 import { createGroup, drawNames, joinGroup } from '../server/domain/santa'
 import { setPicture } from '../server/domain/users'
+import { addSection } from '../server/domain/sections'
 import { rememberList } from '../server/domain/visits'
-import { setWishImage } from '../server/domain/wishes'
+import { addWish, setWishImage } from '../server/domain/wishes'
+import { wishInput } from '../shared/schemas/input'
 import { addList, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
 /**
@@ -72,6 +74,16 @@ describe('the copy of an account\'s data', () => {
     expect(copy.friends).toMatchObject([{ name: 'Lotte' }])
     expect(copy.secretSanta).toMatchObject([{ group: 'Familie', list: 'Kerst' }])
     expect(['Lotte', 'Mom']).toContain(copy.secretSanta[0]!.drew)
+  })
+
+  it('names the groups of a list, and the group of each wish', () => {
+    const { db, art, token } = setup()
+    const clothes = addSection(db, art.id, token, { title: 'Kleren' })
+    addSection(db, art.id, token, { title: 'Boeken' })
+    addWish(db, art.id, token, wishInput.parse({ title: 'Trui' }), clothes.id)
+    const [list] = exportAccount(db, art.id).lists
+    expect(list!.groups).toEqual(['Kleren', 'Boeken'])
+    expect(list!.wishes.map(wish => [wish.title, wish.group])).toEqual([['Sokken', null], ['Trui', 'Kleren']])
   })
 
   it('holds what the person ticked and wrote on other people\'s lists', () => {

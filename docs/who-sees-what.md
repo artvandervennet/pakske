@@ -53,6 +53,7 @@ Rules that keep an owner from finding out by a detour:
 - Linking, copying, unlinking, undo, share links and leaving a list never read purchases or notes, so they answer the same whatever was bought. An already bought wish can be linked or copied like any other.
 - Notices are about who owns what: a wish linked or unlinked, wishes made joint through a link, a new co-owner. Buying, ticking and writing notes never make one. A message to the owners does, without a name (see Writing to the owners below). Neither does a copy, by button or by link: it changes nothing for the owners of the original.
 - Buying and writing notes never change a wish's `updatedAt` or its place in the list.
+- A list's groups come from its owners alone: their names, their order, which wish is in which and whether a group opens folded. `server/domain/sections.ts` reads neither purchases nor notes, and every viewer gets the same groups, whatever buyers did. The server sends every group, an empty one too, and the page leaves out the heading of a group that shows a visitor no wish.
 - An owner of a wish or of the list gets a fixed 403 when they try to write a note on it, also on a wish they took off. Deleting a note that isn't yours answers "not found", the same as a note that doesn't exist.
 - Pages and API answers are sent with `Cache-Control: private, no-store`. Logging in and out reloads the page.
 - Note ids are random, so a gap in a sequence can't hint at notes written elsewhere.

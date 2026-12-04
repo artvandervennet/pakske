@@ -7,6 +7,7 @@ import { DomainError } from './errors'
 import { ownedListId } from './lists'
 import { assertRoom, ownedWishOnList, putOnList, takeOffList, wishOnList } from './placement'
 import { livePublicWishes, toPublicWish } from './public-wishes'
+import { orderSections, sectionsOf } from './sections'
 import { recordChanges, unusedImages } from './undo'
 
 // What an owner does with the wishes on their list. Nothing here reads what buyers did, so no
@@ -15,12 +16,16 @@ import { recordChanges, unusedImages } from './undo'
 // It lives in placement.ts, next to the other ownership rules, so undo.ts can use it too.
 export { ownedWishOnList }
 
-export function addWish(db: Db, userId: number, token: string, input: WishInput): PublicWish {
+/**
+ * A new wish at the bottom of the list, or of the group `sectionId` when that is given. A group
+ * that is gone meanwhile, or isn't this list's, means none, so the wish is added all the same.
+ */
+export function addWish(db: Db, userId: number, token: string, input: WishInput, sectionId?: number): PublicWish {
   return db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
     assertRoom(tx, listId)
     const wish = tx.insert(wishes).values(input).returning().get()
-    putOnList(tx, listId, wish.id)
+    putOnList(tx, listId, wish.id, { sectionId })
     return toPublicWish(wish)
   }, { behavior: 'immediate' })
 }
@@ -111,20 +116,43 @@ function takeOff(db: Db, userId: number, token: string, wishIds: number[], optio
 }
 
 /**
- * Puts the given wishes first, in the given order. The wishes on the list that aren't given keep
- * their order and come after them, so a wish a co-owner added meanwhile isn't lost; ids that are
- * not on the list now are ignored.
+ * Lays the list out as given: `wishIds` are the wishes without a group, in order, and `sections`
+ * the groups in order, each with its wishes in order. The wishes on the list that aren't given
+ * keep their group and their order, after the given ones in it, so a wish a co-owner added
+ * meanwhile isn't lost; groups that aren't given keep their order after the given ones. Ids that
+ * are not on the list now are ignored, and so is a group that isn't this list's, together with
+ * the wishes sent into it: those keep what they had.
  */
-export function reorderWishes(db: Db, userId: number, token: string, wishIds: number[]): void {
+export function reorderWishes(db: Db, userId: number, token: string, layout: { wishIds: number[], sections?: { id: number, wishIds: number[] }[] }): void {
   db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
-    const current = liveIdsInOrder(tx, listId)
-    const live = new Set(current)
-    const given = wishIds.filter(id => live.has(id))
-    const chosen = new Set(given)
-    const order = [...given, ...current.filter(id => !chosen.has(id))]
+    const current = livePublicWishes(tx, listId)
+    const live = new Set(current.map(({ wish }) => wish.id))
+    const listSectionIds = new Set(sectionsOf(tx, listId).map(section => section.id))
+    const sections = (layout.sections ?? []).filter(section => listSectionIds.has(section.id))
+
+    // Where each wish goes: the group it was given, or for a wish left out, the one it is in.
+    const bySection = new Map<number | null, number[]>()
+    const placed = new Map<number, number | null>()
+    const place = (wishIds: number[], sectionId: number | null) => {
+      const inSection = bySection.get(sectionId) ?? []
+      bySection.set(sectionId, inSection)
+      for (const wishId of wishIds) {
+        if (!live.has(wishId) || placed.has(wishId)) continue
+        placed.set(wishId, sectionId)
+        inSection.push(wishId)
+      }
+    }
+    place(layout.wishIds, null)
+    for (const section of sections) place(section.wishIds, section.id)
+    const given = new Set(placed.keys())
+    for (const { wish, section } of current) place([wish.id], section)
+
+    orderSections(tx, listId, sections.map(section => section.id))
+    const order = [null, ...sectionsOf(tx, listId).map(section => section.id)].flatMap(id => bySection.get(id) ?? [])
     order.forEach((wishId, position) => {
-      tx.update(listWishes).set({ position })
+      const set = given.has(wishId) ? { position, sectionId: placed.get(wishId) ?? null } : { position }
+      tx.update(listWishes).set(set)
         .where(and(eq(listWishes.listId, listId), eq(listWishes.wishId, wishId))).run()
     })
   }, { behavior: 'immediate' })
@@ -132,7 +160,7 @@ export function reorderWishes(db: Db, userId: number, token: string, wishIds: nu
 
 /** The ids of the wishes on the list now, in the list's order. */
 function liveIdsInOrder(db: Db, listId: number): number[] {
-  return livePublicWishes(db, listId).map(wish => wish.id)
+  return livePublicWishes(db, listId).map(({ wish }) => wish.id)
 }
 
 /**

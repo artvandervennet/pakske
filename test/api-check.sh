@@ -887,6 +887,29 @@ req mom GET /api/lists/$ASK; has "… and mom's is gone with it" '"threads":[]'
 req art DELETE /api/lists/$ASK '{}'; check "art deletes the list" 204
 req mom POST /api/lists/$ASK/messages '{"body":"Nog iets"}'; check "a deleted list takes no message" 404
 
+echo "── groups on a list"
+# On a list of its own, so art's other lists stay as the checks around this expect.
+req art POST /api/lists '{"title":"Sinterklaas"}'; check "art makes a list for it" 201; GROUPLIST=$(json .token)
+req art POST "/api/lists/$GROUPLIST/wishes" '{"title":"Chocoladeletter"}'; check "… with a wish" 201; LETTER=$(json .id)
+req art POST "/api/lists/$GROUPLIST/sections" '{"title":"Spelletjes"}'; check "art makes a group" 201; GAMES=$(json .id); has "… which opens unfolded" '"folded":false'
+req art POST "/api/lists/$GROUPLIST/sections" "{\"title\":\"$(printf 'x%.0s' $(seq 81))\"}"; check "a group's name of 81 characters is refused" 422; has "… with the code too_long" '"title":"too_long"'
+req art POST "/api/lists/$GROUPLIST/wishes" "{\"title\":\"Kwartet\",\"section\":$GAMES}"; check "art adds a wish straight into the group" 201; CARDS=$(json .id)
+req art GET "/api/lists/$GROUPLIST"; same "… where it is, while the other wish is in none and comes first" ".wishes.map(w=>w.title+':'+w.section).join(', ')" "Chocoladeletter:null, Kwartet:$GAMES"
+req art PUT "/api/lists/$GROUPLIST/order" "{\"wishIds\":[],\"sections\":[{\"id\":$GAMES,\"wishIds\":[$CARDS,$LETTER]}]}"; check "art puts the other wish in the group through the order route" 204
+req art GET "/api/lists/$GROUPLIST"; same "… and both are in it, in that order" ".wishes.map(w=>w.title+':'+w.section).join(', ')" "Kwartet:$GAMES, Chocoladeletter:$GAMES"
+req art PATCH "/api/lists/$GROUPLIST/sections/$GAMES" '{"folded":true}'; check "art folds the group for everyone" 200; has "… and gets it back folded" '"folded":true'
+for who in art mom anon; do
+  req "$who" GET "/api/lists/$GROUPLIST"; same "$who gets the same groups" ".sections.map(s=>s.id+':'+s.title+':'+s.folded).join(', ')" "$GAMES:Spelletjes:true"
+done
+req mom POST "/api/lists/$GROUPLIST/sections" '{"title":"Gekaapt"}'; check "mom cannot make a group on art's list" 404
+req mom PATCH "/api/lists/$GROUPLIST/sections/$GAMES" '{"title":"Gekaapt"}'; check "… nor rename art's group" 404
+req mom PATCH "/api/lists/$GROUPLIST/sections/$GAMES" '{"folded":false}'; check "… nor unfold it for everyone" 404
+req mom DELETE "/api/lists/$GROUPLIST/sections/$GAMES"; check "… nor delete it" 404
+req art DELETE "/api/lists/$GROUPLIST/sections/$GAMES"; check "art deletes the group" 204
+req art GET "/api/lists/$GROUPLIST"; same "… and the list has no groups" ".sections.length" 0
+same "… but keeps both wishes, without a group, in the order they had" ".wishes.map(w=>w.title+':'+w.section).join(', ')" "Kwartet:null, Chocoladeletter:null"
+req art DELETE "/api/lists/$GROUPLIST"; check "art deletes the list again" 204
+
 echo "── a new link"
 # On a list of its own, so art's other lists stay as the checks around this expect.
 req art POST /api/lists '{"title":"Nieuwjaar"}'; check "art makes a list for it" 201; RELIST=$(json .token)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { WishView } from '#shared/schemas/list'
+import type { ListSection, WishView } from '#shared/schemas/list'
+import type { ListSequence, Step } from '#shared/utils/list-layout'
 import type { RowControl } from '~/composables/useListEdit'
 import type { ViewPicture } from '~/composables/usePictureViewer'
 import type { AskTickWarning } from '~/composables/useTickWarning'
@@ -10,7 +11,12 @@ const localePath = useLocalePath()
 const { parse } = useApiError()
 
 const token = computed(() => String(route.params.token))
-const { list, gone, refresh, movedTo } = await useListView(token)
+const { list: served, servedAt, gone, refresh, movedTo } = await useListView(token)
+// What the viewer changes shows at the press; `list` is the list with those changes laid over
+// it, and the page shows that. Changes to the groups go in line with the order's saves.
+const changes = useListChanges({ served, servedAt, token: () => token.value, refresh, inOrder: work => edit.queue(work), orderSaved: () => edit.orderSaved() })
+provideListChanges(changes)
+const list = changes.list
 // An owner at an address the list had before a new link: on to where it is now. Also when the
 // list moved while this page was open (another tab, or the other owner): the next time the page
 // asks for the list it follows, or it would go on copying a link that no longer works.
@@ -39,9 +45,17 @@ const canManage = computed(() => list.value.viewerOwnsList && !list.value.delete
 // Writing to the owners, in a band under the wishes (ListMessages.vue): for everyone who opened
 // a list that has owners to read it, and for an owner once someone wrote. Not at an address the
 // list no longer has, and not on a deleted list, which its owners can't open.
+// An owner's band stays while the list the server sent has a conversation, so deleting the last
+// one keeps its words and a refusal's reason there until the list without it comes in; then the
+// focus, if it was in the band, goes to the heading above the wishes.
 const threads = computed(() => list.value.threads ?? [])
 const showMessages = computed(() => !list.value.old && !list.value.deleted && !gone.value
-  && list.value.owners.length > 0 && (!list.value.viewerOwnsList || threads.value.length > 0))
+  && list.value.owners.length > 0 && (!list.value.viewerOwnsList || threads.value.length > 0 || (served.value.threads?.length ?? 0) > 0))
+watch(showMessages, async (on) => {
+  if (on) return
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) wishesTitle.value?.focus()
+})
 // Whose name the viewer drew in a Secret Santa, when that is an owner of this list: what they
 // tick here is given without their name, and the page says so before they do.
 const drew = computed(() => names(list.value.drewOwners ?? []))
@@ -62,12 +76,13 @@ function toggle(id: number) {
   if (rowMessage.value?.wishId === id) rowMessage.value = null
 }
 
-// A link to one wish (`/l/<token>#wish-12`, also where logging in returns to) opens that row.
-// The server never sees the part after #, so this waits for the browser.
+// A link to one wish (`/l/<token>#wish-12`, also where logging in returns to) opens that row,
+// and the group it is in. The server never sees the part after #, so this waits for the browser.
 onMounted(async () => {
   const id = Number(/^#wish-(\d+)$/.exec(location.hash)?.[1])
   if (!list.value.wishes.some(wish => wish.id === id)) return
   open.add(id)
+  await folds.reveal(id)
   await nextTick()
   document.getElementById(`wish-${id}`)?.scrollIntoView({ block: 'start' })
 })
@@ -106,10 +121,11 @@ async function refreshList() {
 // A change can take the focused control away with it: unlinking removes the person's line, and
 // putting a wish on your own list can turn its card into an owner's. Then the focus goes to the
 // row's own button (the one that folds an open card) while the row is still there, else to the
-// list's heading rather than the start of the page.
+// list's heading rather than the start of the page. A row in a folded group gets its group opened.
 const wishesTitle = useTemplateRef<HTMLElement>('wishesTitle')
-function keepFocus(wishId: number) {
+async function keepFocus(wishId: number) {
   if (document.activeElement && document.activeElement !== document.body) return
+  await folds.reveal(wishId)
   const rowButton = document.querySelector<HTMLElement>(`#wish-${wishId} :is(.wish-toggle, .wish-fold)`)
   ;(rowButton ?? wishesTitle.value)?.focus()
 }
@@ -145,15 +161,27 @@ async function onAddRemoved(wish: WishView) {
   keepFocus(wish.id)
 }
 
-// "Verwijderen" in an owner's card took the wish off the list, and its row with the focus in it.
-// The list says which one went, and the focus goes to the heading above the wishes.
-async function onWishDeleted(wish: WishView) {
+// "Verwijderen" in an owner's card takes the wish off the list at the press, and its row with
+// the focus in it. The list says which one went, and the focus goes to the heading above the
+// wishes. A refusal brings the row back where it was, opened, with the reason in its card.
+async function deleteWish(wish: WishView, clearForBuyers: boolean) {
   open.delete(wish.id)
   rowMessage.value = null
+  changes.cardErrors.delete(wish.id)
   goneNotice.value = t('wish.deleted', { title: wish.title })
-  await refresh()
+  const failed = changes.removeWish(wish.id, clearForBuyers)
   await nextTick()
   wishesTitle.value?.focus()
+  const failure = await failed
+  if (failure === null) return
+  if (goneNotice.value === t('wish.deleted', { title: wish.title })) goneNotice.value = ''
+  changes.cardErrors.set(wish.id, parse(failure).message)
+  open.add(wish.id)
+  // Back to the row that came back, with its reason, if the focus is still where the delete put it.
+  if (document.activeElement !== wishesTitle.value) return
+  await nextTick()
+  await folds.reveal(wish.id)
+  document.querySelector<HTMLElement>(`#wish-${wish.id} :is(.wish-toggle, .wish-fold)`)?.focus()
 }
 
 // Renaming: the title in the head band is the control. Activated, it turns into a field in
@@ -163,23 +191,31 @@ const renameField = useTemplateRef<{ focus: (select?: boolean) => void }>('renam
 const renameButton = useTemplateRef<HTMLButtonElement>('renameButton')
 
 async function startRenaming() {
+  renameFailure.value = null
   renaming.value = true
   await nextTick()
   renameField.value?.focus(true)
 }
 
+// The new name shows at the press, in the heading and everywhere else, and the field turns back
+// into the title. A refusal puts the old name back and opens the field again, with what was
+// typed and why it wasn't saved; the focus goes into it only from the title that took its place.
+const renameFailure = ref<{ text: string, reason: string } | null>(null)
+
 async function rename(text: string, saved: string): Promise<string | null> {
   const title = cleanText(text, 'line')
   if (title === saved) return null
-  try {
-    await $fetch(`/api/lists/${token.value}`, { method: 'PATCH', body: { title } })
-    await refresh()
-    return null
-  }
-  catch (error) {
-    const parsed = parse(error)
-    return parsed.fields.title ?? parsed.message
-  }
+  renameFailure.value = null
+  const failure = await changes.renameList(title)
+  if (failure === null) return null
+  const parsed = parse(failure)
+  const reason = parsed.fields.title ?? parsed.message
+  const onTitle = !document.activeElement || document.activeElement === document.body || document.activeElement === renameButton.value
+  renameFailure.value = { text, reason }
+  renaming.value = true
+  await nextTick()
+  if (onTitle) renameField.value?.focus()
+  return reason
 }
 
 // The note on the list, above its wishes: an owner edits it where it stands, like a wish's
@@ -187,15 +223,10 @@ async function rename(text: string, saved: string): Promise<string | null> {
 async function saveNote(text: string, saved: string): Promise<string | null> {
   const note = cleanText(text, 'text')
   if (note === saved) return null
-  try {
-    await $fetch(`/api/lists/${token.value}`, { method: 'PATCH', body: { note: note || null } })
-    await refresh()
-    return null
-  }
-  catch (error) {
-    const parsed = parse(error)
-    return parsed.fields.note ?? parsed.message
-  }
+  const failure = await changes.setNote(note || null)
+  if (failure === null) return null
+  const parsed = parse(failure)
+  return parsed.fields.note ?? parsed.message
 }
 
 async function onRenameDone(how: 'enter' | 'escape' | 'blur') {
@@ -240,22 +271,21 @@ function answer(dialog: HTMLDialogElement | null): string {
   return choice
 }
 
-async function deleteOrLeave(how: 'delete' | 'leave') {
+// At the yes the person goes home, where the list is gone from their lists already (useLeaving).
+// The request follows once what this page was still sending is done: a co-owner removed a moment
+// ago may still be on the server's list, which would then refuse to delete a list it thinks is
+// shared, and a move or a tick would go to a list that is gone. A refusal shows the list on the
+// home page again, with a sentence that names it and says why.
+const goAway = useLeaving()
+
+function deleteOrLeave(how: 'delete' | 'leave') {
   deleting.value = true
   listError.value = ''
-  try {
-    if (how === 'delete') await $fetch(`/api/lists/${token.value}`, { method: 'DELETE', body: { clearForBuyers: clearForBuyers.value } })
-    else await $fetch(`/api/lists/${token.value}/leave`, { method: 'POST' })
-    await navigateTo(localePath('/'))
-  }
-  catch (error) {
-    listError.value = parse(error).message
-    // Someone joined or left since the page loaded: the bar then offers the other one.
-    await refresh()
-  }
-  finally {
-    deleting.value = false
-  }
+  const at = token.value
+  const clear = clearForBuyers.value
+  void goAway.leave(`list:${at}`, { title: list.value.title, how }, localePath('/'), () => changes.settled(), () => how === 'delete'
+    ? $fetch(`/api/lists/${at}`, { method: 'DELETE', body: { clearForBuyers: clear } })
+    : $fetch(`/api/lists/${at}/leave`, { method: 'POST' }))
 }
 
 function onDeleteDialogClose() {
@@ -267,8 +297,9 @@ function onLeaveDialogClose() {
 }
 
 // Removing a co-owner, in edit mode beside leaving: one quiet button per person who joined the
-// list after you, which asks first. What happened is said in a line that is always there, since
-// the button that was pressed goes with the person.
+// list after you, which asks first. The person goes at the yes, and what happened is said then,
+// in a line that is always there, since the button that was pressed goes with the person. A
+// refusal brings them back and says why above the buttons.
 type CoOwner = NonNullable<typeof list.value.coOwners>[number]
 const removable = computed(() => (list.value.coOwners ?? []).filter(owner => owner.canRemove))
 const removeOwnerDialog = useTemplateRef<HTMLDialogElement>('removeOwnerDialog')
@@ -287,25 +318,18 @@ async function askToRemove(owner: CoOwner) {
 async function onRemoveOwnerClose() {
   const owner = leaving.value
   if (answer(removeOwnerDialog.value) !== 'remove' || !owner || deleting.value) return
-  deleting.value = true
   listError.value = ''
-  ownerStatus.value = ''
-  try {
-    await $fetch(`/api/lists/${token.value}/owners/${owner.id}`, { method: 'DELETE' })
-    ownerStatus.value = t('list.removeOwnerDone', { name: owner.name })
-  }
-  catch (error) {
-    listError.value = parse(error).message
-  }
-  finally {
-    deleting.value = false
-    // Also after a refusal: someone joined, left or was removed since the page loaded.
-    await refresh()
-    // The button that was pressed went with the person. The focus goes to what stands there
-    // now: the next co-owner's button, or "Nieuwe link".
-    await nextTick()
-    listActions.value?.querySelector('button')?.focus()
-  }
+  const done = t('list.removeOwnerDone', { name: owner.name })
+  ownerStatus.value = done
+  const failed = changes.removeOwner(owner.id)
+  // The button that was pressed went with the person. The focus goes to what stands there now:
+  // the next co-owner's button, or "Nieuwe link".
+  await nextTick()
+  listActions.value?.querySelector('button')?.focus()
+  const failure = await failed
+  if (failure === null) return
+  if (ownerStatus.value === done) ownerStatus.value = ''
+  listError.value = parse(failure).message
 }
 
 // Someone who opened a list may ask its owners to be friends, one button per owner. That is how
@@ -359,19 +383,26 @@ async function openOwnerCard(owner: Befriendable, event: MouseEvent) {
   if (byKeyboard) card.querySelector<HTMLElement>('button, [tabindex]')?.focus()
 }
 
+// The card says "asked" at the press; the server's answer may make it "friends" (they had asked
+// too). The button is gone then, and the line that took its place gets the focus and is read
+// out. A refusal brings the button back with the reason under it, and the focus on it.
 async function befriend(owner: Befriendable) {
   if (befriending.value) return
   befriending.value = true
   bandError.value = ''
+  asked.set(owner.id, 'asked')
+  await nextTick()
+  cardState.value?.focus()
   try {
     const answered = await $fetch<{ state: 'asked' | 'friends' }>(`/api/lists/${token.value}/friend-requests`, { method: 'POST', body: { owner: owner.id } })
     asked.set(owner.id, answered.state)
-    // The button is gone; the line that took its place gets the focus and is read out.
-    await nextTick()
-    cardState.value?.focus()
   }
   catch (error) {
+    const onLine = document.activeElement === cardState.value
+    asked.delete(owner.id)
     bandError.value = parse(error).message
+    await nextTick()
+    if (onLine) ownerCard.value?.querySelector<HTMLElement>('button')?.focus()
   }
   finally {
     befriending.value = false
@@ -419,6 +450,8 @@ async function onNewLinkClose() {
   relinking.value = true
   listError.value = ''
   try {
+    // A change still on its way goes to the address it was made at, before that one stops.
+    await changes.settled()
     const made = await $fetch<{ token: string }>(`/api/lists/${token.value}/new-link`, { method: 'POST' })
     relinkedTo.value = made.token
     await navigateTo(localePath(`/l/${made.token}`), { replace: true })
@@ -444,8 +477,18 @@ function rowRef(id: number, row: unknown) {
   if (row) rows.set(id, row as RowControl)
   else rows.delete(id)
 }
-const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, refresh, open, rows })
+const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes, real: changes.current })
 const { editing, selected } = edit
+// A wish or a group added at the press got its real id, or was refused: the order being edited
+// and the chosen wishes follow it, and so does the menu that hangs from it.
+changes.onSettle((from, to) => {
+  if (typeof from !== 'number') return
+  const real = to as number | null
+  edit.swap('wish', from, real)
+  edit.swap('section', from, real)
+  if (movingId.value === from) movingId.value = real
+  if (menuSectionId.value === from) menuSectionId.value = real
+})
 const editButton = useTemplateRef<HTMLButtonElement>('editButton')
 const editCount = useTemplateRef<HTMLElement>('editCount')
 
@@ -491,7 +534,9 @@ const shareDialog = useTemplateRef<{ open: () => Promise<void> }>('shareDialog')
 const shareIds = ref<number[]>([])
 
 async function openShare(wishIds: number[]) {
-  shareIds.value = wishIds
+  // A wish that was just added is shared by the id the server gives it; one it refused is gone.
+  shareIds.value = (await Promise.all(wishIds.map(id => changes.real(id)))).filter(id => id !== null)
+  if (!shareIds.value.length) return
   // The dialog takes its wishes when it opens: let it have these first.
   await nextTick()
   await shareDialog.value?.open()
@@ -507,17 +552,33 @@ function onShareClose(made: boolean) {
 
 // Moving wishes in edit mode: drag the handle, or hold the row and drag (on a phone), or the
 // arrow keys on the handle, or press the handle and choose where the wish goes. The last one
-// needs neither a drag nor a keyboard. The list shows the move at once; the order is saved whole.
-const wishList = useTemplateRef<HTMLElement>('wishList')
+// needs neither a drag nor a keyboard. The order on screen is one sequence of wishes and group
+// headings (shared/utils/list-layout.ts), so a wish moves into, out of and between groups the
+// same way it moves within one. The list shows the move at once; the whole layout is saved.
 const { order } = edit
-const shownWishes = computed(() => {
-  // Also just after edit mode, while a move is still being saved, so the row doesn't jump back.
-  if (!editing.value && !edit.orderPending.value) return wishes.value
-  const byId = new Map(wishes.value.map(wish => [wish.id, wish]))
-  return order.value.flatMap(id => byId.get(id) ?? [])
-})
+
+// The wishes without a group, then each group with its own. While editing, and just after it
+// while a move is still being saved, that is the order being edited, so a row doesn't jump back.
+// Someone who can't manage the list gets no heading for a group that shows them no wish; an
+// owner sees every group.
+const blocks = computed(() => editing.value || edit.orderPending.value
+  ? blocksInSequence(order.value, wishes.value, list.value.sections)
+  : blocksOf(wishes.value, list.value.sections))
+const shownBlocks = computed(() => blocks.value.filter(block => !block.section || canManage.value || block.wishes.length))
+const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value })
+const sectionsShown = computed(() => blocks.value.flatMap(block => block.section ?? []))
+
+// Every block's rows and headings are in this one element: holding a row and dragging one find
+// them there wherever they are.
+const wishArea = useTemplateRef<HTMLElement>('wishArea')
+const sectionControls = new Map<number, { rename: () => Promise<void> }>()
+function sectionRef(section: ListSection | null, control: unknown) {
+  if (!section) return
+  if (control) sectionControls.set(section.id, control as { rename: () => Promise<void> })
+  else sectionControls.delete(section.id)
+}
 const drag = useDragReorder({
-  list: wishList,
+  list: wishArea,
   order,
   move: edit.move,
   onDrop: () => edit.saveOrder(),
@@ -526,29 +587,26 @@ const drag = useDragReorder({
   onTap: id => setTimeout(() => openMoveMenu(id, false)),
 })
 
+// While a request changes the list (`edit.busy`) nothing moves: the request saves the order on
+// screen first, and a move meanwhile would be lost or undo it.
 function onHandleDown(wishId: number, event: PointerEvent) {
+  if (edit.busy.value) return
   drag.start(wishId, event, { tap: true })
 }
 
-// Pressing a handle opens a small menu under it: to the top, one up, one down, to the bottom.
+// Pressing a handle opens a small menu under it: to the top or the bottom of the wish's own
+// block, one up, one down. One up from the top of a group goes over its heading to the end of
+// the block above; one down from the end of a block goes under the next heading.
 // One menu serves every row; it hangs from the handle that opened it (Gesso's .menu.anchored).
 // A pointer's press comes from the drag (onTap); Enter or Space on the handle is a click
 // without a pointer.
-const MOVES = ['moveTop', 'moveUp', 'moveDown', 'moveBottom'] as const
-type Move = typeof MOVES[number]
+const MOVES = { top: 'moveTop', up: 'moveUp', down: 'moveDown', bottom: 'moveBottom' } as const
+const STEPS = Object.keys(MOVES) as Step[]
 const moveMenu = useTemplateRef<HTMLElement>('moveMenu')
 const movingId = ref<number | null>(null)
 const moveMenuOpen = ref(false)
 const movingWish = computed(() => wishes.value.find(wish => wish.id === movingId.value) ?? null)
 const handleOf = (wishId: number) => document.querySelector<HTMLElement>(`#wish-${wishId} .wish-handle`)
-
-/** Where a choice of the menu would put the wish, or null when it is there already. */
-function moveTarget(wishId: number, how: Move): number | null {
-  const from = order.value.indexOf(wishId)
-  const last = order.value.length - 1
-  const to = { moveTop: 0, moveUp: from - 1, moveDown: from + 1, moveBottom: last }[how]
-  return from === -1 || to === from || to < 0 || to > last ? null : to
-}
 
 async function openMoveMenu(wishId: number, byKeyboard: boolean) {
   const menu = moveMenu.value
@@ -576,27 +634,27 @@ function onMoveMenuToggle(event: Event) {
   moveMenuOpen.value = (event as ToggleEvent).newState === 'open'
 }
 
-/** Moves a wish in the order on screen, saves, says where it is now, and keeps the focus on its handle. */
-async function moveWish(wish: WishView, to: number, focusVisible = true) {
-  edit.move(wish.id, to)
+/** Shows the new order, saves it, says where the wish is now, and keeps the focus on its handle. */
+async function moveWishTo(wish: WishView, next: ListSequence, focusVisible = true) {
+  edit.arrange(next)
   edit.saveOrder({ delay: 400 })
   announcePlace(wish)
   await nextTick()
-  // Moving the row can take the focus off its handle.
+  // Moving the row can take the focus off its handle: into another group it is a new row.
   const handle = handleOf(wish.id)
   handle?.closest('li')?.scrollIntoView({ block: 'nearest' })
   if (handle && document.activeElement !== handle) handle.focus({ preventScroll: true, focusVisible } as FocusOptions)
 }
 
-function chooseMove(how: Move, event: MouseEvent) {
+function chooseMove(step: Step, event: MouseEvent) {
   const wish = movingWish.value
-  const to = wish ? moveTarget(wish.id, how) : null
-  if (!wish || to === null) return
+  const next = wish ? wishStep(order.value, wish.id, step) : null
+  if (!wish || !next || edit.busy.value) return
   // Back to the handle before the menu goes, so the focus is never inside something hidden;
   // without a ring after a pointer, which did not come from the keyboard.
   handleOf(wish.id)?.focus({ preventScroll: true, focusVisible: event.detail === 0 } as FocusOptions)
   moveMenu.value?.hidePopover()
-  moveWish(wish, to, event.detail === 0)
+  moveWishTo(wish, next, event.detail === 0)
 }
 
 // The menu belongs to edit mode, and to a wish that is still on the list.
@@ -605,10 +663,13 @@ watch([editing, movingWish], ([on, wish]) => {
 })
 
 // Holding a wish starts edit mode with it chosen, and keeps going as a drag if the finger moves.
-const longPress = useLongPress(wishList, {
+const longPress = useLongPress(wishArea, {
   enabled: () => canManage.value,
   onPress: async (wishId, event) => {
-    if (editing.value) return drag.start(wishId, event)
+    if (editing.value) {
+      if (!edit.busy.value) drag.start(wishId, event)
+      return
+    }
     // Edit mode can wait for a save; a finger lifted meanwhile has nothing left to drag.
     // The bar that edit mode puts above the list pushes the rows down; the page scrolls along, so
     // the row stays under the finger that holds it.
@@ -616,32 +677,251 @@ const longPress = useLongPress(wishList, {
     const before = top()
     if (!(await startEditing(wishId))) return
     window.scrollBy({ top: top() - before, behavior: 'instant' })
-    if (longPress.isHeld(event.pointerId)) drag.start(wishId, event)
+    if (longPress.isHeld(event.pointerId) && !edit.busy.value) drag.start(wishId, event)
   },
 })
 
+// What a move or a change to the groups did, said a moment later, so the refocused handle
+// doesn't drown it.
 const orderStatus = ref('')
 let statusTimer: ReturnType<typeof setTimeout> | undefined
-/** Says where the wish is now, a moment after the move, so the refocused handle doesn't drown it. */
-function announcePlace(wish: WishView) {
+function say(text: () => string) {
   orderStatus.value = ''
   clearTimeout(statusTimer)
-  statusTimer = setTimeout(() => {
-    orderStatus.value = t('listEdit.position', { title: wish.title, n: order.value.indexOf(wish.id) + 1, total: order.value.length })
-  }, 300)
+  statusTimer = setTimeout(() => (orderStatus.value = text()), 300)
 }
 onBeforeUnmount(() => clearTimeout(statusTimer))
 
+/** Says where the wish is now: its place in its group and the group's name, or among the wishes without one. */
+function announcePlace(wish: WishView) {
+  say(() => {
+    const place = placeOf(order.value, wish.id, list.value.sections)
+    if (!place) return ''
+    const where = { title: wish.title, n: place.n, total: place.total }
+    return place.section ? t('listEdit.positionIn', { ...where, group: place.section.title }) : t('listEdit.position', where)
+  })
+}
+
 async function onHandleKey(wish: WishView, event: KeyboardEvent) {
-  const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+  const step = event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null
   if (!step) return
   event.preventDefault()
-  const from = order.value.indexOf(wish.id)
-  const to = from + step
+  if (edit.busy.value) return
   // At the top or the bottom there is nowhere to go: nothing moves and nothing is sent.
-  if (from === -1 || to < 0 || to >= order.value.length) return
-  await moveWish(wish, to)
+  const next = wishStep(order.value, wish.id, step)
+  if (next) await moveWishTo(wish, next)
 }
+
+// What the bar says it did with the ticked wishes or a group, under its buttons. The words are
+// also said through the status line above, which is there before they change.
+const barNote = ref('')
+watch(editing, () => (barNote.value = ''))
+
+
+// "In een groep zetten", for the ticked wishes: a dialog asks which group (SectionChoiceDialog),
+// and they go to the end of it in the order they have on screen. The ticks stay.
+//
+// A new group shows at the press, at the bottom of the others, with the wishes in it, and the
+// bar says so. The group's request and then the order's save go in the order's line, so the save
+// goes out with the group's real id. A refusal takes the group away, says why in the bar, and the
+// save leaves the group and its wishes out (realOrder), so they are back where they were once the
+// list comes in.
+type SectionChoice = { section: number | null } | { title: string }
+const sectionChoice = useTemplateRef<{ ask: (sections: ListSection[], n: number) => Promise<SectionChoice | null> }>('sectionChoice')
+
+async function putInNewSection(wishIds: number[], title: string) {
+  const { id, done } = changes.addSection(title)
+  // The order being edited follows the list once nothing waits to be saved; else the group is
+  // put at the end here.
+  await nextTick()
+  const base = order.value.includes(`section-${id}`) ? order.value : [...order.value, `section-${id}`]
+  edit.arrange(putWishes(base, wishIds, id))
+  edit.saveOrder()
+  const n = wishIds.length
+  const said = t('listEdit.putDone', { n, group: title }, n)
+  barNote.value = said
+  say(() => barNote.value)
+  const failure = await done
+  if (failure === null) return
+  if (barNote.value === said) barNote.value = ''
+  edit.error.value = parse(failure).message
+}
+
+async function putInSection() {
+  if (!selected.size || edit.busy.value) return
+  const wishIds = edit.chosen().map(wish => wish.id)
+  const chosen = await sectionChoice.value?.ask(sectionsShown.value, wishIds.length)
+  if (!chosen) return
+  // What the bar said about an earlier change makes way for what it says about this one.
+  barNote.value = ''
+  edit.error.value = ''
+  edit.orderError.value = ''
+  if ('title' in chosen) return putInNewSection(wishIds, chosen.title)
+  // Busy from the new group to the last save, so nothing moves or starts in between.
+  await edit.hold(async () => {
+    const sectionId = chosen.section
+    // The wishes move in the server's order: every move still waiting is saved first and the
+    // list refreshed, so `order` has a group that was just made and lacks one another owner
+    // deleted. A move made meanwhile is saved too.
+    await edit.orderSaved()
+    await refreshList()
+    if (edit.orderPending.value) await edit.orderSaved()
+    const section = sectionId === null ? null : list.value.sections.find(other => other.id === sectionId) ?? null
+    const n = wishIds.length
+    if (sectionId !== null && (!section || !order.value.includes(`section-${sectionId}`))) {
+      edit.error.value = t('listEdit.putGone', { n }, n)
+      return
+    }
+    const next = putWishes(order.value, wishIds, sectionId)
+    if (next.join() !== order.value.join()) {
+      edit.arrange(next)
+      edit.saveOrder()
+      await edit.orderSaved()
+    }
+    // A save that failed, this one or an earlier move's that ended while this waited, says so in
+    // the bar already, and the list is back as it was: no note that it went well beside that.
+    if (edit.orderError.value) return
+    // Said only of what the refreshed list shows: the wishes still on it, each in that block.
+    const onList = wishIds.filter(id => order.value.includes(`wish-${id}`))
+    const there = onList.filter(id => (placeOf(order.value, id, list.value.sections)?.section?.id ?? null) === sectionId)
+    if (!onList.length || there.length < onList.length) {
+      edit.error.value = t('listEdit.putFailed', { n }, n)
+      return
+    }
+    barNote.value = section ? t('listEdit.putDone', { n: there.length, group: section.title }, there.length) : t('listEdit.putDoneNone', { n: there.length }, there.length)
+    say(() => barNote.value)
+  })
+}
+
+// A note of what went well doesn't stay beside a message that something later went wrong.
+watch([edit.error, edit.orderError], ([error, orderError]) => {
+  if (error || orderError) barNote.value = ''
+})
+
+// A group's handle, in edit mode: the arrow keys move the group with its wishes among the groups,
+// and pressing it opens its menu (SectionMenu.vue), which moves it, says whether it opens folded
+// for everyone, and deletes it. Groups are not dragged.
+const sectionMenu = useTemplateRef<{ open: (source: HTMLElement, byKeyboard: boolean) => void, hide: () => void, isOpen: () => boolean }>('sectionMenu')
+const menuSectionId = ref<number | null>(null)
+const sectionMenuOpen = ref(false)
+const menuSection = computed(() => list.value.sections.find(section => section.id === menuSectionId.value) ?? null)
+const sectionHandleOf = (sectionId: number) => document.querySelector<HTMLElement>(`[data-order-key="section-${sectionId}"] .wish-group-handle`)
+const menuSteps = computed(() => Object.fromEntries(STEPS.map(step => [step, menuSectionId.value !== null && !edit.busy.value && sectionStep(order.value, menuSectionId.value, step) !== null])) as Record<Step, boolean>)
+// "Dichtgevouwen tonen" shows what it was set to from the press (the list's changes).
+const isFoldedForAll = (section: ListSection) => section.folded
+
+// Pressing the handle of the open menu closes it before the click comes (a press outside a
+// popover closes it): that click then leaves it closed rather than opening it again.
+let pressedOpen: number | null = null
+function onSectionHandleDown(section: ListSection) {
+  pressedOpen = sectionMenu.value?.isOpen() && menuSectionId.value === section.id ? section.id : null
+}
+
+async function openSectionMenu(section: ListSection, event: MouseEvent) {
+  const menu = sectionMenu.value
+  const wasOpen = pressedOpen === section.id
+  pressedOpen = null
+  if (!menu || !editing.value) return
+  if (menu.isOpen()) {
+    const same = menuSectionId.value === section.id
+    menu.hide()
+    if (same) return
+  }
+  else if (wasOpen) {
+    return
+  }
+  menuSectionId.value = section.id
+  // The handle gets the anchor's name first, so the menu opens under it.
+  await nextTick()
+  const handle = sectionHandleOf(section.id)
+  if (handle) menu.open(handle, event.detail === 0)
+}
+
+/** Shows the group's new place, saves it, says where it is now, and keeps the focus on its handle. */
+async function moveSectionTo(section: ListSection, next: ListSequence, focusVisible = true) {
+  edit.arrange(next)
+  edit.saveOrder({ delay: 400 })
+  say(() => {
+    const keys = order.value.filter(key => key.startsWith('section-'))
+    return t('listEdit.sectionPosition', { title: section.title, n: keys.indexOf(`section-${section.id}`) + 1, total: keys.length })
+  })
+  await nextTick()
+  const handle = sectionHandleOf(section.id)
+  handle?.closest('.wish-group')?.scrollIntoView({ block: 'nearest' })
+  if (handle && document.activeElement !== handle) handle.focus({ preventScroll: true, focusVisible } as FocusOptions)
+}
+
+async function onSectionHandleKey(section: ListSection, event: KeyboardEvent) {
+  const step = event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null
+  if (!step) return
+  event.preventDefault()
+  if (edit.busy.value) return
+  const next = sectionStep(order.value, section.id, step)
+  if (next) await moveSectionTo(section, next)
+}
+
+function chooseSectionStep(step: Step, event: MouseEvent) {
+  const section = menuSection.value
+  const next = section ? sectionStep(order.value, section.id, step) : null
+  if (!section || !next || edit.busy.value) return
+  // Back to the handle before the menu goes, as for a wish's menu.
+  sectionHandleOf(section.id)?.focus({ preventScroll: true, focusVisible: event.detail === 0 } as FocusOptions)
+  sectionMenu.value?.hide()
+  moveSectionTo(section, next, event.detail === 0)
+}
+
+/** Switches whether the group opens folded for everyone; `close` takes the focus back to its handle. */
+async function toggleFoldedForAll(close: boolean) {
+  const section = menuSection.value
+  if (!section) return
+  const folded = !isFoldedForAll(section)
+  edit.error.value = ''
+  const failed = changes.foldSection(section.id, folded)
+  if (close) {
+    sectionHandleOf(section.id)?.focus()
+    sectionMenu.value?.hide()
+  }
+  const failure = await failed
+  if (failure !== null) edit.error.value = parse(failure).message
+}
+
+// "Groep verwijderen" asks first (SectionDeleteDialog). At the yes the group goes and its wishes
+// show without a group, at the end of those. The focus goes to the handle of the group that
+// took its place, else the one above, else the bar. A refusal brings the group back with its
+// wishes, and says why in the bar; the focus stays where it is then. A group that is gone
+// already counts as deleted (useListChanges).
+const sectionDelete = useTemplateRef<{ ask: (title: string) => Promise<boolean> }>('sectionDelete')
+
+async function deleteSection() {
+  const section = menuSection.value
+  if (!section || edit.busy.value) return
+  // The dialog gives the focus back to what had it: the handle, not the menu that goes.
+  sectionHandleOf(section.id)?.focus()
+  sectionMenu.value?.hide()
+  if (!(await sectionDelete.value?.ask(section.title))) return
+  const keys = order.value.filter(key => key.startsWith('section-'))
+  const at = keys.indexOf(`section-${section.id}`)
+  const neighbour = keys[at + 1] ?? keys[at - 1]
+  edit.error.value = ''
+  const done = t('listEdit.sectionDeleted', { title: section.title })
+  barNote.value = done
+  say(() => barNote.value)
+  // Moves wait for the answer (`edit.busy`): a move saved meanwhile would put the group's wishes
+  // outside it on the server, and leave the group empty if the delete is then refused.
+  const failed = edit.hold(() => changes.deleteSection(section.id))
+  await nextTick()
+  const next = neighbour ? sectionHandleOf(Number(neighbour.slice('section-'.length))) : null
+  ;(next ?? editCount.value)?.focus()
+  const failure = await failed
+  if (failure === null) return
+  if (barNote.value === done) barNote.value = ''
+  edit.error.value = parse(failure).message
+}
+
+// The menu belongs to edit mode, and to a group that is still on the list.
+watch([editing, menuSection], ([on, section]) => {
+  if (!on || !section) sectionMenu.value?.hide()
+})
 
 const editDeleteDialog = useTemplateRef<HTMLDialogElement>('editDeleteDialog')
 const chosenElsewhere = computed(() => edit.chosen().some(wish => wish.role === 'owner' && wish.alsoElsewhere))
@@ -654,7 +934,8 @@ function askToDeleteChosen() {
 
 async function onEditDeleteClose() {
   if (answer(editDeleteDialog.value) !== 'delete') return
-  await edit.deleteSelected({ clearForBuyers: clearForBuyers.value })
+  // The rows go at the yes; a refusal brings them back, chosen, and says why in the bar.
+  void edit.deleteSelected({ clearForBuyers: clearForBuyers.value })
   await nextTick()
   editCount.value?.focus()
 }
@@ -676,24 +957,31 @@ async function onImported(count: number) {
   }, 8000)
 }
 
-const adding = ref(false)
-const addError = ref('')
+// The + row under the wishes without a group, and one at the end of each group, which adds the
+// wish straight into it. The row is there at Enter and the field is empty for the next one
+// (QuickAdd); the requests go in the order's line, so they arrive in the order they were typed.
+// A refusal takes the row away and gives the text back to the field it was typed in, with why.
+async function addWish(title: string, section: ListSection | null): Promise<string | null> {
+  if (section) folds.unfold(section)
+  const failure = await changes.addWish(title, section?.id ?? null).done
+  if (failure === null) return null
+  const parsed = parse(failure)
+  return parsed.fields.title ?? parsed.message
+}
 
-async function addWish(title: string) {
-  adding.value = true
-  addError.value = ''
-  try {
-    await $fetch(`/api/lists/${token.value}/wishes`, { method: 'POST', body: { title } })
-    // The new row stays busy until its wish is in the list, so it doesn't empty before that shows.
-    await refresh()
-  }
-  catch (error) {
-    const parsed = parse(error)
-    addError.value = parsed.fields.title ?? parsed.message
-  }
-  finally {
-    adding.value = false
-  }
+// "Groep toevoegen", beside the import: a group named "Nieuwe groep" at the bottom of the others,
+// at the press, with the focus in its name's field and the name selected, to type the real one
+// over it. A name typed before the server answers goes out once the group has its id. A refusal
+// takes the group away and says why beside the button.
+const sectionError = ref('')
+
+async function addSection() {
+  sectionError.value = ''
+  const { id, done } = changes.addSection(t('list.newSection'))
+  await nextTick()
+  await sectionControls.get(id)?.rename()
+  const failure = await done
+  if (failure !== null) sectionError.value = parse(failure).message
 }
 </script>
 
@@ -728,6 +1016,8 @@ async function addWish(title: string) {
             :label="t('list.renameLabel')"
             :save="rename"
             :maxlength="80"
+            instant
+            :failure="renameFailure"
             @done="onRenameDone"
           />
         </template>
@@ -764,6 +1054,7 @@ async function addWish(title: string) {
               :placeholder="t('list.noteEmpty')"
               :save="saveNote"
               :maxlength="1000"
+              instant
             />
           </div>
           <div v-else-if="list.note && !list.old && !list.deleted" class="list-note">
@@ -803,87 +1094,145 @@ async function addWish(title: string) {
               <art-button variant="secondary" size="s">
                 <button type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
               </art-button>
+              <art-button variant="secondary" size="s">
+                <button type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
+              </art-button>
             </div>
+            <p v-if="barNote" class="joint-bar-note">{{ barNote }}</p>
             <p v-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
             <p v-if="edit.orderError.value" class="form-message" role="alert">{{ edit.orderError.value }}</p>
           </div>
           <p v-if="!editing && edit.orderError.value" class="form-message" role="alert">{{ edit.orderError.value }}</p>
           <p v-if="editing" class="visually-hidden" role="status">{{ orderStatus }}</p>
           <p v-if="editing" id="order-help" class="visually-hidden">{{ t('listEdit.moveHelp') }}</p>
-          <ul v-if="(wishes.length || (canManage && !editing)) && !(list.old && gone)" ref="wishList" class="wish-list" :class="{ editing, manageable: canManage }">
-            <WishRow
-              v-for="wish in shownWishes"
-              :key="wish.id"
-              :ref="row => rowRef(wish.id, row)"
-              :wish="wish"
+          <p v-if="editing" id="section-help" class="visually-hidden">{{ t('listEdit.moveSectionHelp') }}</p>
+          <div ref="wishArea" class="wish-lists">
+            <WishGroup
+              v-for="block in shownBlocks"
+              :key="block.section ? changes.keyOf(block.section.id) : 'none'"
+              :ref="control => sectionRef(block.section, control)"
+              :section="block.section"
+              :count="block.wishes.length"
+              :folded="!!block.section && folds.isFolded(block.section)"
               :token="list.token"
-              :owners="list.owners"
-              :viewer-owns-list="list.viewerOwnsList"
-              :open="open.has(wish.id)"
               :refresh="refreshList"
+              :manage="canManage"
               :edit-mode="editing"
-              :bare="list.old"
-              @toggle="toggle(wish.id)"
-              @changed="onWishChanged(wish)"
-              @ticked="reason => onTickChanged(wish, reason)"
-              @added="landed => onAdded(wish, landed)"
-              @removed="onAddRemoved(wish)"
-              @share="openShare([wish.id])"
-              @deleted="onWishDeleted(wish)"
+              @toggle="block.section && folds.toggle(block.section)"
+              @found="block.section && folds.unfold(block.section)"
             >
-              <template #message>
-                <!-- Always there in an open row, so the words are announced when they appear. -->
-                <p class="wish-message" role="status">
-                  <template v-if="rowMessage?.wishId === wish.id">
-                    <i18n-t v-if="rowMessage.list" keypath="add.done" scope="global">
-                      <template #title>{{ rowMessage.title }}</template>
-                      <template #list>
-                        <NuxtLink :to="localePath(`/l/${rowMessage.list.token}`)">{{ rowMessage.list.title }}</NuxtLink>
-                      </template>
-                    </i18n-t>
-                    <template v-else>{{ t('add.removed') }}</template>
-                  </template>
-                </p>
-              </template>
-              <template v-if="editing" #end>
+              <template v-if="block.section" #handle>
                 <button
                   type="button"
-                  class="wish-handle"
-                  :aria-label="t('listEdit.move', { title: wish.title })"
-                  aria-describedby="order-help"
-                  aria-controls="move-menu"
-                  :aria-expanded="moveMenuOpen && movingId === wish.id ? 'true' : 'false'"
-                  :style="movingId === wish.id ? 'anchor-name: --move-handle' : undefined"
-                  @pointerdown="event => onHandleDown(wish.id, event)"
-                  @click="event => onHandleClick(wish.id, event)"
-                  @keydown="event => onHandleKey(wish, event)"
+                  class="wish-handle wish-group-handle"
+                  :aria-label="t('listEdit.moveSection', { title: block.section.title })"
+                  aria-describedby="section-help"
+                  aria-controls="section-menu"
+                  aria-haspopup="menu"
+                  :aria-expanded="sectionMenuOpen && menuSectionId === block.section.id ? 'true' : 'false'"
+                  :style="menuSectionId === block.section.id ? 'anchor-name: --section-handle' : undefined"
+                  @pointerdown="onSectionHandleDown(block.section!)"
+                  @click="event => openSectionMenu(block.section!, event)"
+                  @keydown="event => onSectionHandleKey(block.section!, event)"
                 >
                   <AppIcon name="grip" />
                 </button>
               </template>
-              <!-- In edit mode the tick makes way for the box that chooses the wish. -->
-              <template v-if="editing" #tick>
-                <!-- Named by the row itself, a <label> for it in edit mode (WishRow). -->
-                <div class="wish-tick joint-pick">
-                  <span class="tick-box">
-                    <input
-                      :id="`pick-${wish.id}`"
-                      type="checkbox"
-                      :checked="selected.has(wish.id)"
-                      @change="event => edit.toggle(wish.id, (event.target as HTMLInputElement).checked)"
+              <!-- A group without wishes has no list in edit mode, where its add row is gone: a
+                   line says it is empty, and a row dragged onto it lands under its heading. -->
+              <p v-if="block.section && editing && !block.wishes.length" class="wish-group-empty">{{ t('listEdit.sectionEmpty') }}</p>
+              <ul
+                v-else-if="(block.wishes.length || (canManage && !editing)) && !(list.old && gone)"
+                class="wish-list"
+                :class="{ editing, manageable: canManage }"
+              >
+                <WishRow
+                  v-for="wish in block.wishes"
+                  :key="changes.keyOf(wish.id)"
+                  :ref="row => rowRef(wish.id, row)"
+                  :data-order-key="`wish-${wish.id}`"
+                  :wish="wish"
+                  :token="list.token"
+                  :owners="list.owners"
+                  :viewer-owns-list="list.viewerOwnsList"
+                  :open="open.has(wish.id)"
+                  :refresh="refreshList"
+                  :edit-mode="editing"
+                  :bare="list.old"
+                  @toggle="toggle(wish.id)"
+                  @changed="onWishChanged(wish)"
+                  @ticked="reason => onTickChanged(wish, reason)"
+                  @added="landed => onAdded(wish, landed)"
+                  @removed="onAddRemoved(wish)"
+                  @share="openShare([wish.id])"
+                  @delete="clear => deleteWish(wish, clear)"
+                >
+                  <template #message>
+                    <!-- Always there in an open row, so the words are announced when they appear. -->
+                    <p class="wish-message" role="status">
+                      <template v-if="rowMessage?.wishId === wish.id">
+                        <i18n-t v-if="rowMessage.list" keypath="add.done" scope="global">
+                          <template #title>{{ rowMessage.title }}</template>
+                          <template #list>
+                            <NuxtLink :to="localePath(`/l/${rowMessage.list.token}`)">{{ rowMessage.list.title }}</NuxtLink>
+                          </template>
+                        </i18n-t>
+                        <template v-else>{{ t('add.removed') }}</template>
+                      </template>
+                    </p>
+                  </template>
+                  <template v-if="editing" #end>
+                    <button
+                      type="button"
+                      class="wish-handle"
+                      :aria-label="t('listEdit.move', { title: wish.title })"
+                      aria-describedby="order-help"
+                      aria-controls="move-menu"
+                      :aria-expanded="moveMenuOpen && movingId === wish.id ? 'true' : 'false'"
+                      :style="movingId === wish.id ? 'anchor-name: --move-handle' : undefined"
+                      @pointerdown="event => onHandleDown(wish.id, event)"
+                      @click="event => onHandleClick(wish.id, event)"
+                      @keydown="event => onHandleKey(wish, event)"
                     >
-                  </span>
-                </div>
-              </template>
-            </WishRow>
-            <li v-if="canManage && !editing" class="wish-add">
-              <QuickAdd :label="t('list.add')" :field-label="t('list.newWish')" :pending="adding" :error="addError" @add="addWish" />
-            </li>
-          </ul>
+                      <AppIcon name="grip" />
+                    </button>
+                  </template>
+                  <!-- In edit mode the tick makes way for the box that chooses the wish. -->
+                  <template v-if="editing" #tick>
+                    <!-- Named by the row itself, a <label> for it in edit mode (WishRow). -->
+                    <div class="wish-tick joint-pick">
+                      <span class="tick-box">
+                        <input
+                          :id="`pick-${wish.id}`"
+                          type="checkbox"
+                          :checked="selected.has(wish.id)"
+                          @change="event => edit.toggle(wish.id, (event.target as HTMLInputElement).checked)"
+                        >
+                      </span>
+                    </div>
+                  </template>
+                </WishRow>
+                <li v-if="canManage && !editing" class="wish-add">
+                  <!-- Every group's row has the same words: its heading (WishGroup's title id)
+                       says which group it adds to. -->
+                  <QuickAdd
+                    :label="t('list.add')"
+                    :field-label="t('list.newWish')"
+                    :described-by="block.section ? `section-${block.section.id}-title` : undefined"
+                    :send="title => addWish(title, block.section)"
+                  />
+                </li>
+              </ul>
+            </WishGroup>
+          </div>
           <div v-if="canManage && !editing" class="wish-import">
             <art-button variant="quiet" size="s">
               <button type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
             </art-button>
+            <art-button variant="quiet" size="s">
+              <button type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
+            </art-button>
+            <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
             <!-- Always there, so the words are announced when the sheet has closed. -->
             <p class="visually-hidden" role="status">{{ importStatus }}</p>
           </div>
@@ -953,21 +1302,35 @@ async function addWish(title: string) {
       @toggle="onMoveMenuToggle"
     >
       <button
-        v-for="how in MOVES"
-        :key="how"
+        v-for="step in STEPS"
+        :key="step"
         type="button"
-        :aria-disabled="movingId === null || moveTarget(movingId, how) === null || undefined"
-        @click="event => chooseMove(how, event)"
+        :aria-disabled="movingId === null || edit.busy.value || wishStep(order, movingId, step) === null || undefined"
+        @click="event => chooseMove(step, event)"
       >
-        {{ t(`listEdit.${how}`) }}
+        {{ t(`listEdit.${MOVES[step]}`) }}
       </button>
     </div>
 
-    <ListShare v-if="!list.deleted && !list.old" ref="shareSheet" :token="list.token" :title="list.title" :text="shareText" :owner="canManage" />
+    <SectionMenu
+      v-if="canManage"
+      ref="sectionMenu"
+      :section="menuSection"
+      :steps="menuSteps"
+      :folded="!!menuSection && isFoldedForAll(menuSection)"
+      @step="chooseSectionStep"
+      @fold="toggleFoldedForAll"
+      @delete="deleteSection"
+      @toggle="open => (sectionMenuOpen = open)"
+    />
+    <SectionChoiceDialog v-if="canManage" ref="sectionChoice" />
+    <SectionDeleteDialog v-if="canManage" ref="sectionDelete" />
+
+    <ListShare v-if="!list.deleted && !list.old" ref="shareSheet" :token="list.token" :title="list.title" :text="shareText" :owner="canManage" @refused="sentence => (bandError = sentence)" />
 
     <ImportDialog v-if="canManage" ref="importDialog" :token="list.token" :wishes="list.wishes" @added="onImported" />
 
-    <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @close="onShareClose" @failed="refreshList" />
+    <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @close="onShareClose" @failed="refreshList" @refused="sentence => (bandError = sentence)" />
 
     <dialog v-if="canManage && shared" ref="leaveDialog" class="dialog" aria-labelledby="list-leave-title" aria-describedby="list-leave-text" @close="onLeaveDialogClose">
       <h2 id="list-leave-title">{{ t('list.leaveTitle', { title: list.title }) }}</h2>

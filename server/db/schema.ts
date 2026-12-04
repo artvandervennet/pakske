@@ -49,6 +49,19 @@ export const listOldTokens = sqliteTable('list_old_tokens', {
   index('list_old_tokens_list_idx').on(t.listId),
 ])
 
+// A group of wishes on a list, under a heading of its own ("Games"). Called a section in the
+// code: a group is a Secret Santa's.
+export const listSections = sqliteTable('list_sections', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  listId: integer('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  // Where the group stands among the list's groups; lowest first.
+  position: integer('position').notNull().default(0),
+  // The owners' choice that the group opens folded to one row, for everyone.
+  folded: integer('folded', { mode: 'boolean' }).notNull().default(false),
+  createdAt: createdAt(),
+}, t => [index('list_sections_list_idx').on(t.listId)])
+
 export const listOwners = sqliteTable('list_owners', {
   listId: integer('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -105,6 +118,9 @@ export const listWishes = sqliteTable('list_wishes', {
   clearedAt: integer('cleared_at', { mode: 'timestamp_ms' }),
   // Where the wish stands on this list; set by the list's owners. Lists show the lowest first.
   position: integer('position').notNull().default(0),
+  // The group the wish is in on this list; null means no group. Kept when the wish is taken
+  // off, so a buyer who still sees it finds it under its heading.
+  sectionId: integer('section_id').references(() => listSections.id, { onDelete: 'set null' }),
 }, t => [
   primaryKey({ columns: [t.listId, t.wishId] }),
   index('list_wishes_wish_idx').on(t.wishId),

@@ -3,10 +3,11 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import {
   friendLinks, friendRequests, friendships, invites, inviteUses, listFriends, listMessages, listOwners, lists,
-  listThreads, listVisits, listWishes, notes, notices, purchases, santaGroups, santaMembers, users, wishes,
+  listSections, listThreads, listVisits, listWishes, notes, notices, purchases, santaGroups, santaMembers, users, wishes,
 } from '../db/schema'
 import { DomainError } from './errors'
-import { onListNow } from './placement'
+import { inListOrder, onListNow } from './placement'
+import { sectionsOf } from './sections'
 
 // Everything the site keeps about one person, for that person to download: the copy the privacy
 // page promises. It holds what they put here and what the site recorded about them, and nothing
@@ -60,18 +61,20 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
         .where(and(eq(listFriends.listId, list.id), eq(listFriends.shownBy, userId)))
         .all()
         .map(friend => friend.name),
-      wishes: db.select({ wish: wishes, addedAt: listWishes.addedAt }).from(listWishes)
+      groups: sectionsOf(db, list.id).map(section => section.title),
+      wishes: inListOrder(db.select({ wish: wishes, addedAt: listWishes.addedAt, group: listSections.title }).from(listWishes)
         .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
         .innerJoin(lists, eq(lists.id, listWishes.listId))
         .where(and(eq(listWishes.listId, list.id), onListNow))
-        .orderBy(asc(listWishes.position), asc(wishes.id))
+        .$dynamic())
         .all()
-        .map(({ wish, addedAt }) => ({
+        .map(({ wish, addedAt, group }) => ({
           title: wish.title,
           description: wish.description,
           links: wish.urls ?? [],
           quantity: wish.quantity,
           picture: picture(wish.imageFile),
+          group,
           addedAt: iso(addedAt),
         })),
     })),

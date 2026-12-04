@@ -124,9 +124,12 @@ function onClick(event: MouseEvent) {
   if (event.target === dialog.value) dialog.value?.close()
 }
 
-// The picture leaves the page with the dialog. `close` arrives a moment after the dialog
+// The picture leaves the page with the dialog, once the dialog has faded out (app.css, "Popups
+// coming and going"); without that fade, at once. `close` arrives a moment after the dialog
 // closed; one that was opened again by then keeps its picture.
-function onClose() {
+async function onClose() {
+  if (dialog.value?.open) return
+  await Promise.allSettled(dialog.value?.getAnimations().map(animation => animation.finished) ?? [])
   if (dialog.value?.open) return
   picture.value = null
   zoomWidth.value = null

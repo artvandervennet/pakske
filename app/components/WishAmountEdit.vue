@@ -4,51 +4,32 @@ import type { WishSave } from '~/composables/useWishSave'
 
 // How many the owner asks for: the list's stepper (− number +) and an "Onbeperkt" switch, under
 // the label "Aantal". It looks like the stepper of what you have yourself, so the label says
-// that this is the amount asked for. Each step saves; quick steps go out one after another, the
-// last one winning. Lowering always works the same way, whatever buyers did.
+// that this is the amount asked for. Each step shows at once and saves behind it (the list's
+// changes): quick steps go out one after another, the last one winning. A refused step puts
+// the amount back to what the server took last, with the reason under it. Lowering always works
+// the same way, whatever buyers did.
 const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
 
 const { t } = useI18n()
 const id = useId()
 
-// What the server has, and what the stepper shows; they differ while a step is on its way.
-const confirmed = ref(props.wish.quantity)
-const draft = ref(props.wish.quantity)
+// The amount as the page shows it, with a step on its way already in.
+const draft = computed(() => props.wish.quantity)
 // The number to go back to when "No limit" is switched off again.
 const lastNumber = ref(props.wish.quantity ?? 1)
-const error = ref('')
-const sending = ref(false)
-
-// Nothing is typed here: every step goes out at once, so the stepper never holds an unsent
-// change outside a step on its way or a failed one. Having the focus doesn't count, then; the
-// stepper shows the list's amount, also one changed elsewhere, and steps on from that.
-watch(() => props.wish.quantity, (quantity) => {
-  if (!followsSaved({ focused: false, saving: sending.value, failed: !!error.value })) return
-  confirmed.value = draft.value = quantity
+watch(draft, (quantity) => {
   if (quantity !== null) lastNumber.value = quantity
 })
+const error = ref('')
+// Only the answer to the last step counts: the ones before it went out with it.
+let steps = 0
 
-async function send() {
-  if (sending.value) return
-  sending.value = true
-  // A step taken while one is on its way is sent after it.
-  while (draft.value !== confirmed.value) {
-    const wanted = draft.value
-    const reason = await props.saving.save(amountChange(confirmed.value, wanted))
-    if (reason) {
-      error.value = reason
-      break
-    }
-    confirmed.value = wanted
-  }
-  sending.value = false
-}
-
-function set(quantity: number | null) {
+async function set(quantity: number | null) {
   error.value = ''
-  draft.value = quantity
   if (quantity !== null) lastNumber.value = quantity
-  send()
+  const turn = ++steps
+  const reason = await props.saving.save(amountChange(draft.value, quantity))
+  if (reason && turn === steps) error.value = reason
 }
 
 function step(by: 1 | -1) {
@@ -56,11 +37,11 @@ function step(by: 1 | -1) {
   set(stepAmount(draft.value, by))
 }
 
+// The amount is back already; Escape takes the reason away.
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !error.value) return
   event.preventDefault()
   error.value = ''
-  draft.value = confirmed.value
 }
 </script>
 

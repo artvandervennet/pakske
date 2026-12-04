@@ -6,34 +6,56 @@ import type { WishSave } from '~/composables/useWishSave'
 // as the link it is, and two small buttons after it, a pencil to change it and a cross to take
 // it off. "Link toevoegen" is under them while there is room for one more. Changing or adding
 // turns that one line into a field in place; saving or Escape turns it back. The links save
-// together, as one list, so every change sends them all.
+// together, as one list, so every change sends them all. A change shows at the press (the
+// list's changes): the field turns back into the link at once, and a cross takes its link off
+// at once. A refused change puts the links back as the server has them and opens the field
+// again with what was typed and why; a refused removal says why under the links.
 const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
 
 const { t } = useI18n()
 const id = useId()
-// The saved links: the list's, or the ones just saved until the list has them (also when the
-// refresh after the save fails).
-const saved = ref([...props.wish.urls])
-watch(() => props.wish.urls, (urls) => {
-  saved.value = [...urls]
-})
+// The links as the page shows them, with a change on its way already in.
+const saved = computed(() => props.wish.urls)
 const names = computed(() => linkNames(saved.value))
 // The place of the link being typed: one of the list's, or the list's length for a new one.
 const editing = ref<number | null>(null)
 // One line per link, and one more for a link being added. A line is known by its place, not by
-// its link, so the field stays the same field while its link is saved: it only turns back into
-// a link when it says it is done.
+// its link, so the field stays the same field while it is typed in.
 const lines = computed(() => editing.value === saved.value.length ? [...saved.value, ''] : saved.value)
 const root = useTemplateRef<HTMLElement>('root')
-// Taking a link off is a request of its own; one at a time.
-const removing = ref(false)
 const error = ref('')
+// A refused change, for the field that opens again at its place.
+const failure = ref<{ index: number, text: string, reason: string } | null>(null)
 
 /** What the field of the link at `index` calls to save what it holds. */
 const saverAt = (index: number) => async (text: string): Promise<string | null> => {
   const change = linkChange(saved.value, index, text)
+  if (!change) return null
+  if (failure.value?.index === index) failure.value = null
+  // The link this field changes; undefined for a new one.
+  const before = saved.value[index]
   const reason = await props.saving.save(change)
-  if (!reason && change) saved.value = change.urls
+  if (!reason) return null
+  // The links are back as the server has them, which can put the changed one at another place
+  // than when it was typed (a removal before it was refused with it): find it again by its link,
+  // else it opens as a new one.
+  await nextTick()
+  const found = before === undefined ? -1 : saved.value.indexOf(before)
+  const at = found === -1 ? saved.value.length : found
+  // Another link being typed keeps its field; the reason is said under the links, and this
+  // link's field opens with the text once that one is done.
+  if (editing.value !== null && editing.value !== at) {
+    error.value = reason
+    failure.value = { index: at, text, reason }
+    return reason
+  }
+  // The focus goes into the field only from where the field's own Enter left it.
+  const focus = document.activeElement
+  const here = !focus || focus === document.body || !!root.value?.contains(focus)
+  failure.value = { index: at, text, reason }
+  editing.value = at
+  await nextTick()
+  if (here) root.value?.querySelector<HTMLInputElement>('input')?.focus()
   return reason
 }
 
@@ -55,36 +77,28 @@ function focusButton(index: number) {
 }
 
 async function onDone(index: number, how: 'enter' | 'escape' | 'blur') {
-  editing.value = null
+  // A link refused while this field was open gets its field back now, with what was typed.
+  const waiting = failure.value && failure.value.index !== index ? failure.value : null
+  if (!waiting) failure.value = null
+  editing.value = waiting?.index ?? null
   // After leaving the field by clicking elsewhere, the focus is where that click put it.
   if (how === 'blur') return
   await nextTick()
-  focusButton(index)
+  if (waiting) root.value?.querySelector<HTMLInputElement>('input')?.focus()
+  else focusButton(index)
 }
 
-function remove(index: number) {
-  const url = saved.value[index]
-  if (removing.value || url === undefined) return
-  // A field left with a change by this very click is saving the list right now. Taking the link
-  // off the list as it was before that would undo it, so this waits and looks the link up again.
-  // When that save fails, its reason shows beside the field and nothing is taken off.
-  props.saving.whenSaved(async () => {
-    if (removing.value) return
-    removing.value = true
-    error.value = ''
-    const at = saved.value.indexOf(url)
-    const change = at === -1 ? null : linkRemoval(saved.value, at)
-    const reason = await props.saving.save(change)
-    removing.value = false
-    if (reason) {
-      error.value = reason
-      return
-    }
-    if (change) saved.value = change.urls
-    await nextTick()
-    // The button went with its link. "Add link" is always there after one was taken off.
-    focusButton(-1)
-  })
+// A field left with a change by this very click shows that change already, so the links this
+// takes one off have it, and the two go out one after the other.
+async function remove(index: number) {
+  if (saved.value[index] === undefined) return
+  error.value = ''
+  const done = props.saving.save(linkRemoval(saved.value, index))
+  await nextTick()
+  // The button went with its link. "Add link" is always there after one was taken off.
+  focusButton(-1)
+  const reason = await done
+  if (reason) error.value = reason
 }
 </script>
 
@@ -111,7 +125,6 @@ function remove(index: number) {
             class="icon-button"
             :aria-label="t('edit.linkRemove', { host: names[index] })"
             :title="t('edit.linkRemove', { host: names[index] })"
-            :aria-disabled="removing || undefined"
             @click="remove(index)"
           >
             <AppIcon name="close" />
@@ -125,6 +138,8 @@ function remove(index: number) {
           placeholder="https://"
           :save="saverAt(index)"
           :maxlength="2000"
+          instant
+          :failure="failure?.index === index ? failure : null"
           @done="onDone(index, $event)"
         />
       </li>

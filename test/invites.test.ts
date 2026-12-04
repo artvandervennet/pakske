@@ -460,7 +460,7 @@ describe('choosing which wishes to take', () => {
 
   it('shows the wishes in the order of the list they are on', () => {
     const { db, art, lot, A, game, book, lamp } = three()
-    reorderWishes(db, art.id, A, [lamp.id, game.id, book.id])
+    reorderWishes(db, art.id, A, { wishIds: [lamp.id, game.id, book.id] })
     const { invite } = createInvite(db, art.id, A, { kind: 'wishes', mode: 'copy', wishIds: [book.id, lamp.id] })
     expect(getInviteView(db, invite, lot.id)!.wishes.map(wish => wish.title)).toEqual(['Lamp', 'Boek'])
     later()

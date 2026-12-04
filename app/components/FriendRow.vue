@@ -5,14 +5,19 @@ import type { FriendView } from '#shared/schemas/friends'
 // into the two things it counts. What this friend finds of the person's own lists is a switch per
 // list, saved the moment it is flipped; the whole set is sent each time, so the server and the
 // page can't drift apart. What the friend shows the person is a list of links.
-// Removing the friend asks first. Nothing here tells the friend anything.
-const props = defineProps<{ friend: FriendView }>()
-const emit = defineEmits<{ changed: [], removed: [name: string] }>()
+// Removing the friend asks first; the page takes the row away (`remove`). Nothing here tells the
+// friend anything.
+// `waiting`: a friend accepted a moment ago, whose lists the server hasn't sent yet. Their row
+// says nothing about lists until then (not that there are none), and can't be removed yet: the
+// two aren't friends on the server until the accept is through.
+const props = defineProps<{ friend: FriendView, waiting?: boolean }>()
+const emit = defineEmits<{ remove: [friend: FriendView] }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { parse } = useApiError()
 const id = useId()
+const changes = injectPageChanges()
 
 const details = useTemplateRef<HTMLDetailsElement>('details')
 const summary = useTemplateRef<HTMLElement>('summary')
@@ -24,41 +29,34 @@ function show() {
 }
 defineExpose({ show })
 
-const ticksOf = (friend: FriendView) => new Set(friend.shows.filter(list => list.shown).map(list => list.token))
-const ticked = ref(ticksOf(props.friend))
-const saving = ref(false)
+// The switches show the set as it was last flipped, from the press; the requests go out one at a
+// time, the last set winning (createSync). A refusal takes them back to what the server took
+// last, and a refused earlier flip doesn't undo a later one: that one is still sent.
+const listsKey = computed(() => `friend:${props.friend.id}:lists`)
+const served = computed(() => props.friend.shows.filter(list => list.shown).map(list => list.token).sort())
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((token, at) => token === b[at])
+const ticked = computed(() => new Set(changes.shown(listsKey.value, served.value)))
 const saved = ref(false)
 const error = ref('')
 let savedTimer: ReturnType<typeof setTimeout> | undefined
-// The page's fresh answer wins, except while a flip of this row is still on its way.
-watch(() => props.friend, (friend) => {
-  if (!saving.value) ticked.value = ticksOf(friend)
-})
 onBeforeUnmount(() => clearTimeout(savedTimer))
 
 async function flip(token: string, on: boolean) {
-  const before = new Set(ticked.value)
-  const next = new Set(before)
+  const next = new Set(ticked.value)
   if (on) next.add(token)
   else next.delete(token)
-  ticked.value = next
-  saving.value = true
   saved.value = false
   error.value = ''
-  try {
-    await $fetch<unknown>(`/api/friends/${props.friend.id}/lists`, { method: 'PUT', body: { lists: [...next] } })
-    saved.value = true
-    clearTimeout(savedTimer)
-    savedTimer = setTimeout(() => (saved.value = false), 3000)
-    emit('changed')
-  }
-  catch (failure) {
-    ticked.value = before
+  const friendId = props.friend.id
+  const failure = await changes.change(listsKey.value, [...next].sort(),
+    lists => $fetch<unknown>(`/api/friends/${friendId}/lists`, { method: 'PUT', body: { lists } }), sameSet)
+  if (failure !== null) {
     error.value = parse(failure).message
+    return
   }
-  finally {
-    saving.value = false
-  }
+  saved.value = true
+  clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => (saved.value = false), 3000)
 }
 
 const shown = computed(() => ticked.value.size)
@@ -66,26 +64,15 @@ const counts = computed(() => `${t('friends.showsCount', { n: shown.value }, sho
 
 // It asks first, in a native dialog with the safe button focused.
 const removeDialog = useTemplateRef<HTMLDialogElement>('removeDialog')
-const removing = ref(false)
 
-async function onRemoveClose() {
+function onRemoveClose() {
   const dialog = removeDialog.value
   // Escape sets no answer, and browsers differ on whether it clears the last one: reset it.
   const choice = dialog?.returnValue ?? ''
   if (dialog) dialog.returnValue = ''
-  if (choice !== 'remove' || removing.value) return
-  removing.value = true
+  if (choice !== 'remove') return
   error.value = ''
-  try {
-    await $fetch<unknown>(`/api/friends/${props.friend.id}`, { method: 'DELETE' })
-    emit('removed', props.friend.name)
-  }
-  catch (failure) {
-    error.value = parse(failure).message
-  }
-  finally {
-    removing.value = false
-  }
+  emit('remove', props.friend)
 }
 </script>
 
@@ -96,7 +83,7 @@ async function onRemoveClose() {
         <PersonPicture :person="friend" />
         <span class="friend-text">
           <span class="friend-name">{{ friend.name }}</span>
-          <span class="row-meta">{{ counts }}</span>
+          <span class="row-meta">{{ waiting ? '' : counts }}</span>
         </span>
         <AppIcon name="chevron" />
       </summary>
@@ -105,7 +92,7 @@ async function onRemoveClose() {
       <div class="friend-body">
         <fieldset class="friend-shows">
           <legend class="wish-label">{{ t('friends.showsTitle', { name: friend.name }) }}</legend>
-          <p v-if="!friend.shows.length" class="muted">{{ t('friends.showsNone') }}</p>
+          <p v-if="!friend.shows.length && !waiting" class="muted">{{ t('friends.showsNone') }}</p>
           <label v-for="list in friend.shows" :key="list.token" class="switch">
             <input
               type="checkbox"
@@ -123,14 +110,14 @@ async function onRemoveClose() {
               <NuxtLink :to="localePath(`/l/${list.token}`)">{{ list.title }}</NuxtLink>
             </li>
           </ul>
-          <p v-else class="muted">{{ t('friends.seesNone', { name: friend.name }) }}</p>
+          <p v-else-if="!waiting" class="muted">{{ t('friends.seesNone', { name: friend.name }) }}</p>
         </div>
 
         <div class="friend-foot">
           <p v-if="error" class="form-message" role="alert">{{ error }}</p>
           <!-- Always there, so the word is announced when it appears; the switch shows the rest. -->
           <p class="visually-hidden" role="status">{{ saved ? t('friends.saved') : '' }}</p>
-          <button type="button" class="word-button danger" :aria-disabled="removing || undefined" @click="removeDialog?.showModal()">{{ t('friends.remove') }}</button>
+          <button v-if="!waiting" type="button" class="word-button danger" @click="removeDialog?.showModal()">{{ t('friends.remove') }}</button>
         </div>
       </div>
     </details>

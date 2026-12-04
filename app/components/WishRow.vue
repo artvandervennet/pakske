@@ -18,8 +18,9 @@ import type { WishView } from '#shared/schemas/list'
 // in the card's head: giving is done in the card's body, with the full stepper.
 //
 // `owners` is the list's owners; `viewerOwnsList` says whether the viewer is one of them.
-// `refresh` refreshes the list after an owner's edit saved; `changed` is for what can take the
-// focused control away with it, such as unlinking. `ticked` is a tick that was saved or
+// `refresh` refreshes the list after an owner's photo saved; `changed` is for what can take the
+// focused control away with it. `delete` is the owner's yes to deleting the wish, which the page
+// carries out. `ticked` is a tick that was saved or
 // refused ('gone' when the wish no longer exists). `added` and `removed` come from "Op mijn
 // lijst": where the wish went, or that it left this list meanwhile. `share` is the owner's
 // "Delen": the page opens its share dialog for this wish.
@@ -45,21 +46,35 @@ const emit = defineEmits<{
   added: [list: { token: string, title: string }]
   removed: []
   share: []
-  deleted: []
+  delete: [clearForBuyers: boolean]
 }>()
 
 const { t } = useI18n()
 const { line: lineOf, amountTag } = useWishStatus()
 const names = useNames()
 
+// One tick per row, shown by the box or the count at the row's start and by the card's stepper.
+// It counts a list as come in when one arrived (`servedAt`), not when a change on its way gave
+// the wish a new object.
+const listChanges = injectListChanges()
+const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason), () => listChanges.servedAt.value, listChanges)
+
+// The wish with the viewer's own number as the tick shows it (withMine): for a buyer the edge,
+// the crossed-out title and their line among who gives follow a press at once, and go back with
+// a refused one; for an owner their own "Je hebt er 1" and cross-out do. A visitor's row is the
+// wish as it came.
+const { user } = useUserSession()
+const { isAnonymous } = useBuyAnonymously()
+const shownWish = computed(() => withMine(props.wish, tick.mine, { name: user.value?.displayName ?? null, anonymous: isAnonymous(props.wish) }))
+
 const detailsId = computed(() => `wish-${props.wish.id}-details`)
 const addId = computed(() => `wish-${props.wish.id}-add`)
-const line = computed(() => lineOf(props.wish))
+const line = computed(() => lineOf(shownWish.value))
 const amount = computed(() => amountTag(props.wish))
 // On an old link's page every row is "removed" so nothing more can be given; the tag would be untrue.
 const removed = computed(() => props.wish.role === 'buyer' && props.wish.removed && !props.bare)
-const mine = computed(() => givenByMe(props.wish))
-const crossedOut = computed(() => isCrossedOut(props.wish))
+const mine = computed(() => givenByMe(shownWish.value))
+const crossedOut = computed(() => isCrossedOut(shownWish.value))
 const ownerTag = computed(() => {
   const tag = wishOwnerTag(props.wish, props.viewerOwnsList)
   if (!tag) return null
@@ -79,18 +94,30 @@ const cardAmount = computed(() => (ownWish.value ? null : amount.value))
 const saving = useWishSave(() => props.wish.id, () => props.token, () => props.refresh())
 const saveTitle = (text: string, saved: string) => saving.save(fieldChange('title', text, saved))
 
-// One tick per row, shown by the box or the count at the row's start and by the card's stepper.
-const tick = useWishTick(() => props.wish, () => props.token, reason => emit('ticked', reason))
-
 const row = useTemplateRef<HTMLElement>('row')
+
+// A wish someone opens or folds with its own button grows into its card or shrinks back
+// (`data-fold`, the stylesheet does the rest), the way a group folds. The head changes at the
+// press, and the focus with it; the card's body stays, inert, until it has shrunk away. A wish
+// opened by a link, or folded by edit mode, is open or shut at once.
+const details = useTemplateRef<HTMLElement>('details')
+const { motion, press, onTransitionDone } = useFoldMotion({ shown: () => props.open, part: () => details.value, stop: () => !!props.editMode })
+const shown = computed(() => props.open || motion.value === 'closing')
 
 // Folding waits for the saves on their way, so a failure can still show beside its field. A
 // field holding a failed save keeps the row open and gets the focus: folding would lose it.
-function toggle() {
-  if (!editing.value) return emit('toggle')
+// A wish that was just added opens once the server gave it its id, which everything in its card
+// needs; that is a moment later. When the server refused it, the row goes, and the field it was
+// typed in says why.
+async function toggle() {
+  if (isTemp(props.wish.id)) {
+    if ((await listChanges.real(props.wish.id)) === null) return
+    await nextTick()
+  }
+  if (!editing.value) return press(() => emit('toggle'))
   const unsaved = row.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
   if (unsaved) return (unsaved.querySelector<HTMLElement>('button, input') ?? unsaved).focus()
-  saving.whenSaved(() => emit('toggle'))
+  saving.whenSaved(() => press(() => emit('toggle')))
 }
 
 // "Op mijn lijst": the card's button unfolds the choice of a list at the top of the card.
@@ -148,7 +175,15 @@ defineExpose({ settle })
 </script>
 
 <template>
-  <li :id="`wish-${wish.id}`" ref="row" class="wish-row" :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut }">
+  <li
+    :id="`wish-${wish.id}`"
+    ref="row"
+    class="wish-row"
+    :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut }"
+    :data-fold="motion ?? undefined"
+    @transitionend="onTransitionDone"
+    @transitioncancel="onTransitionDone"
+  >
     <div v-if="!open" class="wish-head">
       <slot name="tick">
         <WishTick v-if="wish.role !== 'anon'" :wish="wish" :tick="tick" />
@@ -191,7 +226,7 @@ defineExpose({ settle })
         <template v-if="ownWish">
           <!-- The card keeps a heading while its visible title is a field. -->
           <h3 class="visually-hidden">{{ wish.title }}</h3>
-          <EditableText class="wish-title-edit" :value="wish.title" :label="t('edit.title')" :save="saveTitle" :maxlength="WISH_TITLE_MAX" :over-limit="t('fields.title_too_long')" />
+          <EditableText class="wish-title-edit" :value="wish.title" :label="t('edit.title')" :save="saveTitle" :maxlength="WISH_TITLE_MAX" :over-limit="t('fields.title_too_long')" instant />
         </template>
         <h3 v-else class="wish-card-title">{{ wish.title }}</h3>
         <div v-if="cardAmount || removed || cardOwnerTag" class="wish-tags">
@@ -235,15 +270,17 @@ defineExpose({ settle })
       </div>
     </div>
 
-    <div :id="detailsId" class="wish-details" :hidden="!open">
-      <template v-if="open">
+    <!-- The body's one child is what grows and shrinks (`data-fold`): the body is a grid of one
+         row while it moves. -->
+    <div :id="detailsId" ref="details" class="wish-details" :hidden="!shown" :inert="motion === 'closing' || undefined">
+      <div v-if="shown" class="wish-details-content">
         <slot name="message" />
         <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
-        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :can-delete="viewerOwnsList" @changed="emit('changed')" @deleted="emit('deleted')" />
-        <WishBuyerDetails v-else :wish="wish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
-      </template>
+        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :can-delete="viewerOwnsList" @changed="emit('changed')" @delete="clear => emit('delete', clear)" />
+        <WishBuyerDetails v-else :wish="shownWish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
+      </div>
     </div>
   </li>
 </template>

@@ -61,11 +61,11 @@ export function copyWish(db: Db, userId: number, token: string, wishId: number, 
 /**
  * Makes a new wish with the same title, text, links, picture and amount, and puts it on the list,
  * whose owners own it. The copy shares nothing else with the original: no owners, no link to
- * undo, and nobody is told. It goes to the bottom of the list as a wish made now, unless `like`
- * gives it the place and the age of the wish it stands in for. Returns the copy's id. Runs in the
- * caller's transaction; the caller checks that the list has room.
+ * undo, and nobody is told. It goes to the bottom of the list as a wish made now, in no group,
+ * unless `like` gives it the place, the group and the age of the wish it stands in for. Returns
+ * the copy's id. Runs in the caller's transaction; the caller checks that the list has room.
  */
-export function copyWishOnto(db: Db, wish: typeof wishes.$inferSelect, listId: number, like?: { position: number, createdAt: Date }): number {
+export function copyWishOnto(db: Db, wish: typeof wishes.$inferSelect, listId: number, like?: { position: number, createdAt: Date, sectionId: number | null }): number {
   const copy = db.insert(wishes).values({
     title: wish.title,
     description: wish.description,
@@ -75,13 +75,13 @@ export function copyWishOnto(db: Db, wish: typeof wishes.$inferSelect, listId: n
     quantity: wish.quantity,
     createdAt: like?.createdAt,
   }).returning({ id: wishes.id }).get()
-  putOnList(db, listId, copy.id, like?.position)
+  putOnList(db, listId, copy.id, like && { position: like.position, sectionId: like.sectionId })
   return copy.id
 }
 
-/** The lists of this person's that show the wish now, with when the wish came to each. */
+/** The lists of this person's that show the wish now, with when the wish came to each, and where it stands there. */
 function theirPlacements(db: Db, wishId: number, userId: number) {
-  return db.select({ listId: listWishes.listId, joinOrder: listWishes.joinOrder, position: listWishes.position }).from(listWishes)
+  return db.select({ listId: listWishes.listId, joinOrder: listWishes.joinOrder, position: listWishes.position, sectionId: listWishes.sectionId }).from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .innerJoin(lists, eq(lists.id, listWishes.listId))
     .innerJoin(listOwners, eq(listOwners.listId, lists.id))
@@ -113,10 +113,10 @@ export function unlink(db: Db, actorId: number, wishId: number, targetId: number
   const wish = db.select().from(wishes).where(eq(wishes.id, wishId)).get()!
   const copies = new Map<number, number>()
   const stopped = new Set<number>()
-  for (const { listId, position } of theirPlacements(db, wishId, targetId)) {
+  for (const { listId, position, sectionId } of theirPlacements(db, wishId, targetId)) {
     for (const userId of takeOffList(db, listId, wishId)) stopped.add(userId)
-    // The original's age and its place on the list, so the copy stays where the wish was.
-    copies.set(listId, copyWishOnto(db, wish, listId, { position, createdAt: wish.createdAt }))
+    // The original's age, its place on the list and its group, so the copy stays where the wish was.
+    copies.set(listId, copyWishOnto(db, wish, listId, { position, createdAt: wish.createdAt, sectionId }))
   }
   for (const userId of stopped) {
     // Someone stopped owning the wish only because one of these lists is theirs.

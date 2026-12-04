@@ -29,9 +29,21 @@ const props = withDefaults(defineProps<{
    * field stops at `maxlength`, and what is pasted is cut off without a word.
    */
   overLimit?: string
-}>(), { kind: 'line', showLabel: false, placeholder: undefined, maxlength: undefined, overLimit: undefined })
+  /**
+   * The save shows at once (the page lays it over what it shows, useListChanges): the field is
+   * done at the press and doesn't wait for the answer. A refusal that comes later puts what was
+   * sent back in the field, with the reason, while the field is still there.
+   */
+  instant?: boolean
+  /**
+   * A refusal of what was sent from a field that has gone since (a title that turned back into
+   * its button at the press): the field opens with this text and its reason, as a failed save.
+   */
+  failure?: { text: string, reason: string } | null
+}>(), { kind: 'line', showLabel: false, placeholder: undefined, maxlength: undefined, overLimit: undefined, instant: false, failure: null })
 
-// After a save that worked or changed nothing, and after Escape; not after a failed save.
+// After a save that worked or changed nothing, and after Escape; not after a failed save. With
+// `instant`, at the press.
 const emit = defineEmits<{ done: [how: 'enter' | 'escape' | 'blur'] }>()
 
 const id = useId()
@@ -49,6 +61,9 @@ const failedText = ref<string | null>(null)
 const error = ref('')
 const focused = ref(false)
 const saving = ref(false)
+// With `instant`: how many saves are on their way, and which was sent last.
+const sending = ref(0)
+let sends = 0
 
 // Longer than it can be saved, in a field that says so (`overLimit`) rather than stopping there.
 const over = computed(() =>
@@ -59,10 +74,18 @@ const hardLimit = computed(() => (props.overLimit === undefined ? props.maxlengt
 
 watch(() => props.value, (value) => {
   saved.value = value
-  if (followsSaved({ focused: focused.value, saving: saving.value, failed: failedText.value !== null })) {
+  if (followsSaved({ focused: focused.value, saving: saving.value || sending.value > 0, failed: failedText.value !== null })) {
     draft.value = atFocus.value = value
   }
 })
+
+watch(() => props.failure, (failure) => {
+  if (!failure) return
+  failedText.value = failure.text
+  error.value = failure.reason
+  // Something typed since the field opened again stays; otherwise it holds what was sent.
+  if (draft.value === atFocus.value) draft.value = failure.text
+}, { immediate: true })
 
 function onFocus() {
   focused.value = true
@@ -123,6 +146,7 @@ async function commit(how: 'enter' | 'blur') {
     error.value = ''
     return
   }
+  if (props.instant) return sendNow(how)
   saving.value = true
   const sent = draft.value
   const reason = await props.save(sent, saved.value)
@@ -151,6 +175,29 @@ async function commit(how: 'enter' | 'blur') {
   }
   if (next && changedMeanwhile) return commit(next)
   if (!reason) emit('done', how)
+}
+
+// With `instant`: the text counts as saved at the press, and the field is done. Only the answer
+// to the last text sent counts: an earlier one was overtaken by it. A refusal keeps what was
+// sent in the field with its reason, as a save that failed while waiting would have.
+async function sendNow(how: 'enter' | 'blur') {
+  const sent = draft.value
+  const before = saved.value
+  const turn = ++sends
+  failedText.value = null
+  error.value = ''
+  saved.value = cleanText(sent, props.kind)
+  atFocus.value = sent
+  if (!focused.value) draft.value = atFocus.value = saved.value
+  sending.value++
+  emit('done', how)
+  const reason = await props.save(sent, before)
+  sending.value--
+  if (!reason || turn !== sends) return
+  saved.value = props.value
+  failedText.value = sent
+  error.value = reason
+  if (draft.value === cleanText(sent, props.kind)) draft.value = sent
 }
 
 // A field that goes away while it has the focus (the link turning back into a link after

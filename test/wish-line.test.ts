@@ -21,13 +21,13 @@ const base = {
 }
 
 function owner(quantity: number | null, mine: number, extra: Partial<OwnerWish> = {}): OwnerWish {
-  return { ...base, role: 'owner', quantity, mine, sharedWith: [], coOwners: [], alsoElsewhere: false, ...extra }
+  return { ...base, role: 'owner', quantity, mine, sharedWith: [], section: null, coOwners: [], alsoElsewhere: false, ...extra }
 }
 
 function buyer(quantity: number | null, purchases: BuyerWish['purchases'], extra: Partial<BuyerWish> = {}): BuyerWish {
   const bought = purchases.reduce((sum, purchase) => sum + purchase.quantity, 0)
   const mine = purchases.find(purchase => purchase.mine)?.quantity ?? 0
-  return { ...base, role: 'buyer', quantity, sharedWith: [], removed: false, bought, mine, purchases, notes: [], ...extra }
+  return { ...base, role: 'buyer', quantity, sharedWith: [], section: null, removed: false, bought, mine, purchases, notes: [], ...extra }
 }
 
 describe('what the links of a wish are called', () => {
@@ -103,7 +103,7 @@ describe("a row's second line", () => {
 })
 
 function anon(extra: Partial<AnonWish> = {}): AnonWish {
-  return { ...base, role: 'anon', quantity: 1, sharedWith: [], ...extra }
+  return { ...base, role: 'anon', quantity: 1, sharedWith: [], section: null, ...extra }
 }
 
 describe('the tag that says whose wish it is too', () => {

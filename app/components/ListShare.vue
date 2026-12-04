@@ -12,6 +12,9 @@ import type { SheetPerson } from './SheetPeople.vue'
 // ends by itself. The server says who was invited the same way whether that friend said no or
 // nothing, so the row never tells what a friend did.
 const props = defineProps<{ token: string, title: string, text: string, owner: boolean }>()
+// A refusal that comes after the sheet was closed, or opened again, is said on the page, with
+// the friend's name: the sheet that showed the tick is no longer there to take it back.
+const emit = defineEmits<{ refused: [sentence: string] }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -20,7 +23,7 @@ const { parse } = useApiError()
 type Friend = SheetPerson & { shown: boolean, invited: boolean }
 type Mode = 'share' | 'invite'
 
-const sheet = useTemplateRef<{ open: (from?: HTMLElement | null) => void }>('sheet')
+const sheet = useTemplateRef<{ open: (from?: HTMLElement | null) => void, isOpen: () => boolean }>('sheet')
 const mode = ref<Mode>('share')
 const friends = ref<Friend[]>([])
 // The invitation link, once the server gave it. The buttons that hand it on wait for it:
@@ -61,6 +64,9 @@ function open(how: Mode, from?: HTMLElement | null) {
   }
 }
 
+// A press shows the tick and says so at once, and the request follows. A refusal takes the tick
+// away and puts the friend back in the row, with the reason. A friend whose request is on its way
+// can't be pressed again: that would send it twice.
 async function pick(person: SheetPerson) {
   const friend = friends.value.find(one => one.id === person.id)
   if (!friend || busy.has(friend.id) || done.has(friend.id)) return
@@ -68,20 +74,30 @@ async function pick(person: SheetPerson) {
   const mine = opening
   busy.add(friend.id)
   error.value = ''
+  const said = t(invites ? 'share.nowInvited' : 'share.nowShown', { name: friend.name })
+  if (invites) friend.invited = true
+  else friend.shown = true
+  status.value = said
+  // The tick is the answer a sighted person gets; then the row closes up.
+  done.add(friend.id)
+  const shown = new Promise(resolve => setTimeout(resolve, 1200))
   try {
     await $fetch<unknown>(`/api/lists/${props.token}/friends/${friend.id}`, { method: 'PUT', body: invites ? { invited: true } : { shown: true } })
-    if (invites) friend.invited = true
-    else friend.shown = true
-    status.value = t(invites ? 'share.nowInvited' : 'share.nowShown', { name: friend.name })
-    // The tick is the answer a sighted person gets; then the row closes up.
-    done.add(friend.id)
-    setTimeout(() => { if (mine === opening) done.delete(friend.id) }, 1200)
+    await shown
+    if (mine === opening) done.delete(friend.id)
   }
   catch (failure) {
-    error.value = parse(failure).message
+    const reason = parse(failure).message
+    if (mine !== opening || !sheet.value?.isOpen()) return emit('refused', t('list.shareRefused', { name: friend.name, reason }))
+    if (invites) friend.invited = false
+    else friend.shown = false
+    done.delete(friend.id)
+    if (status.value === said) status.value = ''
+    error.value = reason
   }
   finally {
-    busy.delete(friend.id)
+    // Only this opening's mark: a later opening has its own.
+    if (mine === opening) busy.delete(friend.id)
   }
 }
 

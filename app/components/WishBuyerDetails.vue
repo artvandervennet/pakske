@@ -24,34 +24,21 @@ const linkHosts = computed(() => linkNames(props.wish.urls))
 // Giving without your name. The switch is the one place where that is chosen for this wish.
 // With a purchase, changing it saves at once; without one, the tick that follows takes it along
 // (useBuyAnonymously). Until it is used, the account's own setting counts.
-const { isAnonymous, choiceFor, choose } = useBuyAnonymously()
-const { parse } = useApiError()
+// The switch shows the choice at once. It goes out with the tick's own request (resend), one
+// at a time with the number, so a switch and a press made together can't reach the server the
+// wrong way round, and a choice made while a tick is on its way goes along with the next one.
+const { isAnonymous, choose } = useBuyAnonymously()
 const anonymousId = useId()
-const anonymousBusy = ref(false)
-const anonymousError = ref('')
 
 async function onAnonymous(event: Event) {
   const input = event.target as HTMLInputElement
-  const anonymous = input.checked
-  if (props.wish.role !== 'buyer' || anonymousBusy.value) return
-  const before = choiceFor(props.wish.id)
-  choose(props.wish.id, anonymous)
-  anonymousError.value = ''
-  if (props.wish.mine === 0) return
-  anonymousBusy.value = true
-  try {
-    await $fetch(`/api/lists/${props.token}/wishes/${props.wish.id}/purchase`, { method: 'PUT', body: { quantity: props.wish.mine, anonymous } })
-    emit('changed')
-  }
-  catch (error) {
-    // Not saved: the choice is as it was before, and the switch shows that again.
-    choose(props.wish.id, before)
-    input.checked = isAnonymous(props.wish)
-    anonymousError.value = parse(error).message
-  }
-  finally {
-    anonymousBusy.value = false
-  }
+  if (props.wish.role !== 'buyer') return
+  choose(props.wish.id, input.checked)
+  if (await props.tick.resend()) return
+  // Not saved: the choice is forgotten, and the switch shows what the purchase has again. Why
+  // it wasn't saved is said under the give control (the tick's message).
+  choose(props.wish.id, undefined)
+  input.checked = isAnonymous(props.wish)
 }
 // Everyone who never sees the notes: the list's owners and the wish's other owners.
 const hiddenFrom = computed(() => [...props.owners, ...props.wish.sharedWith])
@@ -104,15 +91,12 @@ function enlarge(event: MouseEvent) {
                 type="checkbox"
                 role="switch"
                 :checked="isAnonymous(wish)"
-                :aria-busy="anonymousBusy || undefined"
                 :aria-describedby="`${anonymousId}-hint`"
                 @change="onAnonymous"
               >
               {{ t('purchase.anonymous') }}
             </label>
-            <p :id="`${anonymousId}-hint`" class="switch-hint">{{ t('purchase.anonymousHint') }}</p>
-            <p v-if="anonymousError" class="inline-field-error" role="alert">{{ anonymousError }}</p>
-          </div>
+            <p :id="`${anonymousId}-hint`" class="switch-hint">{{ t('purchase.anonymousHint') }}</p>          </div>
         </div>
 
         <div v-if="!bare" class="wish-field">

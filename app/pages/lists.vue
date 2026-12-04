@@ -20,6 +20,14 @@ useHead({ title: () => t('lists.title') })
 const { data, error, refresh } = await useFetch<ListsView>('/api/lists')
 // Without it a failed load would look like having no lists at all.
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
+// A list that is being deleted, left or taken off the page is left out from the press
+// (useForgetList, useListsEdit), and comes back where it was when that is refused.
+const changes = useChanges(refresh)
+// So is one being deleted or left from its own page (useLeaving).
+const leaving = useLeaving()
+onBeforeUnmount(leaving.seen)
+const owned = computed(() => (data.value?.owned ?? []).filter(list => !changes.gone(`list:${list.token}`) && !leaving.hides(`list:${list.token}`)))
+const opened = computed(() => (data.value?.opened ?? []).filter(list => !changes.gone(`list:${list.token}`)))
 
 // The search filters both tabs at once, in the browser: the page already has every list.
 // The words are kept in the address too (?q=), so they are still there after a reload, or after
@@ -27,8 +35,8 @@ const loadError = computed(() => (error.value ? parse(error.value).message : '')
 // slow navigation can never overwrite what is being typed.
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const searching = computed(() => query.value.trim() !== '')
-const mine = computed(() => searchLists(data.value?.owned ?? [], query.value))
-const visited = computed(() => searchLists(data.value?.opened ?? [], query.value))
+const mine = computed(() => searchLists(owned.value, query.value))
+const visited = computed(() => searchLists(opened.value, query.value))
 const found = computed(() => (loggedIn.value ? mine.value.length : 0) + visited.value.length)
 
 watch(query, (words) => {
@@ -80,18 +88,18 @@ const { creating, createError, createList } = useNewList()
 // After "Weghalen" the focus goes to what names the visited lists: their tab, or their heading
 // when logged out.
 const visitedTitle = useTemplateRef<HTMLElement>('visitedTitle')
-const { removeError, forget } = useForgetList(refresh, () => (loggedIn.value ? tabButtons.value?.[1] : visitedTitle.value))
+const { removeError, forget } = useForgetList(changes, () => (loggedIn.value ? tabButtons.value?.[1] : visitedTitle.value))
 
 // Edit mode: every row gets a box, and the bar above the lists acts on the ticked ones. It acts
 // on the lists in view: your own are deleted, other people's are taken off the page. Going to the
 // other tab unticks everything, so nothing is deleted that isn't on screen as a kind. A ticked
 // list that the search hides stays ticked, and the bar keeps counting it.
-const edit = useListsEdit({ refresh })
+const edit = useListsEdit({ changes })
 const { editing, selected } = edit
-const hasLists = computed(() => (data.value?.owned.length ?? 0) + (data.value?.opened.length ?? 0) > 0)
+const hasLists = computed(() => owned.value.length + opened.value.length > 0)
 const shown = computed<Tab>(() => (loggedIn.value ? tab.value : 'visited'))
-const chosenMine = computed(() => (data.value?.owned ?? []).filter(list => selected.has(list.token)))
-const chosenVisited = computed(() => (data.value?.opened ?? []).filter(list => selected.has(list.token)))
+const chosenMine = computed(() => owned.value.filter(list => selected.has(list.token)))
+const chosenVisited = computed(() => opened.value.filter(list => selected.has(list.token)))
 const chosen = computed(() => (shown.value === 'mine' ? chosenMine.value : chosenVisited.value))
 watch(shown, () => edit.clear())
 
@@ -137,13 +145,14 @@ const clearForBuyers = ref(false)
 const deletesSome = computed(() => chosenMine.value.some(list => !list.sharedWith.length))
 
 async function removeChosen() {
-  if (!chosen.value.length || edit.busy.value) return
+  if (!chosen.value.length) return
   if (shown.value === 'mine') {
     clearForBuyers.value = false
     return deleteDialog.value?.showModal()
   }
-  await edit.each(chosenVisited.value.map(list => list.token), token => $fetch<unknown>(`/api/home/opened/${token}`, { method: 'DELETE' }))
+  const done = edit.each(chosenVisited.value.map(list => list.token), token => $fetch<unknown>(`/api/home/opened/${token}`, { method: 'DELETE' }))
   await afterRemoving()
+  await done
 }
 
 // A list with other owners can't be deleted, only left: it stays with them. The question says
@@ -168,9 +177,12 @@ async function onDeleteClose() {
   if (choice !== 'delete') return
   const lists = chosenMine.value
   const leaving = new Set(lists.filter(list => list.sharedWith.length).map(list => list.token))
-  await edit.each(lists.map(list => list.token), token =>
-    leaving.has(token) ? $fetch<unknown>(`/api/lists/${token}/leave`, { method: 'POST' }) : $fetch<unknown>(`/api/lists/${token}`, { method: 'DELETE', body: { clearForBuyers: clearForBuyers.value } }))
+  // Read now: the requests go out after the press, and the question may be asked again by then.
+  const clear = clearForBuyers.value
+  const done = edit.each(lists.map(list => list.token), token =>
+    leaving.has(token) ? $fetch<unknown>(`/api/lists/${token}/leave`, { method: 'POST' }) : $fetch<unknown>(`/api/lists/${token}`, { method: 'DELETE', body: { clearForBuyers: clear } }))
   await afterRemoving()
+  await done
 }
 </script>
 
@@ -219,13 +231,16 @@ async function onDeleteClose() {
             </art-button>
             <div class="joint-bar-actions">
               <art-button variant="secondary" size="s">
-                <button type="button" :aria-disabled="!chosen.length || edit.busy.value || undefined" @click="removeChosen">
+                <button type="button" :aria-disabled="!chosen.length || undefined" @click="removeChosen">
                   {{ shown === 'mine' ? t('listEdit.delete') : t('lists.remove') }}
                 </button>
               </art-button>
             </div>
             <p v-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
           </div>
+          <!-- A refusal that comes after "Klaar": the lists it was about are back, and this says why. -->
+          <p v-else-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
+          <p v-if="leaving.refused('list')" class="form-message" role="alert">{{ leaving.refused('list') }}</p>
 
           <!-- Left and Right move between the tabs, so only the chosen one is a Tab stop. -->
           <div v-if="loggedIn" class="tabs" role="tablist" :aria-label="t('lists.title')" @keydown="onTabKey">

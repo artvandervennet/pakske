@@ -63,7 +63,7 @@ function onClick(event: MouseEvent) {
   if (event.target === dialog.value) dialog.value?.close()
 }
 
-defineExpose({ open, close: () => dialog.value?.close() })
+defineExpose({ open, close: () => dialog.value?.close(), isOpen: () => !!dialog.value?.open })
 </script>
 
 <template>

@@ -1,6 +1,7 @@
-import { and, count, eq, inArray, isNull, max, min, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull, isNull, max, min, type SQL } from 'drizzle-orm'
+import type { SQLiteSelect } from 'drizzle-orm/sqlite-core'
 import type { Db } from '../db/client'
-import { listOldTokens, listOwners, lists, listWishes, wishOwners, wishes } from '../db/schema'
+import { listOldTokens, listOwners, listSections, lists, listWishes, wishOwners, wishes } from '../db/schema'
 import { DomainError } from './errors'
 
 // Which lists show a wish, and who owns it because of that. A wish belongs to the owners of the
@@ -15,6 +16,26 @@ export const MAX_WISHES_EVER = 500
 
 /** A placement that counts: on the list now, of a wish and on a list that both still exist. */
 export const onListNow: SQL = and(isNull(listWishes.removedAt), isNull(wishes.deletedAt), isNull(lists.deletedAt))!
+
+/**
+ * Puts a query over placements in their list's order, the same for everyone: the wishes without a
+ * group by position, then each group by its position (then id), its wishes by position; ties by
+ * age. It joins each placement's group, so a query can select `listSections` too. A placement
+ * whose group isn't its list's counts as having none. Call it on a `$dynamic()` query that
+ * selects from `listWishes` joined with `wishes`.
+ */
+export function inListOrder<T extends SQLiteSelect>(query: T) {
+  return query
+    .leftJoin(listSections, and(eq(listSections.id, listWishes.sectionId), eq(listSections.listId, listWishes.listId)))
+    .orderBy(
+      isNotNull(listSections.id),
+      asc(listSections.position),
+      asc(listSections.id),
+      asc(listWishes.position),
+      asc(wishes.createdAt),
+      asc(wishes.id),
+    )
+}
 
 /**
  * The list behind a token and its placement of the wish, live or not. A wish taken off the list,
@@ -78,9 +99,10 @@ export function assertRoom(db: Db, listId: number, adding = 1): void {
  * Shows the wish on the list and makes the list's owners owners of the wish. A placement the wish
  * had there before comes back rather than a second row. The join order goes up with every
  * arrival, so a wish that comes back to a list ranks as having joined last. It goes to the bottom
- * of the list, unless the caller gives it a place of its own.
+ * of the list, unless the caller gives it a place of its own, and into no group, unless the
+ * caller gives it one of this list's groups. A group it had there before is not kept.
  */
-export function putOnList(db: Db, listId: number, wishId: number, position?: number): void {
+export function putOnList(db: Db, listId: number, wishId: number, place?: { position?: number, sectionId?: number | null }): void {
   const placements = db.select({ listId: listWishes.listId, joinOrder: listWishes.joinOrder, removedAt: listWishes.removedAt })
     .from(listWishes).where(eq(listWishes.wishId, wishId)).all()
   const here = placements.find(placement => placement.listId === listId)
@@ -89,22 +111,31 @@ export function putOnList(db: Db, listId: number, wishId: number, position?: num
   // A join order is only ever raised, so the highest one now is the highest one ever.
   const joinOrder = placements.length === 0 ? 0 : Math.max(...placements.map(placement => placement.joinOrder)) + 1
   const addedAt = new Date()
-  const place = position ?? bottomOf(db, listId)
+  const position = place?.position ?? bottomOf(db, listId)
+  const sectionId = sectionOn(db, listId, place?.sectionId)
   if (here) {
-    db.update(listWishes).set({ removedAt: null, clearedAt: null, addedAt, joinOrder, position: place })
+    db.update(listWishes).set({ removedAt: null, clearedAt: null, addedAt, joinOrder, position, sectionId })
       .where(and(eq(listWishes.listId, listId), eq(listWishes.wishId, wishId))).run()
   }
   else {
-    db.insert(listWishes).values({ listId, wishId, addedAt, joinOrder, position: place }).run()
+    db.insert(listWishes).values({ listId, wishId, addedAt, joinOrder, position, sectionId }).run()
   }
   settleOwners(db, [wishId])
 }
 
 /** The position after every placement the list has had, live or not. */
-function bottomOf(db: Db, listId: number): number {
+export function bottomOf(db: Db, listId: number): number {
   const { highest } = db.select({ highest: max(listWishes.position) }).from(listWishes)
     .where(eq(listWishes.listId, listId)).get()!
   return highest === null ? 0 : highest + 1
+}
+
+/** The group, when it is one of this list's; any other, or one that is gone, is none. */
+function sectionOn(db: Db, listId: number, sectionId: number | null | undefined): number | null {
+  if (sectionId === undefined || sectionId === null) return null
+  const row = db.select({ id: listSections.id }).from(listSections)
+    .where(and(eq(listSections.id, sectionId), eq(listSections.listId, listId))).get()
+  return row?.id ?? null
 }
 
 /**

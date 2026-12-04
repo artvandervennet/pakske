@@ -26,12 +26,12 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const heading = useTemplateRef<HTMLElement>('heading')
 const leaving = ref<string | null>(null)
 let asker: HTMLElement | null = null
-const busy = ref(false)
 const status = ref('')
 const error = ref('')
+// The conversation goes at the yes (useListChanges); a refusal brings it back with the reason.
+const changes = injectListChanges()
 
 function askToDelete(threadId: string, from: HTMLElement) {
-  if (busy.value) return
   leaving.value = threadId
   asker = from
   dialog.value?.showModal()
@@ -41,24 +41,25 @@ async function onDialogClose() {
   const threadId = leaving.value
   const choice = dialog.value?.returnValue ?? ''
   if (dialog.value) dialog.value.returnValue = ''
-  if (choice !== 'delete' || !threadId || busy.value) return void asker?.focus()
-  busy.value = true
-  status.value = ''
+  if (choice !== 'delete' || !threadId) return void asker?.focus()
+  await goes(changes.removeThread(threadId))
+}
+
+// The last message of a conversation takes the conversation along, as the server has it.
+const removeLast = (messageId: string) => goes(changes.removeMessage(messageId))
+
+// A conversation that goes: said here, with the focus on the heading. The page keeps this band
+// while the delete is on its way, also for the last conversation, so a refusal shows here.
+async function goes(answer: Promise<unknown>) {
+  const done = t('messages.threadDeleted')
+  status.value = done
   error.value = ''
-  try {
-    await $fetch(`/api/lists/${props.token}/threads/${threadId}`, { method: 'DELETE' })
-    status.value = t('messages.threadDeleted')
-  }
-  catch (failure) {
-    error.value = parse(failure).message
-  }
-  finally {
-    busy.value = false
-    // Also after a refusal: the conversation may already be gone.
-    emit('changed')
-    await nextTick()
-    heading.value?.focus()
-  }
+  await nextTick()
+  heading.value?.focus()
+  const failure = await answer
+  if (failure === null) return
+  if (status.value === done) status.value = ''
+  error.value = parse(failure).message
 }
 </script>
 
@@ -86,6 +87,7 @@ async function onDialogClose() {
                 owns
                 @changed="emit('changed')"
                 @remove="from => askToDelete(thread.id, from)"
+                @remove-last="removeLast"
               />
             </li>
           </ul>

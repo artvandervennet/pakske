@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnonWish, BuyerWish, OwnerWish } from '../shared/schemas/list'
-import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, needsWarning, tickBody, tickCeiling, tickRefusal, tickState } from '../shared/utils/wish-tick'
+import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, needsWarning, tickBody, tickCeiling, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
 
 const base = {
   id: 1,
@@ -14,14 +14,14 @@ const base = {
 }
 
 function owner(quantity: number | null, mine: number): OwnerWish {
-  return { ...base, role: 'owner', quantity, mine, sharedWith: [], coOwners: [], alsoElsewhere: false }
+  return { ...base, role: 'owner', quantity, mine, sharedWith: [], section: null, coOwners: [], alsoElsewhere: false }
 }
 
 function buyer(quantity: number | null, bought: number, mine: number, extra: Partial<BuyerWish> = {}): BuyerWish {
-  return { ...base, role: 'buyer', quantity, sharedWith: [], removed: false, bought, mine, purchases: [], notes: [], ...extra }
+  return { ...base, role: 'buyer', quantity, sharedWith: [], section: null, removed: false, bought, mine, purchases: [], notes: [], ...extra }
 }
 
-const anon: AnonWish = { ...base, role: 'anon', quantity: 1, sharedWith: [] }
+const anon: AnonWish = { ...base, role: 'anon', quantity: 1, sharedWith: [], section: null }
 
 describe('who may raise their number', () => {
   it('lets an owner raise, whatever the numbers on the wish', () => {
@@ -271,5 +271,54 @@ describe('what the switch to give without your name shows', () => {
   it('is off for an owner and for a visitor: they give nothing here', () => {
     expect(anonymousShown(owner(3, 1), undefined, true)).toBe(false)
     expect(anonymousShown(anon, true, true)).toBe(false)
+  })
+})
+
+describe('a buyer’s row while their tick is ahead of the list', () => {
+  const art = { name: 'Art', anonymous: false }
+  const moeke = { name: 'Moeke', quantity: 1, mine: false, anonymous: false }
+
+  it('marks the row as theirs at the press, and adds them to who gives after the others', () => {
+    const served = buyer(1, 0, 0)
+    const shown = withMine(served, 1, art)
+    expect(givenByMe(shown)).toBe(true)
+    expect(shown).toMatchObject({ mine: 1, bought: 1, purchases: [{ name: 'Art', quantity: 1, mine: true, anonymous: false }] })
+    const later = withMine(buyer(3, 1, 0, { purchases: [moeke] }), 2, { name: 'Art', anonymous: true })
+    expect(later.purchases).toEqual([moeke, { name: 'Art', quantity: 2, mine: true, anonymous: true }])
+  })
+
+  it('counts what others give as the server sent it, so the title crosses out when they took the rest', () => {
+    const served = buyer(2, 2, 1, { purchases: [moeke, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
+    const shown = withMine(served, 0, art)
+    expect(shown).toMatchObject({ mine: 0, bought: 1, purchases: [moeke] })
+    expect(isCrossedOut(shown)).toBe(false)
+    const full = buyer(2, 2, 1, { purchases: [{ ...moeke, quantity: 1 }, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
+    // Moeke gives one of two and Art took theirs back: one left, so not crossed out.
+    expect(isCrossedOut(withMine(full, 0, art))).toBe(false)
+    const othersTookAll = buyer(1, 2, 1, { purchases: [moeke, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
+    expect(isCrossedOut(withMine(othersTookAll, 0, art))).toBe(true)
+  })
+
+  it('changes their own number in place, and their line follows the switch', () => {
+    const served = buyer(3, 2, 1, { purchases: [{ name: 'Art', quantity: 1, mine: true, anonymous: false }, moeke] })
+    expect(withMine(served, 2, art).purchases).toEqual([{ name: 'Art', quantity: 2, mine: true, anonymous: false }, moeke])
+    expect(withMine(served, 1, { name: 'Art', anonymous: true }).purchases[0]!.anonymous).toBe(true)
+  })
+
+  it('is the wish as it came when the tick agrees with the list', () => {
+    const served = buyer(3, 2, 1, { purchases: [{ name: 'Art', quantity: 1, mine: true, anonymous: false }, moeke] })
+    expect(withMine(served, 1, art)).toBe(served)
+  })
+
+  it('gives an owner’s row their own number only, and leaves a visitor’s as it came', () => {
+    const own = owner(3, 1)
+    const shown = withMine(own, 3, art)
+    expect(shown).toEqual({ ...own, mine: 3 })
+    // Nothing about what others bought reaches an owner's row this way.
+    expect(shown).not.toHaveProperty('bought')
+    expect(shown).not.toHaveProperty('purchases')
+    expect(isCheckedOff(shown)).toBe(true)
+    expect(withMine(own, 1, art)).toBe(own)
+    expect(withMine(anon, 1, art)).toBe(anon)
   })
 })

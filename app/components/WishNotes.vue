@@ -6,7 +6,7 @@ import type { BuyerWish } from '#shared/schemas/list'
 // list's owners and the wish's other owners. The field's label says so ("Art ziet dit niet"),
 // between its name and the field (FormField), so it is read before anything is typed.
 const props = defineProps<{ wish: BuyerWish, token: string, hiddenFrom: string[] }>()
-const emit = defineEmits<{ changed: [] }>()
+defineEmits<{ changed: [] }>()
 
 const { t, locale } = useI18n()
 const names = useNames()
@@ -19,36 +19,47 @@ const hint = computed(() => props.hiddenFrom.length
   ? t('notes.hint', { names: names(props.hiddenFrom) }, props.hiddenFrom.length)
   : undefined)
 
+// A note shows under the others at the press and the field empties for the next one; the notes
+// on one wish go out in the order they were written (useListChanges). A refusal takes the note
+// away and puts what was written back in the field, above what is typed there now, with the
+// reason above it. An empty field still asks the server, which says what is missing.
+const changes = injectListChanges()
 const { form, pending, message, errors, run } = useForm(async () => {
-  await $fetch(`/api/lists/${props.token}/wishes/${props.wish.id}/notes`, { method: 'POST', body: { body: body.value } })
+  const text = body.value
+  if (!text.trim()) {
+    await $fetch(`/api/lists/${props.token}/wishes/${props.wish.id}/notes`, { method: 'POST', body: { body: text } })
+    return
+  }
   body.value = ''
-  emit('changed')
+  void changes.addNote(props.wish.id, text).then((failure) => {
+    if (failure === null) return
+    const parsed = parse(failure)
+    message.value = parsed.fields.body ? '' : parsed.message
+    errors.value = parsed.fields.body ? { body: parsed.fields.body } : {}
+    body.value = body.value.trim() ? `${text}\n${body.value}` : text
+  })
 })
 
-const deleting = ref<string | null>(null)
+// A note of your own goes at the press, with the button that was pressed: the focus goes to the
+// card's fold button, where it ended up once the list had it gone. A refusal brings the note
+// back and says why above the field. The list is fetched again either way (useListChanges).
+const root = useTemplateRef<HTMLElement>('root')
 async function remove(id: string) {
-  if (deleting.value) return
-  deleting.value = id
   message.value = ''
-  try {
-    await $fetch(`/api/notes/${id}`, { method: 'DELETE' })
-  }
-  catch (error) {
-    message.value = parse(error).message
-  }
-  finally {
-    deleting.value = null
-    // Also after a failure: the note may already be gone.
-    emit('changed')
-  }
+  const failed = changes.removeNote(props.wish.id, id)
+  const row = root.value?.closest('.wish-row')
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) row?.querySelector<HTMLElement>('.wish-fold')?.focus()
+  const failure = await failed
+  if (failure !== null) message.value = parse(failure).message
 }
 </script>
 
 <template>
-  <div class="wish-notes">
+  <div ref="root" class="wish-notes">
     <h4 v-if="wish.notes.length" :id="`${fieldId}-title`" class="wish-label">{{ t('notes.title') }}</h4>
     <ul v-if="wish.notes.length" class="wish-notes-list" :aria-labelledby="`${fieldId}-title`">
-      <li v-for="note in wish.notes" :key="note.id" class="note">
+      <li v-for="note in wish.notes" :key="changes.keyOf(note.id)" class="note">
         <header>
           <!-- No author: the account that wrote it is deleted. -->
           <strong>{{ note.mine ? t('purchase.you') : note.author ?? t('purchase.someone') }}</strong>
@@ -59,7 +70,6 @@ async function remove(id: string) {
             class="icon-button"
             :aria-label="t('notes.delete')"
             :title="t('notes.delete')"
-            :aria-disabled="deleting === note.id || undefined"
             @click="remove(note.id)"
           >
             <AppIcon name="close" />

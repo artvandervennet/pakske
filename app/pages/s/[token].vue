@@ -26,7 +26,9 @@ const token = String(route.params.token)
 const api = `/api/santa/${encodeURIComponent(token)}`
 // An address no group has answers 404; the page then has nothing, and says so.
 const { data, refresh } = await useFetch<SantaView>(api)
-const group = computed(() => (data.value?.role === 'member' ? data.value : null))
+// A new name shows at the press, as a list's does; a refusal puts the server's back.
+const changes = useChanges(refresh)
+const group = computed(() => (data.value?.role === 'member' ? { ...data.value, title: changes.shown('title', data.value.title) } : null))
 const guest = computed(() => (data.value?.role === 'guest' ? data.value : null))
 
 const guestTitle = computed(() => {
@@ -152,18 +154,25 @@ async function startRenaming() {
   await nextTick()
   renameField.value?.focus(true)
 }
+// The new name shows at the press, in the heading and the tab, and the field turns back into the
+// title. A refusal puts the old name back and opens the field again, with what was typed and
+// why it wasn't saved; the focus goes into it only from the title that took its place.
+const renameFailure = ref<{ text: string, reason: string } | null>(null)
+
 async function rename(text: string, saved: string): Promise<string | null> {
   const title = cleanText(text, 'line')
   if (title === saved) return null
-  try {
-    await $fetch<unknown>(api, { method: 'PATCH', body: { title } })
-    await refresh()
-    return null
-  }
-  catch (error) {
-    const parsed = parse(error)
-    return parsed.fields.title ?? parsed.message
-  }
+  renameFailure.value = null
+  const failure = await changes.change('title', title, value => $fetch<unknown>(api, { method: 'PATCH', body: { title: value } }))
+  if (failure === null) return null
+  const parsed = parse(failure)
+  const reason = parsed.fields.title ?? parsed.message
+  const onTitle = !document.activeElement || document.activeElement === document.body || document.activeElement === renameButton.value
+  renameFailure.value = { text, reason }
+  renaming.value = true
+  await nextTick()
+  if (onTitle) renameField.value?.focus()
+  return reason
 }
 async function onRenameDone(how: 'enter' | 'escape' | 'blur') {
   renaming.value = false
@@ -258,25 +267,19 @@ async function askToEnd(how: 'leave' | 'delete') {
   endDialog.value?.showModal()
 }
 
-async function onEndClose() {
+// At the yes the person goes to the page of groups, where this one is gone already (useLeaving);
+// the request follows, after a new name on its way. A refusal shows the group there again, with
+// a sentence that names it and says why.
+const goAway = useLeaving()
+
+function onEndClose() {
   const how = answer(endDialog.value)
-  if (how !== 'leave' && how !== 'delete') return
-  const request = how === 'delete'
-    ? () => $fetch<unknown>(api, { method: 'DELETE' })
-    : () => $fetch<unknown>(`${api}/leave`, { method: 'POST' })
+  if ((how !== 'leave' && how !== 'delete') || busy.value || !group.value) return
   busy.value = true
   actionError.value = ''
-  try {
-    await request()
-    await navigateTo(localePath('/santa'))
-  }
-  catch (error) {
-    actionError.value = parse(error).message
-    await refresh()
-  }
-  finally {
-    busy.value = false
-  }
+  void goAway.leave(`santa:${token}`, { title: group.value.title, how }, localePath('/santa'), () => changes.settled(), () => how === 'delete'
+    ? $fetch<unknown>(api, { method: 'DELETE' })
+    : $fetch<unknown>(`${api}/leave`, { method: 'POST' }))
 }
 </script>
 
@@ -297,6 +300,8 @@ async function onEndClose() {
             :label="t('santa.name')"
             :save="rename"
             :maxlength="80"
+            instant
+            :failure="renameFailure"
             @done="onRenameDone"
           />
         </template>

@@ -20,12 +20,34 @@ const hasPassword = computed(() => me.value?.hasPassword !== false)
 const displayName = ref(me.value?.displayName ?? '')
 const profileSaved = ref('')
 
-const profile = useForm(async () => {
-  profileSaved.value = ''
-  await $fetch('/api/me', { method: 'PATCH', body: { displayName: displayName.value } })
-  await refreshSession()
-  profileSaved.value = t('settings.saved')
-})
+// The name is saved at the press: "Opgeslagen" shows at once and the button doesn't wait. Saving
+// again before the answer sends only the latest name (createSync). A refusal takes "Opgeslagen"
+// away and says why at the field, which keeps what was typed.
+const nameChanges = useChanges(refreshMe)
+const profileForm = ref<HTMLFormElement>()
+const profileMessage = ref('')
+const profileErrors = ref<Record<string, string>>({})
+const profile = { form: profileForm, message: profileMessage, errors: profileErrors, run: saveName }
+
+async function saveName() {
+  profileMessage.value = ''
+  profileErrors.value = {}
+  const saved = t('settings.saved')
+  profileSaved.value = saved
+  const failure = await nameChanges.change('displayName', displayName.value,
+    value => $fetch('/api/me', { method: 'PATCH', body: { displayName: value } }))
+  if (failure === null) {
+    // The session carries the name to the rest of the site.
+    await refreshSession()
+    return
+  }
+  if (profileSaved.value === saved) profileSaved.value = ''
+  const parsed = parse(failure)
+  profileMessage.value = parsed.message
+  profileErrors.value = parsed.fields
+  await nextTick()
+  profileForm.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
 
 // Another address: Firebase mails the new one a link, and nothing changes before that link is
 // clicked. Until then this page keeps showing the address the account has.
@@ -178,7 +200,7 @@ function openDelete() {
               </FormField>
               <div class="actions">
                 <art-button>
-                  <button type="submit" :aria-disabled="profile.pending.value || undefined">{{ t('settings.save') }}</button>
+                  <button type="submit">{{ t('settings.save') }}</button>
                 </art-button>
               </div>
               <p class="form-message" role="status">{{ profileSaved }}</p>

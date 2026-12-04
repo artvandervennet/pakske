@@ -74,6 +74,15 @@ export const listPatchInput = z.object({
   note: optionalText(1000).optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
+/** A new group of wishes on a list: its name, like a list's title. */
+export const sectionInput = z.object({ title: listInput.shape.title })
+
+/** A change to a group: its name, or whether it opens folded, or both. Only what is sent changes. */
+export const sectionPatchInput = z.object({
+  title: sectionInput.shape.title.optional(),
+  folded: z.boolean('invalid').optional(),
+}).refine(change => Object.values(change).some(value => value !== undefined), 'required')
+
 // A list's address, as the page holds it. Whether it is the person's own list is the rule's to say.
 const listToken = z.string('required').min(1, 'required').max(64, 'too_long')
 
@@ -135,8 +144,8 @@ export const inviteInput = z.discriminatedUnion('kind', [
 ])
 
 /**
- * Some wishes on a list, for reordering or deleting them together: each once, and at most 200,
- * the number of wishes a list can show at a time (MAX_LIVE_WISHES).
+ * Some wishes on a list, for deleting them together: each once, and at most 200, the number of
+ * wishes a list can show at a time (MAX_LIVE_WISHES).
  */
 export const wishIdsInput = z.strictObject({
   wishIds: z.array(z.number('invalid').int('invalid').positive('invalid'), 'required')
@@ -144,6 +153,26 @@ export const wishIdsInput = z.strictObject({
     .max(200, 'too_long')
     .refine(ids => new Set(ids).size === ids.length, 'invalid'),
 })
+
+/**
+ * A list's new order, from an owner's edit mode: the wishes without a group, then the groups in
+ * their new order, each with its wishes. Every wish and every group at most once, at most 200
+ * wishes in all (MAX_LIVE_WISHES) and 30 groups (MAX_SECTIONS), and something to put in order.
+ */
+export const listOrderInput = z.strictObject({
+  wishIds: z.array(wishId, 'required').max(200, 'too_long'),
+  sections: z.array(z.strictObject({
+    id: z.number('invalid').int('invalid').positive('invalid'),
+    wishIds: z.array(wishId, 'required').max(200, 'too_long'),
+  }), 'invalid').max(30, 'too_long').default([]),
+})
+  .refine(layout => layout.wishIds.length + layout.sections.length > 0, 'required')
+  .refine(layout => layout.wishIds.length + layout.sections.reduce((sum, section) => sum + section.wishIds.length, 0) <= 200, 'too_long')
+  .refine((layout) => {
+    const ids = [...layout.wishIds, ...layout.sections.flatMap(section => section.wishIds)]
+    return new Set(ids).size === ids.length
+  }, 'invalid')
+  .refine(layout => new Set(layout.sections.map(section => section.id)).size === layout.sections.length, 'invalid')
 
 // Deleting a wish or a list may say that whoever bought something there shouldn't keep seeing it
 // (shared/utils/kept-for-buyers.ts). Left out, they do, for a while.
@@ -206,12 +235,16 @@ const wishFields = {
   quantity: amount.nullable(),
 }
 
-/** A new wish. Only the title is needed; an absent amount means one. */
+/**
+ * A new wish. Only the title is needed; an absent amount means one. `section` is the group it
+ * goes into on the list; left out, it goes into none.
+ */
 export const wishInput = z.object({
   title: wishFields.title,
   description: wishFields.description.default(null),
   urls: wishFields.urls.default([]),
   quantity: wishFields.quantity.default(1),
+  section: z.number('invalid').int('invalid').positive('invalid').optional(),
 })
 
 /**
@@ -261,6 +294,8 @@ export const noticeIdsInput = z.strictObject({
 })
 
 export type WishInput = z.infer<typeof wishInput>
+export type SectionInput = z.infer<typeof sectionInput>
+export type SectionPatchInput = z.infer<typeof sectionPatchInput>
 export type WishPatchInput = z.infer<typeof wishPatchInput>
 export type ImportInput = z.infer<typeof importInput>
 export type ListTarget = z.infer<typeof targetInput>

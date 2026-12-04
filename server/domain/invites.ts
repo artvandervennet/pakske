@@ -7,7 +7,7 @@ import { DomainError } from './errors'
 import { areFriends } from './friends'
 import { assertListRoom, listMyLists, ownedListId, ownersOfList, targetListId, wishesMarkedOn } from './lists'
 import { addNotice } from './notices'
-import { assertRoom, onListNow, ownsWish, putOnList, settleOwners } from './placement'
+import { assertRoom, inListOrder, onListNow, ownsWish, putOnList, settleOwners } from './placement'
 import { toPublicWish } from './public-wishes'
 import { copyWishOnto } from './sharing'
 import { newListToken } from './tokens'
@@ -47,12 +47,12 @@ type InviteState = InviteView['state']
 
 /** The wishes of the link that are on its list now, in the list's order. */
 function wishesStillOn(db: Db, inviteId: number, listId: number) {
-  return db.select({ wish: wishes }).from(inviteWishes)
+  return inListOrder(db.select({ wish: wishes }).from(inviteWishes)
     .innerJoin(wishes, eq(wishes.id, inviteWishes.wishId))
     .innerJoin(listWishes, and(eq(listWishes.wishId, wishes.id), eq(listWishes.listId, listId)))
     .innerJoin(lists, eq(lists.id, listWishes.listId))
     .where(and(eq(inviteWishes.inviteId, inviteId), onListNow))
-    .orderBy(asc(listWishes.position), asc(wishes.createdAt), asc(wishes.id))
+    .$dynamic())
     .all()
     .map(({ wish }) => wish)
 }
@@ -102,11 +102,11 @@ function usedBy(db: Db, inviteId: number, userId: number): boolean {
 function namedWishes(db: Db, listId: number, input: InviteInput): { id: number, title: string }[] {
   if (input.kind !== 'wishes') return []
   const wishIds = [...new Set(input.wishIds)]
-  const shown = db.select({ id: wishes.id, title: wishes.title }).from(listWishes)
+  const shown = inListOrder(db.select({ id: wishes.id, title: wishes.title }).from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .innerJoin(lists, eq(lists.id, listWishes.listId))
     .where(and(eq(listWishes.listId, listId), inArray(listWishes.wishId, wishIds), onListNow))
-    .orderBy(asc(listWishes.position), asc(wishes.createdAt), asc(wishes.id))
+    .$dynamic())
     .all()
   if (shown.length !== wishIds.length) throw new DomainError('not_found')
   return shown
