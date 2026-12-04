@@ -1,10 +1,13 @@
-import type { ListSection, ListView, WishView } from '../schemas/list'
+import type { BuyerWish, ListSection, ListThread, ListView, ThreadMessage, WishView } from '../schemas/list'
 
 // A list's page shows what its viewer changed before the server has it (useListChanges.ts): the
-// list as it came, with what is on its way laid over it. Only what the viewer typed or took away
-// is laid over: nothing here adds a row, a name or a number the list didn't have, so the page
-// never shows anyone more than the server sent them. A removal leaves a row out rather than
-// taking it off a copy, so a removal that is undone has the row back where the list has it.
+// list as it came, with what is on its way laid over it. Only what the viewer typed, added or
+// took away is laid over. A row it adds is the viewer's own (a wish or a group of theirs, a note
+// or a message they wrote), with what they typed and their own name: nothing here adds a name or
+// a number the list didn't have, so the page never shows anyone more than the server sent them.
+// A row that was added shows until the list has it, by the id the server gave it. A removal
+// leaves a row out rather than taking it off a copy, so a removal that is undone has the row back
+// where the list has it.
 
 /** What is on its way for one wish. A field that is there holds the value to show. */
 export interface WishPending {
@@ -18,6 +21,10 @@ export interface WishPending {
   unlinked?: number[]
   /** The viewer's own notes on it being deleted, by id. */
   notesGone?: string[]
+  /** Notes the viewer wrote on it, under the others; on a buyer's row only. */
+  notesAdded?: BuyerWish['notes']
+  /** Its photo being removed. */
+  image?: null
 }
 
 /** What is on its way for one group. */
@@ -39,6 +46,16 @@ export interface ListPending {
   messagesGone?: string[]
   /** Conversations an owner is deleting, by id. */
   threadsGone?: string[]
+  /** Wishes the viewer added, each at the bottom of its block, until the list has them. */
+  wishesAdded?: WishView[]
+  /** Groups the viewer added, after the others, until the list has them. */
+  sectionsAdded?: ListSection[]
+  /**
+   * Messages the viewer wrote, at the end of the conversation `thread`. Someone who doesn't own
+   * the list has one conversation at most: theirs, whatever its id, and it starts here (with a
+   * local id while the server makes it) when the list has none. An owner never starts one.
+   */
+  messagesAdded?: { thread: string, message: ThreadMessage }[]
 }
 
 const has = <T extends object>(pending: T, key: keyof T) => Object.hasOwn(pending, key)
@@ -64,8 +81,16 @@ function overlayWish(wish: WishView, pending: WishPending): WishView {
     shown.sharedWith = sharedWith
     shown.coOwners = shown.coOwners.filter(other => !pending.unlinked!.includes(other.id))
   }
+  if (has(pending, 'image')) {
+    shown.image = null
+    shown.imageFromLink = false
+  }
   if (shown.role === 'buyer' && pending.notesGone?.length) {
     shown.notes = shown.notes.filter(note => !pending.notesGone!.includes(note.id))
+  }
+  if (shown.role === 'buyer' && pending.notesAdded?.length) {
+    const known = new Set(wish.role === 'buyer' ? wish.notes.map(note => note.id) : [])
+    shown.notes = [...shown.notes, ...pending.notesAdded.filter(note => !known.has(note.id))]
   }
   return shown
 }
@@ -84,8 +109,13 @@ export function overlayList(
   const wishes = pending.wishes ?? new Map<number, WishPending>()
   const sections = pending.sections ?? new Map<number, SectionPending>()
   const ownersGone = pending.ownersGone ?? []
+  // An added row the list has by now is the list's: it shows where the list has it.
+  const wishesAdded = (pending.wishesAdded ?? []).filter(wish => !view.wishes.some(other => other.id === wish.id))
+  const sectionsAdded = (pending.sectionsAdded ?? []).filter(section => !view.sections.some(other => other.id === section.id))
+  const messagesAdded = pending.messagesAdded ?? []
   if (!has(pending, 'title') && !has(pending, 'note') && !ownersGone.length && !wishes.size && !sections.size
-    && !pending.messagesGone?.length && !pending.threadsGone?.length) return view
+    && !pending.messagesGone?.length && !pending.threadsGone?.length
+    && !wishesAdded.length && !sectionsAdded.length && !messagesAdded.length) return view
 
   const shown: ListView = { ...view }
   if (has(pending, 'title')) shown.title = pending.title!
@@ -107,8 +137,8 @@ export function overlayList(
   }
 
   const goneSections = new Set([...sections].filter(([, change]) => change.gone).map(([id]) => id))
-  if (sections.size) {
-    shown.sections = view.sections.flatMap((section): ListSection[] => {
+  if (sections.size || sectionsAdded.length) {
+    shown.sections = [...view.sections, ...sectionsAdded].flatMap((section): ListSection[] => {
       const change = sections.get(section.id)
       if (!change) return [section]
       if (change.gone) return []
@@ -117,11 +147,12 @@ export function overlayList(
     })
   }
 
-  if (wishes.size || goneSections.size) {
+  if (wishes.size || goneSections.size || wishesAdded.length) {
     // A deleted group's wishes are without a group. The server moves them to the bottom of the
-    // list, in the order they had, so they come after every other wish here too.
+    // list, in the order they had, so they come after every other wish here too. A wish that was
+    // added goes to the bottom as well, after those: the server puts it last, in its block.
     const loosened: WishView[] = []
-    shown.wishes = view.wishes.flatMap((wish): WishView[] => {
+    const lay = (wish: WishView): WishView[] => {
       const change = wishes.get(wish.id)
       if (change?.gone) return []
       const loose = wish.section !== null && goneSections.has(wish.section)
@@ -139,20 +170,34 @@ export function overlayList(
         return []
       }
       return [next]
-    })
-    shown.wishes.push(...loosened)
+    }
+    shown.wishes = view.wishes.flatMap(lay)
+    shown.wishes.push(...loosened.splice(0), ...wishesAdded.flatMap(lay), ...loosened)
   }
 
   const messagesGone = pending.messagesGone ?? []
   const threadsGone = pending.threadsGone ?? []
-  if (view.threads && (messagesGone.length || threadsGone.length)) {
+  if (view.threads && (messagesGone.length || threadsGone.length || messagesAdded.length)) {
     // A conversation whose last message goes is gone, as the server has it.
-    shown.threads = view.threads.flatMap((thread) => {
+    let threads = view.threads.flatMap((thread): ListThread[] => {
       if (threadsGone.includes(thread.id)) return []
       if (!thread.messages.some(message => messagesGone.includes(message.id))) return [thread]
       const messages = thread.messages.filter(message => !messagesGone.includes(message.id))
       return messages.length ? [{ ...thread, messages }] : []
     })
+    for (const { thread, message } of messagesAdded) {
+      let at = threads.findIndex(other => other.id === thread)
+      // Someone who doesn't own the list has one conversation with its owners at most: the one
+      // the list has, or one the server just made, which the list doesn't have yet.
+      if (at === -1 && !view.viewerOwnsList) {
+        if (!threads.length) threads = [{ id: thread, messages: [] }]
+        at = 0
+      }
+      const target = threads[at]
+      if (!target || target.messages.some(other => other.id === message.id)) continue
+      threads = threads.with(at, { ...target, messages: [...target.messages, message] })
+    }
+    shown.threads = threads
   }
   return shown
 }

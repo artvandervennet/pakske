@@ -161,6 +161,22 @@ export function orderBody(sequence: ListSequence): { wishIds: number[], sections
   }
 }
 
+/**
+ * The order to send, with the ids the server gave to rows added at the press (`real`, from
+ * shared/utils/temp-ids.ts). A row the server refused, or that has no id yet, is left out, and a
+ * refused group with the wishes under it: the server keeps what a save leaves out where it was.
+ */
+export function realOrder(body: ReturnType<typeof orderBody>, real: (id: number) => number | null): ReturnType<typeof orderBody> {
+  const known = (id: number) => {
+    const to = real(id)
+    return to !== null && to >= 0 ? [to] : []
+  }
+  return {
+    wishIds: body.wishIds.flatMap(known),
+    sections: body.sections.flatMap(section => known(section.id).map(id => ({ id, wishIds: section.wishIds.flatMap(known) }))),
+  }
+}
+
 /** Where a wish is, to say so: its group (null for none), its place in that block from 1, and the block's size. */
 export function placeOf(sequence: ListSequence, wishId: number, sections: ListSection[]): { section: ListSection | null, n: number, total: number } | null {
   const index = sequence.indexOf(wishKey(wishId))

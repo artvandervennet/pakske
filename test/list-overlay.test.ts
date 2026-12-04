@@ -138,6 +138,73 @@ describe('a list as it shows while changes are on their way', () => {
     expect(overlayList(served, { messagesGone: [], threadsGone: [] }).threads).toBe(threads)
   })
 
+  it('adds a wish the viewer added at the bottom of its block, and a group after the others', () => {
+    const added = owner(-1, 10, { title: 'Lego' })
+    const loose = owner(-2, null, { title: 'Sokken' })
+    const shown = overlayList(view(), { wishesAdded: [added, loose], sectionsAdded: [{ id: -3, title: 'Nieuwe groep', folded: false }] })
+    expect(shape(shown)).toEqual([[null, [1, 2, -2]], [10, [3, 4, -1]], [20, [5]], [-3, []]])
+  })
+
+  it('adds a row only until the list has it, also a list asked for before it was saved', () => {
+    const served = view()
+    const shown = overlayList(served, { wishesAdded: [owner(2, null, { title: 'Lego' })], sectionsAdded: [{ id: 10, title: 'Nieuwe groep', folded: false }] })
+    expect(ids(shown)).toEqual([1, 2, 3, 4, 5])
+    expect(shown.wishes[1]).toBe(served.wishes[1])
+    expect(shown.sections).toEqual(served.sections)
+  })
+
+  it('lays what is on its way over an added wish and group too', () => {
+    const shown = overlayList(view(), {
+      wishesAdded: [owner(57, -3)],
+      sectionsAdded: [{ id: -3, title: 'Nieuwe groep', folded: false }],
+      wishes: new Map([[57, { title: 'Duplo' }]]),
+      sections: new Map([[-3, { title: 'Spelletjes' }]]),
+    })
+    expect(shown.sections.at(-1)).toEqual({ id: -3, title: 'Spelletjes', folded: false })
+    expect(shown.wishes.at(-1)).toMatchObject({ id: 57, title: 'Duplo', section: -3 })
+    const gone = overlayList(view(), { wishesAdded: [owner(57)], wishes: new Map([[57, { gone: true }]]) })
+    expect(ids(gone)).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('adds a note of the viewer’s own under the others, on a buyer’s row only', () => {
+    const note = { id: 'tmp-1', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true }
+    const earlier = { ...note, id: 'n1', mine: false, author: 'Papa' }
+    const shown = overlayList(view({ wishes: [buyer(1, { notes: [earlier] }), owner(2)] }), {
+      wishes: new Map([[1, { notesAdded: [note] }], [2, { notesAdded: [note] }]]),
+    })
+    expect((shown.wishes[0] as BuyerWish).notes).toEqual([earlier, note])
+    expect(shown.wishes[1]).not.toHaveProperty('notes')
+    // Once the list has it, it is the list's.
+    const saved = { ...note, id: 'n2' }
+    const later = overlayList(view({ wishes: [buyer(1, { notes: [earlier, saved] })] }), { wishes: new Map([[1, { notesAdded: [saved] }]]) })
+    expect((later.wishes[0] as BuyerWish).notes).toEqual([earlier, saved])
+  })
+
+  it('shows a photo that is being removed as gone, the shop’s cover too', () => {
+    const shown = overlayList(view({ wishes: [owner(1, null, { image: '/uploads/a.jpg', imageFromLink: false })] }), { wishes: new Map([[1, { image: null }]]) })
+    expect(shown.wishes[0]).toMatchObject({ image: null, imageFromLink: false })
+  })
+
+  it('adds a message to its conversation, and starts the viewer’s own when they have none', () => {
+    const message = (id: string, mine = true) => ({ id, fromOwner: false, owner: null, mine, body: 'Hoi', createdAt: base.createdAt })
+    const first = overlayList(view({ viewerOwnsList: false, threads: [] }), { messagesAdded: [{ thread: 'tmp-2', message: message('tmp-1') }] })
+    expect(first.threads).toEqual([{ id: 'tmp-2', messages: [message('tmp-1')] }])
+    // The server's conversation came in meanwhile: a buyer has one, and the message joins it.
+    const own = { id: 't1', messages: [message('a')] }
+    const joined = overlayList(view({ viewerOwnsList: false, threads: [own] }), { messagesAdded: [{ thread: 'tmp-2', message: message('tmp-1') }] })
+    expect(joined.threads).toEqual([{ id: 't1', messages: [message('a'), message('tmp-1')] }])
+    // The server made the conversation and the list doesn't have it yet: it shows by its real id.
+    const made = overlayList(view({ viewerOwnsList: false, threads: [] }), { messagesAdded: [{ thread: 't9', message: message('m1') }] })
+    expect(made.threads).toEqual([{ id: 't9', messages: [message('m1')] }])
+    // An owner answers in the conversation it names, and never starts one.
+    const threads = [{ id: 't1', messages: [message('a', false)] }, { id: 't2', messages: [message('b', false)] }]
+    const answered = overlayList(view({ threads }), { messagesAdded: [{ thread: 't2', message: message('c') }, { thread: 'tmp-5', message: message('d') }] })
+    expect(answered.threads).toEqual([threads[0], { id: 't2', messages: [message('b', false), message('c')] }])
+    // Once the conversation has it, it is the list's.
+    const saved = overlayList(view({ threads }), { messagesAdded: [{ thread: 't1', message: message('a') }] })
+    expect(saved.threads).toEqual(threads)
+  })
+
   it('keeps the same object for a changed wish while what is on its way stays the same', () => {
     const served = view()
     const cache = new WeakMap<WishView, { key: string, shown: WishView }>()

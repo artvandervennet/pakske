@@ -238,4 +238,37 @@ describe('a change that shows before the server has it', () => {
     expect(sync.held).toBeNull()
     expect(failures).toHaveLength(1)
   })
+
+  it('holds what the server answered for a row added at the press, until a newer list has it', async () => {
+    type Row = { id: number, title: string } | null
+    let answer: (made: { id: number }) => void = () => {}
+    const saved: Row[] = []
+    const sync = createSync<Row>(() => new Promise<{ id: number }>(resolve => (answer = resolve)), {
+      changed: () => {},
+      saved: row => saved.push(row),
+      failed: () => {},
+    }, { took: (row, made) => row && { ...row, id: (made as { id: number }).id } })
+    const before = syncStamp()
+    const done = sync.want({ id: -1, title: 'Lego' })
+    expect(sync.shown(null)).toEqual({ id: -1, title: 'Lego' })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    answer({ id: 57 })
+    expect(await done).toBe(true)
+    expect(sync.shown(null)).toEqual({ id: 57, title: 'Lego' })
+    expect(saved).toEqual([{ id: 57, title: 'Lego' }])
+    // A list asked for before the server made the row doesn't have it: the row stays.
+    sync.refreshed(before)
+    expect(sync.shown(null)).toEqual({ id: 57, title: 'Lego' })
+    sync.refreshed(syncStamp())
+    expect(sync.held).toBeNull()
+  })
+
+  it('takes a row added at the press away again when the server refuses it', async () => {
+    const { server, sync } = setup<{ id: number } | null>()
+    const done = sync.want({ id: -1 })
+    await server.settle()
+    await server.refuse(new Error('section_limit'))
+    expect(await done).toBe(false)
+    expect(sync.shown(null)).toBeNull()
+  })
 })

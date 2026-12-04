@@ -62,6 +62,11 @@ export function createSync<T>(
     refusalDropsWaiting?: boolean
     /** Whether two values are the same, for values that aren't plain ones (the links of a wish). */
     same?: (a: T, b: T) => boolean
+    /**
+     * The value the server took, from what it answered: a row added at the press takes the id
+     * the server gave it, and shows with that one until a list that has the row comes in.
+     */
+    took?: (target: T, answer: unknown) => T
   } = {},
 ): Sync<T> {
   const same = options.same ?? Object.is
@@ -76,9 +81,10 @@ export function createSync<T>(
     running = { target, waiters }
     // A request that throws before it is sent fails like one the server refused.
     Promise.resolve().then(() => send(target)).then(
-      () => {
+      (answer) => {
         const done = running!
-        confirmed = { value: target, at: syncStamp() }
+        const value = options.took ? options.took(target, answer) : target
+        confirmed = { value, at: syncStamp() }
         const next = waiting
         waiting = null
         running = null
@@ -88,7 +94,7 @@ export function createSync<T>(
           for (const waiter of next?.waiters ?? []) waiter(true)
         }
         for (const waiter of done.waiters) waiter(true)
-        hooks.saved(target)
+        hooks.saved(value)
         hooks.changed()
       },
       (error: unknown) => {

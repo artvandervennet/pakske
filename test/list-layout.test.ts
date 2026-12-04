@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListSection, WishView } from '../shared/schemas/list'
-import { blocksInSequence, blocksOf, moveWish, orderBody, placeOf, putWishes, sectionStep, sequenceOf, wishStep } from '../shared/utils/list-layout'
+import { blocksInSequence, blocksOf, moveWish, orderBody, placeOf, putWishes, realOrder, sectionStep, sequenceOf, wishStep } from '../shared/utils/list-layout'
 
 const base = {
   title: 'Boek',
@@ -217,6 +217,23 @@ describe('the order a save sends', () => {
 
   it('has no groups for a list without them', () => {
     expect(orderBody(['wish-2', 'wish-1'])).toEqual({ wishIds: [2, 1], sections: [] })
+  })
+})
+
+describe('an order with rows added at the press', () => {
+  const real = new Map<number, number | null>([[-1, 57], [-2, null], [-3, 12], [-4, null]])
+  const current = (id: number) => (real.has(id) ? real.get(id)! : id)
+
+  it('sends the ids the server gave, and leaves out a refused wish, and a refused group with what is in it', () => {
+    const body = orderBody(['wish-2', 'wish--1', 'wish--2', 'section-10', 'wish-3', 'section--3', 'wish-4', 'section--4', 'wish-5'])
+    expect(realOrder(body, current)).toEqual({
+      wishIds: [2, 57],
+      sections: [{ id: 10, wishIds: [3] }, { id: 12, wishIds: [4] }],
+    })
+  })
+
+  it('leaves out an id that has none yet', () => {
+    expect(realOrder(orderBody(['wish-1', 'wish--9']), current)).toEqual({ wishIds: [1], sections: [] })
   })
 })
 
