@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 const isProd = process.env.NODE_ENV === 'production'
 
 // Sets the saved colour scheme before the stylesheets apply, so the page never flashes the wrong one.
@@ -91,6 +93,12 @@ export default defineNuxtConfig({
       { code: 'nl', language: 'nl-BE', name: 'Nederlands', file: 'nl.json' },
       { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' },
     ],
+  },
+
+  nitro: {
+    // The changelog page and its feed read CHANGELOG.md (server/utils/changelog.ts). The server
+    // runs from a folder without the repository, so the build takes that one file along.
+    serverAssets: [{ baseName: 'changelog', dir: fileURLToPath(new URL('.', import.meta.url)), pattern: 'CHANGELOG.md' }],
   },
 
   typescript: { strict: true },

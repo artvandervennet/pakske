@@ -20,6 +20,7 @@ const localePath = useLocalePath()
       <LocaleSwitcher />
       <nav :aria-label="t('footer.label')">
         <NuxtLink :to="localePath('/about')">{{ t('footer.about') }}</NuxtLink>
+        <NuxtLink :to="localePath('/changelog')">{{ t('footer.changelog') }}</NuxtLink>
         <NuxtLink :to="localePath('/privacy')">{{ t('footer.privacy') }}</NuxtLink>
         <NuxtLink :to="localePath('/terms')">{{ t('footer.terms') }}</NuxtLink>
         <NuxtLink :to="localePath('/accessibility')">{{ t('footer.accessibility') }}</NuxtLink>

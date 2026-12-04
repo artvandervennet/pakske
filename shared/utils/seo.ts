@@ -11,7 +11,7 @@ export const SITE_LANGUAGES = [
 ] as const
 
 /** The pages search engines may index, as the default language has them. */
-export const INDEXED_PAGES = ['/', '/about', '/privacy', '/terms', '/accessibility'] as const
+export const INDEXED_PAGES = ['/', '/about', '/changelog', '/privacy', '/terms', '/accessibility'] as const
 
 /** A page's address in one language: "/about" in English is "/en/about", "/" is "/en". */
 export function pathIn(prefix: string, page: string): string {
@@ -28,6 +28,9 @@ export function indexedPage(path: string): string | null {
   const language = SITE_LANGUAGES.find(({ prefix }) => prefix && (bare === prefix || bare.startsWith(`${prefix}/`)))
   return language ? bare.slice(language.prefix.length) || '/' : bare
 }
+
+/** The changelog's feed in each language. It says what the changelog page says, so anyone may fetch and keep it. */
+export const CHANGELOG_FEEDS: string[] = SITE_LANGUAGES.map(language => `${pathIn(language.prefix, '/changelog')}/feed.xml`)
 
 /** The same page in each language, as whole addresses, for hreflang and the sitemap. */
 export function alternates(origin: string, page: string): { language: string, href: string }[] {
@@ -66,6 +69,7 @@ export function robotsTxt(origin: string): string {
     ...PAGE_ASSETS.map(path => `Allow: ${path}`),
     // A search engine fetches the sitemap only where this file lets it, like any other address.
     'Allow: /sitemap.xml$',
+    ...CHANGELOG_FEEDS.map(path => `Allow: ${path}$`),
     // "/*" and not "/": a proxy may put a group of its own above this file, for every crawler,
     // that allows "/" (Cloudflare's managed robots.txt does). A crawler merges the groups, and
     // between two rules of the same length it follows the one that allows. The longer rule wins.

@@ -17,6 +17,8 @@ const props = defineProps<{
   /** The words that go along with it in the device's share sheet. */
   text?: string
   note?: string
+  /** The address of a feed of the same thing, for a feed reader; left out where there is none. */
+  feed?: string | null
   people?: SheetPerson[]
   /** What pressing a person does, as the name of the row for a screen reader. */
   peopleLabel?: string
@@ -94,6 +96,17 @@ defineExpose({ open, close: () => dialog.value?.close(), isOpen: () => !!dialog.
         <art-button variant="secondary">
           <button type="button" :aria-disabled="path ? undefined : 'true'" @click="whenReady">
             <AppIcon name="share" />{{ t('share.more') }}
+          </button>
+        </art-button>
+      </art-share>
+
+      <art-share v-if="feed" class="sheet-action" nosheet :url="feed" :copied-label="t('share.feedCopied')" :manual-label="t('share.feedManual')">
+        <art-button variant="secondary">
+          <button type="button">
+            <span class="wordings">
+              <span data-when="copy"><AppIcon name="feed" />{{ t('share.feed') }}</span>
+              <span data-when="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
+            </span>
           </button>
         </art-button>
       </art-share>

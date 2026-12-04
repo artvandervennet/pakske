@@ -53,5 +53,6 @@ jobs:
       # .changeset/config.json it only makes the tag, and only when that version has none yet.
       - uses: changesets/action@v2.1.2
         with:
-          version-script: pnpm changeset version
+          # the day of the release goes in shared/data/release-dates.json, for the changelog page
+          version-script: pnpm changeset version && node scripts/stamp-changelog.mjs
           publish-script: pnpm changeset publish

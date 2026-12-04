@@ -37,6 +37,8 @@ The site asks for nothing sensitive, but a title, a note or a message is free te
 
 A shop behind a wish's link gets a request from the server, never from a visitor, until that visitor follows the link. An import works the same way: the server asks the shop for the pages behind the links someone pastes, which can be a wishlist they share there, and keeps only what that person then puts on their list.
 
+A feed reader that someone gives a list's link fetches the list's feed: what a visitor without an account sees, and nothing about who gives what ([who sees what](who-sees-what.md)). The site sends nothing to a reader by itself. What a reader keeps, and where a reader that runs as a service fetches from, is with whoever runs the reader; the privacy page tells owners so.
+
 Two things to check once at these companies: that Google Analytics is off for the Firebase project (Pakske doesn't use it), and that the R2 bucket's jurisdiction is the EU.
 
 ## When someone asks for their data

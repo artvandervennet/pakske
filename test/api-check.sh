@@ -231,6 +231,23 @@ status_of /en/accessibility; check "… and the English one" 200; has "… in En
 status_of /about; check "a visitor opens the about page" 200; has "… in Dutch" "Wat Pakske is"; has "… which the footer links to" 'href="/about"'
 status_of /en/about; check "… and the English one" 200; has "… in English" "What Pakske is"; has "… which links to the English terms" 'href="/en/terms"'
 
+echo "── the changelog and the feeds"
+status_of /changelog; check "a visitor opens the changelog" 200; has "… with the first release" 'id="v1.0.0"'; has "… which the footer links to" 'href="/changelog"'; has "… and which names its feed" 'type="application/rss+xml" title="Wat er veranderd is" href="/changelog/feed.xml"'
+status_of /en/changelog; check "… and the English one" 200; has "… which names the English feed" 'href="/en/changelog/feed.xml"'
+status_of /changelog/feed.xml; check "the changelog's feed is there" 200; has "… with an item for the first release" '<guid isPermaLink="false">release-1.0.0</guid>'; has "… that points to the page" "<link>$BASE/changelog#v1.0.0</link>"
+status_of /en/changelog/feed.xml; check "… and the English one" 200; has "… that points to the English page" "<link>$BASE/en/changelog</link>"
+if curl -s -D - -o /dev/null "$BASE/changelog/feed.xml" | grep -qiE '^(x-robots-tag|cache-control: private)'; then bad "the changelog's feed is closed or private"; else ok "the changelog's feed may be fetched and kept by anyone"; fi
+status_of "/l/$TOKEN/feed.xml"; check "a list has a feed" 200; has "… that points to the list" "<link>$BASE/l/$TOKEN</link>"
+for secret in Moeke Zus geheimpje; do lacks "… and has no '$secret'" "$secret"; done
+cp "$BODY" "$TMP/feed-visitor"
+curl -s -D "$TMP/headers" -o "$BODY" -b "$TMP/sis.jar" "$BASE/l/$TOKEN/feed.xml"
+if cmp -s "$BODY" "$TMP/feed-visitor"; then ok "someone who is logged in gets the visitor's feed, byte for byte"; else bad "the feed depends on who asks"; fi
+if grep -qi 'cache-control: private, no-store' "$TMP/headers" && grep -qi 'x-robots-tag: noindex' "$TMP/headers"; then ok "a list's feed is never cached or indexed"; else bad "a list's feed may be cached or indexed"; fi
+if grep -qi '^set-cookie:' "$TMP/headers"; then bad "fetching a feed sets a cookie"; else ok "fetching a feed remembers nothing"; fi
+status_of "/en/l/$TOKEN/feed.xml"; check "… and an English one" 200; has "… that points to the English page" "<link>$BASE/en/l/$TOKEN</link>"
+status_of /l/JpCenY6Oea7uXrqEHNWwKQ/feed.xml; check "a list that doesn't exist has no feed" 404
+page page-visitor; has "a list's page names its feed" "type=\"application/rss+xml\""
+
 echo "── search engines: the pages about the site, and nothing else"
 status_of /robots.txt; check "robots.txt is there" 200; has "… names the sitemap by its whole address" "Sitemap: $BASE/sitemap.xml"; has "… and closes the rest" "Disallow: /"
 status_of /sitemap.xml; check "the sitemap is there" 200; has "… with the English about page" "<loc>$BASE/en/about</loc>"; lacks "… and no list" "/l/"

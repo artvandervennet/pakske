@@ -11,6 +11,8 @@ describe('the pages search engines may index', () => {
   it.each([
     ['/', '/'],
     ['/about', '/about'],
+    ['/changelog', '/changelog'],
+    ['/en/changelog', '/changelog'],
     ['/privacy', '/privacy'],
     ['/terms', '/terms'],
     ['/accessibility', '/accessibility'],
@@ -40,6 +42,8 @@ describe('the pages search engines may index', () => {
     '/forgot',
     '/auth/action',
     '/api/home',
+    '/changelog/feed.xml',
+    '/l/JpCenY6Oea7uXrqEHNWwKQ/feed.xml',
     '/api/lists/abc',
     '/uploads/abc.jpg',
     '/en/settings',
@@ -59,7 +63,7 @@ describe('robots.txt', () => {
 
   it('closes everything to search engines but the indexed pages and what they load', () => {
     expect(everyone).toContain('Disallow: /*')
-    for (const path of ['/', '/about', '/privacy', '/terms', '/accessibility', '/en', '/en/about', '/en/privacy', '/en/terms', '/en/accessibility']) {
+    for (const path of ['/', '/about', '/changelog', '/en/changelog', '/privacy', '/terms', '/accessibility', '/en', '/en/about', '/en/privacy', '/en/terms', '/en/accessibility']) {
       expect(everyone).toContain(`Allow: ${path}$`)
     }
     expect(everyone).toContain('Allow: /_nuxt/')
@@ -91,13 +95,18 @@ describe('robots.txt', () => {
       const longest = Math.max(...matches.map(rule => rule.length))
       return matches.some(rule => rule.length === longest && rule.allow)
     }
-    for (const path of ['/', '/en', '/about', '/en/terms', '/_nuxt/entry.js', '/preview.png', '/sitemap.xml']) expect(allowed(path), path).toBe(true)
-    for (const path of ['/l/JpCenY6Oea7uXrqEHNWwKQ', '/lists', '/settings', '/j/abc', '/aboutx', '/api/home', '/uploads/a.jpg']) expect(allowed(path), path).toBe(false)
+    for (const path of ['/', '/en', '/about', '/en/terms', '/_nuxt/entry.js', '/preview.png', '/sitemap.xml', '/changelog', '/changelog/feed.xml', '/en/changelog/feed.xml']) expect(allowed(path), path).toBe(true)
+    for (const path of ['/l/JpCenY6Oea7uXrqEHNWwKQ', '/lists', '/settings', '/j/abc', '/aboutx', '/api/home', '/uploads/a.jpg', '/l/JpCenY6Oea7uXrqEHNWwKQ/feed.xml', '/changelog/feed.xmlx']) expect(allowed(path), path).toBe(false)
   })
 
   it('points to the sitemap by its whole address, and lets search engines fetch it', () => {
     expect(robots).toContain(`Sitemap: ${origin}/sitemap.xml`)
     expect(everyone).toContain('Allow: /sitemap.xml$')
+  })
+
+  it('lets anyone fetch the changelog\'s feed, and no list\'s', () => {
+    expect(everyone).toContain('Allow: /changelog/feed.xml$')
+    expect(everyone).toContain('Allow: /en/changelog/feed.xml$')
   })
 })
 
@@ -110,6 +119,7 @@ describe('the sitemap', () => {
       `${origin}/`, `${origin}/about`, `${origin}/en`, `${origin}/en/about`,
       `${origin}/en/privacy`, `${origin}/en/terms`, `${origin}/privacy`, `${origin}/terms`,
       `${origin}/accessibility`, `${origin}/en/accessibility`,
+      `${origin}/changelog`, `${origin}/en/changelog`,
     ].sort())
   })
 

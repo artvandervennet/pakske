@@ -132,6 +132,9 @@
     "none": "Geen meldingen."
   },
   "share": {
+    "feed": "Feedlink kopiëren",
+    "feedCopied": "Feedlink gekopieerd",
+    "feedManual": "Kopieer deze feedlink",
     "copy": "Link kopiëren",
     "copied": "Link gekopieerd",
     "copiedShort": "Gekopieerd",
@@ -724,11 +727,21 @@
   "footer": {
     "label": "Over deze site",
     "about": "Over Pakske",
+    "changelog": "Wijzigingen",
     "privacy": "Privacy",
     "terms": "Voorwaarden",
     "accessibility": "Toegankelijkheid",
     "issue": "Klopt er iets niet, of mis je iets? {link}.",
     "issueLink": "Maak een issue aan op GitHub"
+  },
+  "changelog": {
+    "title": "Wat er veranderd is",
+    "lead": "Elke versie van Pakske, met wat erbij kwam en wat hersteld is. De regels zelf zijn in het Engels.",
+    "features": "Nieuw",
+    "fixes": "Hersteld",
+    "follow": "Wil je een nieuwe versie in een feedlezer zien, geef die dan het adres van deze pagina of de {link}.",
+    "feed": "RSS-feed",
+    "empty": "Er is nog geen versie opgeschreven."
   },
   "about": {
     "title": "Over Pakske",
@@ -819,6 +832,7 @@
       "title": "Wie wat ziet",
       "link": "Iedereen die de link van een lijst heeft, ziet de lijst, de wensen erop en de namen van de eigenaars, ook zonder account. Wie de link heeft, kan hem doorgeven.",
       "preview": "Stuurt iemand de link van een lijst in een chatapp, dan haalt die app de pagina op om die bij het bericht te tonen: de naam van de lijst, de namen van de eigenaars en hoeveel wensen erop staan. Dat blijft in de chat staan, ook nadat de lijst gewijzigd of verwijderd is.",
+      "feed": "Elke lijst heeft op haar link een feed, voor een feedlezer: de naam en de notitie van de lijst, en elke wens erop met beschrijving, links, foto en groep, zoals een bezoeker zonder account ze ziet. Er staat niet in wie wat geeft. Een lezer houdt bij wat hij ophaalde, ook nadat een wens van de lijst is gehaald, en een lezer die als dienst draait haalt de link van de lijst op vanaf zijn eigen servers. Met een nieuwe link stopt ook de feed.",
       "buyers": "Wie ingelogd is, ziet bij andermans wensen wie wat geeft, met naam en notities. Geef je anoniem, dan staat er “Iemand anders” waar je naam zou staan.",
       "owners": "De eigenaars van een wens zien nooit wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is.",
       "messages": "Schrijf je naar de eigenaars van een lijst, dan lezen zij dat zonder je naam: de site zegt hun nooit wie het schreef. Wie het schreef, staat wel in de database, en je eigen woorden kunnen je verraden. Hun antwoord komt met hun naam.",
