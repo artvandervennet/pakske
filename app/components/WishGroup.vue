@@ -67,9 +67,10 @@ async function rename(text: string, saved: string): Promise<string | null> {
   if (failure === null) return null
   const parsed = parse(failure)
   const reason = parsed.fields.title ?? parsed.message
+  renameFailure.value = { text, reason }
+  // Edit mode has no field: it opens with the text and its reason once edit mode ends.
   if (props.editMode) return reason
   const onName = !document.activeElement || document.activeElement === document.body || document.activeElement === renameButton.value
-  renameFailure.value = { text, reason }
   renaming.value = true
   await nextTick()
   if (onName) field.value?.focus()
@@ -80,6 +81,7 @@ async function rename(text: string, saved: string): Promise<string | null> {
 // the name is the button again.
 watch(() => props.editMode, (on) => {
   if (on) renaming.value = false
+  else if (renameFailure.value) renaming.value = true
 })
 
 // A group someone opens or folds by its heading grows to its height or shrinks away (`data-fold`,
@@ -97,6 +99,7 @@ function press() {
 
 async function onRenameDone(how: 'enter' | 'escape' | 'blur') {
   renaming.value = false
+  renameFailure.value = null
   // After leaving the field by clicking elsewhere, the focus is where that click put it.
   if (how === 'blur') return
   await nextTick()

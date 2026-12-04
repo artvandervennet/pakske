@@ -31,12 +31,14 @@ const failure = ref<{ index: number, text: string, reason: string } | null>(null
 const saverAt = (index: number) => async (text: string): Promise<string | null> => {
   const change = linkChange(saved.value, index, text)
   if (!change) return null
-  failure.value = null
+  if (failure.value?.index === index) failure.value = null
   const reason = await props.saving.save(change)
   if (!reason) return null
-  // Another link being typed keeps its field; the reason is then said under the links.
+  // Another link being typed keeps its field; the reason is said under the links, and this
+  // link's field opens with the text once that one is done.
   if (editing.value !== null && editing.value !== index) {
     error.value = reason
+    failure.value = { index, text, reason }
     return reason
   }
   // The focus goes into the field only from where the field's own Enter left it.
@@ -51,7 +53,6 @@ const saverAt = (index: number) => async (text: string): Promise<string | null> 
 
 async function change(index: number) {
   error.value = ''
-  failure.value = null
   editing.value = index
   await nextTick()
   // Only one link is a field at a time, so the one field in here is the one just opened.
@@ -68,11 +69,15 @@ function focusButton(index: number) {
 }
 
 async function onDone(index: number, how: 'enter' | 'escape' | 'blur') {
-  editing.value = null
+  // A link refused while this field was open gets its field back now, with what was typed.
+  const waiting = failure.value && failure.value.index !== index ? failure.value : null
+  if (!waiting) failure.value = null
+  editing.value = waiting?.index ?? null
   // After leaving the field by clicking elsewhere, the focus is where that click put it.
   if (how === 'blur') return
   await nextTick()
-  focusButton(index)
+  if (waiting) root.value?.querySelector<HTMLInputElement>('input')?.focus()
+  else focusButton(index)
 }
 
 // A field left with a change by this very click shows that change already, so the links this
