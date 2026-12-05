@@ -19,7 +19,8 @@ import type { ListSection } from '#shared/schemas/list'
 // inside the other. In edit mode the heading is only text and the group is open; the page puts
 // the group's handle beside it (the `handle` slot), outside the heading so that the heading's
 // name stays the group's. The heading's box is where a dragged row can land under it
-// (`data-order-key`, useDragReorder).
+// (`data-order-key`, useDragReorder); the handle drags the whole <section>, which the drag finds
+// as the heading's parent.
 const props = defineProps<{
   section: ListSection | null
   /** How many wishes the viewer has in the group. */

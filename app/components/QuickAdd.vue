@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import type { Drafts } from '#shared/utils/refused-drafts'
+
 // The last row of a list: a + that turns into the new row itself. At rest it is a button that
 // looks like a row; activated, the row's title is a field with the cursor in it. Enter adds and
 // opens the next new row, so several can be typed one after another. Escape, or leaving the
 // row empty, brings the + back; leaving it with text adds.
 //
 // Two ways to add. With `send` the row shows at once: the field empties at Enter, ready for the
-// next one, and `send` answers once the server did, null or the reason it refused. A refused text
-// comes back into the field with its reason; when something else is being typed there, it waits
-// until that one is added, so nothing typed is lost. Without `send` the parent does the request on
-// `add` and passes `pending` while it runs and `error` when it failed, and the text stays until
-// the request worked.
+// next one. A refused text is kept by the parent in `drafts`, at `place`, and comes back into the
+// field with its reason, also when this row was gone when the refusal came (useRefusedDraft);
+// when something else is being typed there, it waits until that one is added, so nothing typed
+// is lost. A row that goes with a refused text in it gives it back. Without `send` the parent does
+// the request on `add` and passes `pending` while it runs and `error` when it failed, and the text
+// stays until the request worked.
 const props = defineProps<{
   /** What the + says at rest: "Voeg iets toe". */
   label: string
@@ -17,8 +20,12 @@ const props = defineProps<{
   fieldLabel: string
   pending?: boolean
   error?: string
-  /** Adds at once; answers null when the server took it, else why it didn't. */
-  send?: (title: string) => Promise<string | null>
+  /** Adds at once; a refusal comes back through `drafts`. */
+  send?: (title: string) => unknown
+  /** Where the parent keeps refused texts (shared/utils/refused-drafts.ts), with `send`. */
+  drafts?: Drafts
+  /** This row's place in `drafts`. */
+  place?: string
   /**
    * The id of what tells this row apart from others with the same words, such as the heading of
    * the group it adds to: a screen reader says it after the + and the field.
@@ -58,6 +65,7 @@ async function start() {
 async function close(refocus: boolean) {
   open.value = false
   title.value = ''
+  titleRefused.value = false
   returned.length = 0
   dismissed.value = true
   if (!refocus) return
@@ -98,22 +106,44 @@ async function add() {
   if (!props.pending) finish()
 }
 
-async function sendNow(value: string) {
+// Whether the text in the field is one that came back refused, not one being typed.
+const titleRefused = ref(false)
+
+function sendNow(value: string) {
   refusal.value = ''
   // A text that came back waits for its turn in the field.
   title.value = returned.shift() ?? ''
+  titleRefused.value = title.value !== ''
   // Left the field (it was added on blur): the + comes back, unless a text waits to be added.
   if (document.activeElement !== input.value && !title.value) open.value = false
-  const reason = await props.send!(value)
-  if (reason === null) return
-  refusal.value = reason
-  dismissed.value = false
-  if (open.value && title.value.trim()) returned.push(value)
-  else {
-    title.value = value
-    open.value = true
-  }
+  props.send!(value)
 }
+
+useRefusedDraft({
+  drafts: () => (props.send ? props.drafts : undefined),
+  place: () => props.place,
+  take(refused) {
+    const last = refused.at(-1)
+    if (!last) return
+    refusal.value = last.reason
+    dismissed.value = false
+    const texts = refused.map(one => one.text)
+    if (!open.value || !title.value.trim()) {
+      title.value = texts.shift() ?? ''
+      titleRefused.value = true
+      open.value = true
+    }
+    returned.push(...texts)
+  },
+  // Escape dismissed them (close), and an Enter sent the one in the field.
+  held: () => [...(titleRefused.value && title.value.trim() ? [title.value.trim()] : []), ...returned]
+    .map(text => ({ text, reason: refusal.value || lastReason, onField: false })),
+})
+// The reason of the last refusal, for texts still waiting once the field shows no reason.
+let lastReason = ''
+watch(refusal, (reason) => {
+  if (reason) lastReason = reason
+})
 
 watch(() => props.pending, (pending) => {
   if (!pending && sent.value) finish()

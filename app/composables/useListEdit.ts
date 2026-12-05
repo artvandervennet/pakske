@@ -45,6 +45,18 @@ export function useListEdit(options: {
   // such request starts (`hold`).
   const holding = ref(0)
   const busy = computed(() => holding.value > 0)
+  // How many requests whose refusal goes in `error` are on their way. The page says `error` also
+  // once edit mode has ended, so ending or starting it again doesn't clear it while one may still
+  // be refused.
+  let reporting = 0
+
+  /** Counts `work` as a request whose refusal goes in `error`, until it is answered. */
+  function reports<T>(work: Promise<T>): Promise<T> {
+    reporting++
+    const done = () => reporting--
+    void work.then(done, done)
+    return work
+  }
 
   /** Runs a request that changes the list, with the page busy until it is done. */
   async function hold<T>(work: () => Promise<T>): Promise<T> {
@@ -163,7 +175,7 @@ export function useListEdit(options: {
     options.open.clear()
     if (!editing.value) {
       selected.clear()
-      error.value = ''
+      if (!reporting) error.value = ''
       orderError.value = ''
     }
     editing.value = true
@@ -175,7 +187,7 @@ export function useListEdit(options: {
     flushOrder()
     editing.value = false
     selected.clear()
-    error.value = ''
+    if (!reporting) error.value = ''
   }
 
   function toggle(id: number, on: boolean) {
@@ -194,7 +206,7 @@ export function useListEdit(options: {
     if (!wishIds.length) return
     error.value = ''
     selected.clear()
-    const failure = await options.removeWishes(wishIds, how.clearForBuyers === true)
+    const failure = await reports(options.removeWishes(wishIds, how.clearForBuyers === true))
     if (failure === null) return
     error.value = parse(failure).message
     if (!editing.value) return
@@ -218,7 +230,7 @@ export function useListEdit(options: {
     if (kind === 'wish' && selected.delete(from) && to !== null) selected.add(to)
   }
 
-  return { editing, selected, error, orderError, busy, hold, queue, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved, swap }
+  return { editing, selected, error, orderError, busy, hold, reports, queue, chosen, enter, leave, toggle, deleteSelected, order, orderPending, move, arrange, saveOrder, orderSaved, swap }
 }
 
 export type ListEdit = ReturnType<typeof useListEdit>

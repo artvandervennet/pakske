@@ -164,6 +164,19 @@ describe('the owner and visitors who are not logged in', () => {
     expect(getListView(busy.db, busy.token, null)!.sections).toEqual([])
   })
 
+  it('deletes a group with its wishes the same way whether or not anyone bought or wrote', () => {
+    for (const clearForBuyers of [false, true]) {
+      const quiet = world(false)
+      const busy = world(true)
+      for (const { db, token, art, presents } of [quiet, busy]) {
+        expect(codeOf(() => deleteSection(db, art.id, token, presents.id, { withWishes: true, clearForBuyers }))).toBeUndefined()
+      }
+      expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
+      expect(getListView(busy.db, busy.token, null)).toEqual(getListView(quiet.db, quiet.token, null))
+      expect(wishIn(getListView(busy.db, busy.token, busy.art.id), busy.book.id)).toBeUndefined()
+    }
+  })
+
   it('gives the same list to the owner after their own tick was refused', () => {
     const quiet = world(false)
     const busy = world(true)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListSection, WishView } from '../shared/schemas/list'
-import { blocksInSequence, blocksOf, moveWish, orderBody, placeOf, putWishes, realOrder, sectionStep, sequenceOf, wishStep } from '../shared/utils/list-layout'
+import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep } from '../shared/utils/list-layout'
 
 const base = {
   title: 'Boek',
@@ -178,6 +178,78 @@ describe('moving a group', () => {
     expect(sectionStep(layout, 30, 'down')).toBeNull()
     expect(sectionStep(layout, 30, 'bottom')).toBeNull()
     expect(sectionStep(layout, 99, 'up')).toBeNull()
+  })
+})
+
+describe('moving a group to a place among the groups', () => {
+  it('counts the place among the other groups, under the wishes without a group', () => {
+    expect(moveSection(layout, 10, 2)).toEqual(['wish-1', 'wish-2', 'wish-3', 'section-20', 'section-30', 'wish-6', 'section-10', 'wish-4', 'wish-5'])
+    expect(moveSection(layout, 30, 0)).toEqual(['wish-1', 'wish-2', 'wish-3', 'section-30', 'wish-6', 'section-10', 'wish-4', 'wish-5', 'section-20'])
+    expect(moveSection(layout, 30, 1)).toEqual(['wish-1', 'wish-2', 'wish-3', 'section-10', 'wish-4', 'wish-5', 'section-30', 'wish-6', 'section-20'])
+  })
+
+  it('is nothing at the place the group has already, or for a group the sequence doesn’t have', () => {
+    expect(moveSection(layout, 20, 1)).toBeNull()
+    expect(moveSection(layout, 99, 0)).toBeNull()
+  })
+
+  it('keeps a place past either end at that end', () => {
+    expect(moveSection(layout, 10, 9)!.slice(-3)).toEqual(['section-10', 'wish-4', 'wish-5'])
+    expect(moveSection(layout, 30, -2)!.slice(3, 5)).toEqual(['section-30', 'wish-6'])
+  })
+
+  it('moves a group whose id is still a local one', () => {
+    expect(moveSection(['wish-1', 'section-10', 'section--3', 'wish--5'], -3, 0)).toEqual(['wish-1', 'section--3', 'wish--5', 'section-10'])
+  })
+})
+
+// Games (10) is dragged; the other two groups are on screen from 100 to 200 (Leeg, 20) and from
+// 260 to 400 (Books, 30), each listed with its key and its box.
+describe('where a dragged group lands', () => {
+  const stops = [{ key: 'section-20', top: 100, bottom: 200 }, { key: 'section-30', top: 260, bottom: 400 }]
+
+  it('goes before the first other group whose middle is below the pointer, or after the last', () => {
+    expect(sectionDrop(layout, 10, stops, 120)).toEqual({ to: 0, stop: 0 })
+    expect(sectionDrop(layout, 10, stops, 160)).toEqual({ to: 1, stop: 1 })
+    expect(sectionDrop(layout, 10, stops, 340)).toEqual({ to: 2, stop: 2 })
+    expect(sectionDrop(layout, 10, stops, 900)).toEqual({ to: 2, stop: 2 })
+  })
+
+  it('counts the place by the groups’ keys, under the wishes without a group', () => {
+    const others = [{ key: 'section-10', top: 100, bottom: 200 }, { key: 'section-20', top: 260, bottom: 300 }]
+    expect(sectionDrop(layout, 30, others, 50)).toEqual({ to: 0, stop: 0 })
+    expect(sectionDrop(layout, 30, others, 170)).toEqual({ to: 1, stop: 1 })
+  })
+
+  it('is the place the group has already on either side of it', () => {
+    const others = [{ key: 'section-10', top: 100, bottom: 200 }, { key: 'section-30', top: 260, bottom: 400 }]
+    expect(sectionDrop(layout, 20, others, 160)).toEqual({ to: 1, stop: 1 })
+    expect(sectionDrop(layout, 20, others, 300)).toEqual({ to: 1, stop: 1 })
+    expect(moveSection(layout, 20, 1)).toBeNull()
+  })
+
+  it('has nowhere else to go when it is the only group', () => {
+    expect(sectionDrop(['wish-1', 'section-10', 'wish-2'], 10, [], 500)).toEqual({ to: 0, stop: 0 })
+  })
+
+  it('goes nowhere for a group the sequence doesn’t have, or before a stop it doesn’t know', () => {
+    expect(sectionDrop(layout, 99, stops, 160).to).toBe(-1)
+    expect(sectionDrop(layout, 10, [{ key: 'section-77', top: 100, bottom: 200 }], 50).to).toBe(-1)
+  })
+
+  it('moves the group with its wishes and leaves the wishes without a group in front', () => {
+    const { to } = sectionDrop(layout, 10, stops, 340)
+    expect(moveSection(layout, 10, to)).toEqual(['wish-1', 'wish-2', 'wish-3', 'section-20', 'section-30', 'wish-6', 'section-10', 'wish-4', 'wish-5'])
+  })
+})
+
+describe('where a group is, for saying it', () => {
+  it('is its place among the groups from 1, and how many there are', () => {
+    expect(sectionPlaceOf(layout, 20)).toEqual({ n: 2, total: 3 })
+  })
+
+  it('is nothing for a group the sequence doesn’t have', () => {
+    expect(sectionPlaceOf(layout, 99)).toBeNull()
   })
 })
 

@@ -28,14 +28,25 @@ function setPreview(blob: Blob | null) {
   preview.value = blob ? URL.createObjectURL(blob) : null
 }
 
-watch(() => props.wish.image, () => setPreview(null))
+// A photo on its way keeps its preview: the list may come in with the removal before it (the photo
+// waits for that removal), or with the shop's cover. Once it is saved, the next picture that
+// comes in replaces the preview.
+watch(() => props.wish.image, () => {
+  if (!busy.value) setPreview(null)
+})
 onBeforeUnmount(() => setPreview(null))
 
 function choose() {
   if (!busy.value) input.value?.click()
 }
 
-async function onFile() {
+// The upload counts as on its way for the list's changes (`settled`), so a new link waits for it
+// rather than leaving it to send the photo to the old address.
+function onFile() {
+  void changes.track(upload())
+}
+
+async function upload() {
   const file = input.value?.files?.[0]
   if (!file) return
   error.value = ''
@@ -58,6 +69,12 @@ async function onFile() {
     if (reason) {
       error.value = reason
       setPreview(null)
+    }
+    // A removal refused meanwhile said why; the photo that is saved now replaces what it was about.
+    // The list was fetched again before `run` answered, so it shows the saved photo now.
+    else {
+      error.value = ''
+      if (props.wish.image) setPreview(null)
     }
   }
   finally {

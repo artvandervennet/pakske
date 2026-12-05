@@ -1,4 +1,5 @@
 import type { ListSection, WishView } from '../schemas/list'
+import { gapBefore } from './drag-gap'
 import { removedLast } from './wish-order'
 
 /**
@@ -125,16 +126,58 @@ function partsOf(sequence: ListSequence): { loose: ListSequence, sections: ListS
   return { loose, sections }
 }
 
-/** The sequence after one step of a group with its wishes among the groups, or null when it is there already. */
-export function sectionStep(sequence: ListSequence, sectionId: number, step: Step): ListSequence | null {
+/**
+ * The sequence with a group and its wishes moved to place `to` among the groups, counted without
+ * the group itself (0 is the first, under the wishes without a group), or null when it is there
+ * already. The wishes without a group stay in front of every group.
+ */
+export function moveSection(sequence: ListSequence, sectionId: number, to: number): ListSequence | null {
   const { loose, sections } = partsOf(sequence)
   const from = sections.findIndex(part => part[0] === sectionKey(sectionId))
   if (from === -1) return null
-  const to = { top: 0, up: from - 1, down: from + 1, bottom: sections.length - 1 }[step]
-  if (to === from || to < 0 || to >= sections.length) return null
   const [moved] = sections.splice(from, 1)
-  sections.splice(to, 0, moved!)
+  const at = Math.max(0, Math.min(to, sections.length))
+  if (at === from) return null
+  sections.splice(at, 0, moved!)
   return [...loose, ...sections.flat()]
+}
+
+/** The sequence after one step of a group with its wishes among the groups, or null when it is there already. */
+export function sectionStep(sequence: ListSequence, sectionId: number, step: Step): ListSequence | null {
+  const { sections } = partsOf(sequence)
+  const from = sections.findIndex(part => part[0] === sectionKey(sectionId))
+  if (from === -1) return null
+  const to = { top: 0, up: from - 1, down: from + 1, bottom: sections.length - 1 }[step]
+  if (to < 0 || to >= sections.length) return null
+  return moveSection(sequence, sectionId, to)
+}
+
+/** A group on screen while another is dragged: its key in the sequence and its box's top and bottom. */
+export interface SectionStop { key: string, top: number, bottom: number }
+
+/**
+ * Where a dragged group lands for a pointer at `y`, given the other groups in the order on screen
+ * (`stops`). It goes before the first of them whose middle is below the pointer, or after the
+ * last: `to` is that place among the groups without the dragged one, as `moveSection` takes it,
+ * counted by the stop's key, so it holds also if the page shows a group the sequence doesn't
+ * have. -1 when there is no such place. `stop` is the same place among `stops` (their length for
+ * after the last): where the gap opens on screen. A group can't land among the wishes without a
+ * group, nor inside another group.
+ */
+export function sectionDrop(sequence: ListSequence, sectionId: number, stops: SectionStop[], y: number): { to: number, stop: number } {
+  const key = sectionKey(sectionId)
+  const keys = sequence.filter(isSection)
+  const stop = gapBefore(stops, y)
+  if (!keys.includes(key)) return { to: -1, stop }
+  const rest = keys.filter(other => other !== key)
+  return { to: stop === stops.length ? rest.length : rest.indexOf(stops[stop]!.key), stop }
+}
+
+/** Where a group is, to say so: its place among the groups from 1, and how many groups there are. */
+export function sectionPlaceOf(sequence: ListSequence, sectionId: number): { n: number, total: number } | null {
+  const keys = sequence.filter(isSection)
+  const index = keys.indexOf(sectionKey(sectionId))
+  return index === -1 ? null : { n: index + 1, total: keys.length }
 }
 
 /**

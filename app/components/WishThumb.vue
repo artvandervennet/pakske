@@ -1,18 +1,16 @@
 <script setup lang="ts">
 // The small picture at the start of a row. Without one, a study in two of Gesso's paints.
-// The paints come from the id alone, so the server and the browser draw the same one and a
-// wish keeps its colours when the list changes around it.
+// The paints come from the id alone (studyOf), so the server and the browser draw the same one
+// and a wish keeps its colours when the list changes around it.
 const props = defineProps<{ wish: { id: number, image: string | null } }>()
 
 const study = computed(() => {
-  const first = props.wish.id % 8
-  // Three paints along the wheel: far enough apart to tell the two halves apart.
-  const second = (first + 3) % 8
+  const { first, second, angle } = studyOf(props.wish.id)
   return {
     // The rule shade of a paint: the paints themselves are too close to the page after dark.
-    '--study-a': `var(--paint-${first + 1}-rule)`,
-    '--study-b': `var(--paint-${second + 1}-rule)`,
-    '--study-angle': `${45 + (props.wish.id % 4) * 45}deg`,
+    '--study-a': `var(--paint-${first}-rule)`,
+    '--study-b': `var(--paint-${second}-rule)`,
+    '--study-angle': `${angle}deg`,
   }
 })
 </script>
