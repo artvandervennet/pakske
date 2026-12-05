@@ -184,6 +184,9 @@ export const deleteInput = z.strictObject({ clearForBuyers })
 /** Deleting several wishes of a list together. */
 export const wishesDeleteInput = z.strictObject({ ...wishIdsInput.shape, clearForBuyers })
 
+/** Deleting a group: its wishes stay on the list without one, unless `withWishes` takes them off too. */
+export const sectionDeleteInput = z.strictObject({ withWishes: z.boolean('invalid').optional(), clearForBuyers })
+
 /**
  * Which of a link's wishes to take: each once, and no more than a link can hold. The ceiling is
  * a refinement because zod's own `max` ends the parse, and the union below then reports no field.
@@ -296,6 +299,7 @@ export const noticeIdsInput = z.strictObject({
 export type WishInput = z.infer<typeof wishInput>
 export type SectionInput = z.infer<typeof sectionInput>
 export type SectionPatchInput = z.infer<typeof sectionPatchInput>
+export type SectionDeleteInput = z.infer<typeof sectionDeleteInput>
 export type WishPatchInput = z.infer<typeof wishPatchInput>
 export type ImportInput = z.infer<typeof importInput>
 export type ListTarget = z.infer<typeof targetInput>

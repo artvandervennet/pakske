@@ -90,6 +90,14 @@ describe('a list as it shows while changes are on their way', () => {
     expect(shown.wishes.find(wish => wish.id === 3)!.section).toBeNull()
   })
 
+  it('leaves out a group deleted with its wishes, and its wishes, also one added to it, and nothing else', () => {
+    const served = view()
+    const shown = overlayList(served, { sections: new Map([[10, { gone: true, withWishes: true }]]), wishesAdded: [owner(-1, 10), owner(-2, 20)] })
+    expect(shown.sections.map(section => section.id)).toEqual([20])
+    expect(shape(shown)).toEqual([[null, [1, 2]], [20, [5, -2]]])
+    expect(shown.wishes[0]).toBe(served.wishes[0])
+  })
+
   it('shows a group’s new name and whether it opens folded', () => {
     const served = view()
     const shown = overlayList(served, { sections: new Map([[20, { title: 'Strips', folded: false }]]) })

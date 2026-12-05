@@ -901,7 +901,10 @@ async function toggleFoldedForAll(close: boolean) {
 // took its place, else the one above, else the bar. A refusal brings the group back with its
 // wishes, and says why in the bar; the focus stays where it is then. A group that is gone
 // already counts as deleted (useListChanges).
-const sectionDelete = useTemplateRef<{ ask: (title: string) => Promise<boolean> }>('sectionDelete')
+// A group with wishes asks what happens to them: they stay without a group, or go with it, as a
+// delete in edit mode takes them off (with the same choice for buyers). Either shows at the yes.
+// A group that was just added is deleted once the server gave it its id (useListChanges).
+const sectionDelete = useTemplateRef<{ ask: (title: string, wishes?: number, elsewhere?: boolean) => Promise<{ withWishes: boolean, clearForBuyers: boolean } | null> }>('sectionDelete')
 
 async function deleteSection() {
   const section = menuSection.value
@@ -909,17 +912,19 @@ async function deleteSection() {
   // The dialog gives the focus back to what had it: the handle, not the menu that goes.
   sectionHandleOf(section.id)?.focus()
   sectionMenu.value?.hide()
-  if (!(await sectionDelete.value?.ask(section.title))) return
+  const inIt = blocks.value.find(block => block.section?.id === section.id)?.wishes ?? []
+  const choice = await sectionDelete.value?.ask(section.title, inIt.length, inIt.some(wish => wish.role === 'owner' && wish.alsoElsewhere))
+  if (!choice) return
   const keys = order.value.filter(key => key.startsWith('section-'))
   const at = keys.indexOf(`section-${section.id}`)
   const neighbour = keys[at + 1] ?? keys[at - 1]
   edit.error.value = ''
-  const done = t('listEdit.sectionDeleted', { title: section.title })
+  const done = t(choice.withWishes ? 'listEdit.sectionDeletedWithWishes' : 'listEdit.sectionDeleted', { title: section.title })
   barNote.value = done
   say(() => barNote.value)
   // Moves wait for the answer (`edit.busy`): a move saved meanwhile would put the group's wishes
   // outside it on the server, and leave the group empty if the delete is then refused.
-  const failed = edit.reports(edit.hold(() => changes.deleteSection(section.id)))
+  const failed = edit.reports(edit.hold(() => changes.deleteSection(section.id, choice)))
   await nextTick()
   const next = neighbour ? sectionHandleOf(Number(neighbour.slice('section-'.length))) : null
   ;(next ?? editCount.value)?.focus()

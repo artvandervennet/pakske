@@ -297,8 +297,14 @@
     "deleteSection": "Groep verwijderen",
     "deleteSectionTitle": "De groep “{title}” verwijderen?",
     "deleteSectionBody": "De wensen erin blijven op de lijst, zonder groep.",
+    "deleteSectionBodyDrop": "De groep en de wens erin verdwijnen van je lijst. Dat kun je niet ongedaan maken. | De groep en de wensen erin verdwijnen van je lijst. Dat kun je niet ongedaan maken.",
+    "deleteSectionWishes": "Wat gebeurt er met de wens erin? | Wat gebeurt er met de {n} wensen erin?",
+    "deleteSectionKeep": "Op de lijst houden",
+    "deleteSectionDrop": "Ook verwijderen",
     "deleteSectionConfirm": "Groep verwijderen",
+    "deleteSectionConfirmDrop": "Groep en wensen verwijderen",
     "sectionDeleted": "De groep “{title}” is weg. De wensen erin staan nog op de lijst, zonder groep.",
+    "sectionDeletedWithWishes": "De groep “{title}” is weg, met de wensen erin.",
     "orderFailed": "De nieuwe volgorde is niet bewaard. De lijst toont de laatst bewaarde volgorde."
   },
   "unlink": {

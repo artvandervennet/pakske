@@ -302,7 +302,7 @@ export function useListChanges(options: {
     })
 
   /** Whether the group is being deleted, or was deleted from this page. */
-  const sectionGoing = (sectionId: number) => (entries.get(`section:${now(sectionId)}:gone`)?.sync.held?.value as boolean | undefined) === true
+  const sectionGoing = (sectionId: number) => !!entries.get(`section:${now(sectionId)}:gone`)?.sync.held?.value
 
   /**
    * A group's new name. In the same line as its delete, so it can't arrive after it; a name that
@@ -323,16 +323,21 @@ export function useListChanges(options: {
     (draft, value) => (sectionOf(draft, sectionId).folded = value))
 
   /**
-   * Deletes a group; its wishes stay on the list, without a group. A group that is gone already
-   * is deleted as asked.
+   * Deletes a group; its wishes stay on the list, without a group, or with `withWishes` go off it
+   * too (gone for buyers at once with `clearForBuyers`, as a delete from edit mode). A group that
+   * is gone already is deleted as asked.
    */
-  const deleteSection = (sectionId: number) => change(`section:${now(sectionId)}:gone`, true,
+  const deleteSection = (sectionId: number, how: { withWishes?: boolean, clearForBuyers?: boolean } = {}) => change(`section:${now(sectionId)}:gone`, how,
     () => options.inOrder(async () => {
       const url = await sectionUrl(sectionId)
-      await $fetch(url, { method: 'DELETE' }).catch(error => goneAlready(error, { section: now(sectionId) }))
+      const body = how.withWishes ? { withWishes: true, ...(how.clearForBuyers && { clearForBuyers: true }) } : {}
+      await $fetch(url, { method: 'DELETE', body }).catch(error => goneAlready(error, { section: now(sectionId) }))
     }),
-    (draft, gone) => {
-      if (gone) sectionOf(draft, sectionId).gone = true
+    (draft, value) => {
+      if (!value) return
+      const section = sectionOf(draft, sectionId)
+      section.gone = true
+      if (value.withWishes) section.withWishes = true
     })
 
   /** Deletes a message of the viewer's own. A conversation left without one goes with it. */
