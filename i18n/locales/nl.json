@@ -295,6 +295,7 @@
     "moveSection": "Groep {title} verplaatsen",
     "moveSectionHelp": "Verplaats de groep met de pijltjestoetsen omhoog en omlaag, of druk op de knop voor meer.",
     "sectionPosition": "Groep {title}, {n} van {total}",
+    "sectionPicked": "Groep {title} opgepakt. Laat los waar hij moet komen, of druk op Escape om hem terug te zetten.",
     "sectionEmpty": "Nog geen wensen in deze groep.",
     "showFolded": "Dichtgevouwen tonen",
     "deleteSection": "Groep verwijderen",

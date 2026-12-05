@@ -599,6 +599,8 @@ const drag = useDragReorder({
   // After the press that ended it: opened inside that press, the menu would count it as a
   // press outside itself and close again.
   onTap: id => setTimeout(() => openMoveMenu(id, false)),
+  liftSection: onSectionLift,
+  dropSection: onSectionDrop,
 })
 
 // While a request changes the list (`edit.busy`) nothing moves: the request saves the order on
@@ -817,9 +819,9 @@ watch([edit.error, edit.orderError], ([error, orderError]) => {
   if (error || orderError) barNote.value = ''
 })
 
-// A group's handle, in edit mode: the arrow keys move the group with its wishes among the groups,
-// and pressing it opens its menu (SectionMenu.vue), which moves it, says whether it opens folded
-// for everyone, and deletes it. Groups are not dragged.
+// A group's handle, in edit mode: dragging it moves the group with its wishes among the groups
+// (useDragReorder), as do the arrow keys on it, and pressing it opens its menu (SectionMenu.vue),
+// which moves it, says whether it opens folded for everyone, and deletes it.
 const sectionMenu = useTemplateRef<{ open: (source: HTMLElement, byKeyboard: boolean) => void, hide: () => void, isOpen: () => boolean }>('sectionMenu')
 const menuSectionId = ref<number | null>(null)
 const sectionMenuOpen = ref(false)
@@ -832,8 +834,51 @@ const isFoldedForAll = (section: ListSection) => section.folded
 // Pressing the handle of the open menu closes it before the click comes (a press outside a
 // popover closes it): that click then leaves it closed rather than opening it again.
 let pressedOpen: number | null = null
-function onSectionHandleDown(section: ListSection) {
+function onSectionHandleDown(section: ListSection, event: PointerEvent) {
   pressedOpen = sectionMenu.value?.isOpen() && menuSectionId.value === section.id ? section.id : null
+  // The same press can become a drag of the group, once it moves; until then it is a click.
+  if (!edit.busy.value) drag.startSection(section.id, event)
+}
+
+/** A group's drag picked it up: its menu goes, and the click that ends the drag opens none. */
+function onSectionLift(sectionId: number) {
+  pressedOpen = null
+  sectionMenu.value?.hide()
+  const section = list.value.sections.find(other => other.id === sectionId)
+  if (section) say(() => t('listEdit.sectionPicked', { title: section.title }))
+}
+
+/**
+ * A dragged group was let go at place `to` among the other groups, or put back (null). It moves
+ * the way the menu moves it, and is saved in line with the other changes; dropped where it was,
+ * nothing is sent. Either way the page says where it is now.
+ */
+function onSectionDrop(sectionId: number, to: number | null): boolean {
+  const section = list.value.sections.find(other => other.id === sectionId)
+  const next = to === null || edit.busy.value ? null : moveSection(order.value, sectionId, to)
+  const handle = sectionHandleOf(sectionId)
+  const focused = handle !== null && document.activeElement === handle
+  if (next) {
+    edit.arrange(next)
+    edit.saveOrder()
+    // Moving the group in the page takes the focus off its handle: it goes back there.
+    if (focused) {
+      nextTick(() => {
+        const moved = sectionHandleOf(sectionId)
+        if (moved && document.activeElement !== moved) moved.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+      })
+    }
+  }
+  if (section) announceSectionPlace(section)
+  return next !== null
+}
+
+/** Says where the group is now among the groups. */
+function announceSectionPlace(section: ListSection) {
+  say(() => {
+    const place = sectionPlaceOf(order.value, section.id)
+    return place ? t('listEdit.sectionPosition', { title: section.title, ...place }) : ''
+  })
 }
 
 async function openSectionMenu(section: ListSection, event: MouseEvent) {
@@ -860,10 +905,7 @@ async function openSectionMenu(section: ListSection, event: MouseEvent) {
 async function moveSectionTo(section: ListSection, next: ListSequence, focusVisible = true) {
   edit.arrange(next)
   edit.saveOrder({ delay: 400 })
-  say(() => {
-    const keys = order.value.filter(key => key.startsWith('section-'))
-    return t('listEdit.sectionPosition', { title: section.title, n: keys.indexOf(`section-${section.id}`) + 1, total: keys.length })
-  })
+  announceSectionPlace(section)
   await nextTick()
   const handle = sectionHandleOf(section.id)
   handle?.closest('.wish-group')?.scrollIntoView({ block: 'nearest' })
@@ -1199,7 +1241,7 @@ async function addSection() {
                   aria-haspopup="menu"
                   :aria-expanded="sectionMenuOpen && menuSectionId === block.section.id ? 'true' : 'false'"
                   :style="menuSectionId === block.section.id ? 'anchor-name: --section-handle' : undefined"
-                  @pointerdown="onSectionHandleDown(block.section!)"
+                  @pointerdown="event => onSectionHandleDown(block.section!, event)"
                   @click="event => openSectionMenu(block.section!, event)"
                   @keydown="event => onSectionHandleKey(block.section!, event)"
                 >

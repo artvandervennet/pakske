@@ -295,6 +295,7 @@
     "moveSection": "Move the group {title}",
     "moveSectionHelp": "Use the up and down arrow keys to move the group, or press the button for more.",
     "sectionPosition": "Group {title}, {n} of {total}",
+    "sectionPicked": "Group {title} picked up. Let go where it should go, or press Escape to put it back.",
     "sectionEmpty": "No wishes in this group yet.",
     "showFolded": "Show folded",
     "deleteSection": "Delete group",
