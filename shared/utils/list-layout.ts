@@ -1,4 +1,5 @@
 import type { ListSection, WishView } from '../schemas/list'
+import { gapBefore } from './drag-gap'
 import { removedLast } from './wish-order'
 
 /**
@@ -159,26 +160,17 @@ export interface SectionStop { key: string, top: number, bottom: number }
  * (`stops`). It goes before the first of them whose middle is below the pointer, or after the
  * last: `to` is that place among the groups without the dragged one, as `moveSection` takes it,
  * counted by the stop's key, so it holds also if the page shows a group the sequence doesn't
- * have. -1 when there is no such place. `line` is where the drop line goes: on top of the first
- * group, halfway between two, or under the last. It is null where the group is already, since
- * dropping there changes nothing. A group can't land among the wishes without a group, nor inside
- * another group.
+ * have. -1 when there is no such place. `stop` is the same place among `stops` (their length for
+ * after the last): where the gap opens on screen. A group can't land among the wishes without a
+ * group, nor inside another group.
  */
-export function sectionDrop(sequence: ListSequence, sectionId: number, stops: SectionStop[], y: number): { to: number, line: number | null } {
+export function sectionDrop(sequence: ListSequence, sectionId: number, stops: SectionStop[], y: number): { to: number, stop: number } {
   const key = sectionKey(sectionId)
   const keys = sequence.filter(isSection)
-  const here = keys.indexOf(key)
-  if (here === -1) return { to: -1, line: null }
+  const stop = gapBefore(stops, y)
+  if (!keys.includes(key)) return { to: -1, stop }
   const rest = keys.filter(other => other !== key)
-  const stop = stops.findIndex(other => (other.top + other.bottom) / 2 > y)
-  const to = stop === -1 ? rest.length : rest.indexOf(stops[stop]!.key)
-  if (to === -1 || to === here || !stops.length) return { to, line: null }
-  const line = stop === 0
-    ? stops[0]!.top
-    : stop === -1
-      ? stops.at(-1)!.bottom
-      : (stops[stop - 1]!.bottom + stops[stop]!.top) / 2
-  return { to, line }
+  return { to: stop === stops.length ? rest.length : rest.indexOf(stops[stop]!.key), stop }
 }
 
 /** Where a group is, to say so: its place among the groups from 1, and how many groups there are. */

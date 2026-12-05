@@ -1551,7 +1551,7 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
 .wish-list.manageable .wish-head img { -webkit-user-drag: none; }
 
 /* Candidate for Gesso: moving rows. The handle at the end of a row in edit mode, the row lifted
-   while it follows the pointer, and a line where it will land. */
+   while it follows the pointer, and the others making way where it will land. */
 .wish-handle {
   all: unset;
   position: relative;
@@ -1576,41 +1576,47 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
 .menu > [aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .menu > [aria-disabled="true"]:hover { background: none; }
 :root.dragging-row, :root.dragging-row * { cursor: grabbing !important; }
-.wish-row.dragging {
+/* While something is dragged (useDragReorder) the list is `data-sorting`. The dragged row or
+   group follows the pointer by `--drag-y`, without delay. What lies between its old place and
+   the place it will land makes way by `--shift`, its room, so a gap shows there: rows and
+   headings for a row, whole groups for a group. They slide over --dur-dab on --ease-brush, quick
+   enough to keep up with a hand; with reduced motion they are there at once. Nothing is laid out
+   anew until the drop. Registered so a group's shift isn't also its heading's and rows'. */
+@property --shift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --drag-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --settle-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.wish-lists[data-sorting] :is(.wish-row, .wish-group-head, .wish-group-empty, .wish-group) { translate: 0 var(--shift); }
+@media (prefers-reduced-motion: no-preference) {
+  .wish-lists[data-sorting]:not([data-still]) :is(.wish-row, .wish-group-head, .wish-group-empty, .wish-group) {
+    transition: translate var(--dur-dab) var(--ease-brush);
+  }
+  /* At the drop, and when Escape puts it back, what moved glides from where it was. */
+  :is(.wish-row, .wish-group-head, .wish-group)[data-settling] { animation: drag-settle var(--dur-dab) var(--ease-brush); }
+}
+@keyframes drag-settle { from { translate: 0 var(--settle-y); } }
+.wish-lists[data-sorting] :is(.wish-row, .wish-group)[data-dragging] {
   position: relative;
   z-index: 3;
   pointer-events: none;
+  translate: 0 var(--drag-y);
+  transition: none;
+  will-change: translate;
   background: var(--surface-raised);
   box-shadow: var(--shadow-lifted);
   scale: 1.02;
 }
-.wish-lists[data-drop]::after {
-  content: "";
-  position: fixed;
-  z-index: 4;
-  inset-block-start: calc(var(--drop-y) - 2px);
-  inset-inline-start: var(--drop-x);
-  inline-size: var(--drop-w);
-  block-size: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-  pointer-events: none;
-}
-@media (forced-colors: active) { .wish-lists[data-drop]::after { background: Highlight; } }
+/* What glides back keeps to its keyframes, not the slide the others take, and stays on top. */
+.wish-lists[data-sorting] :is(.wish-row, .wish-group-head, .wish-group)[data-settling] { position: relative; z-index: 3; transition: none; }
+/* A shift makes each group a layer of its own: the group a dragged row comes from is raised
+   above the others, so the row stays on top wherever it is carried. */
+.wish-lists[data-sorting] .wish-group:has(.wish-row[data-dragging]) { position: relative; z-index: 3; }
+/* Measured as laid out, once at the pick-up: nothing is shifted or lifted for that moment. */
+.wish-lists[data-measuring] :is(.wish-row, .wish-group-head, .wish-group-empty, .wish-group) { translate: none !important; scale: none !important; }
 .wish-row.edit-mode:has(.joint-pick input:checked) { background: color-mix(in oklch, var(--accent) 10%, transparent); }
 /* A group's handle, beside its heading in edit mode, where a row has its own. It drags the group
    with its wishes the way a row's handle drags the row, and a press without moving opens the
    group's menu. A carried group (useDragReorder) is lifted like a row and folded to its heading,
    so the places it can go between the other groups are close together. */
-.wish-group[data-dragging] {
-  position: relative;
-  z-index: 3;
-  pointer-events: none;
-  translate: 0 var(--drag-y, 0px);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-lifted);
-  scale: 1.02;
-}
 .wish-group[data-dragging] > .wish-group-body { display: none; }
 /* "Dichtgevouwen tonen" in that menu: a box at the far end, ticked while the group opens folded. */
 .menu > .menu-check { justify-content: space-between; }

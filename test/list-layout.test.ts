@@ -208,32 +208,33 @@ describe('moving a group to a place among the groups', () => {
 describe('where a dragged group lands', () => {
   const stops = [{ key: 'section-20', top: 100, bottom: 200 }, { key: 'section-30', top: 260, bottom: 400 }]
 
-  it('goes before the first other group whose middle is below the pointer', () => {
-    expect(sectionDrop(layout, 10, stops, 120)).toEqual({ to: 0, line: null })
-    expect(sectionDrop(layout, 10, stops, 160)).toEqual({ to: 1, line: 230 })
-    expect(sectionDrop(layout, 10, stops, 340)).toEqual({ to: 2, line: 400 })
+  it('goes before the first other group whose middle is below the pointer, or after the last', () => {
+    expect(sectionDrop(layout, 10, stops, 120)).toEqual({ to: 0, stop: 0 })
+    expect(sectionDrop(layout, 10, stops, 160)).toEqual({ to: 1, stop: 1 })
+    expect(sectionDrop(layout, 10, stops, 340)).toEqual({ to: 2, stop: 2 })
+    expect(sectionDrop(layout, 10, stops, 900)).toEqual({ to: 2, stop: 2 })
   })
 
-  it('draws the line above the first group, halfway between two, or under the last', () => {
-    expect(sectionDrop(layout, 30, [{ key: 'section-10', top: 100, bottom: 200 }, { key: 'section-20', top: 260, bottom: 300 }], 50)).toEqual({ to: 0, line: 100 })
-    expect(sectionDrop(layout, 30, [{ key: 'section-10', top: 100, bottom: 200 }, { key: 'section-20', top: 260, bottom: 300 }], 170)).toEqual({ to: 1, line: 230 })
-    expect(sectionDrop(layout, 10, stops, 900)).toEqual({ to: 2, line: 400 })
+  it('counts the place by the groups’ keys, under the wishes without a group', () => {
+    const others = [{ key: 'section-10', top: 100, bottom: 200 }, { key: 'section-20', top: 260, bottom: 300 }]
+    expect(sectionDrop(layout, 30, others, 50)).toEqual({ to: 0, stop: 0 })
+    expect(sectionDrop(layout, 30, others, 170)).toEqual({ to: 1, stop: 1 })
   })
 
-  it('draws no line on either side of the place the group has already', () => {
+  it('is the place the group has already on either side of it', () => {
     const others = [{ key: 'section-10', top: 100, bottom: 200 }, { key: 'section-30', top: 260, bottom: 400 }]
-    expect(sectionDrop(layout, 20, others, 160)).toEqual({ to: 1, line: null })
-    expect(sectionDrop(layout, 20, others, 300)).toEqual({ to: 1, line: null })
-    expect(sectionDrop(layout, 20, others, 50)).toEqual({ to: 0, line: 100 })
+    expect(sectionDrop(layout, 20, others, 160)).toEqual({ to: 1, stop: 1 })
+    expect(sectionDrop(layout, 20, others, 300)).toEqual({ to: 1, stop: 1 })
+    expect(moveSection(layout, 20, 1)).toBeNull()
   })
 
-  it('has nowhere to go when it is the only group', () => {
-    expect(sectionDrop(['wish-1', 'section-10', 'wish-2'], 10, [], 500)).toEqual({ to: 0, line: null })
+  it('has nowhere else to go when it is the only group', () => {
+    expect(sectionDrop(['wish-1', 'section-10', 'wish-2'], 10, [], 500)).toEqual({ to: 0, stop: 0 })
   })
 
-  it('goes nowhere for a group the sequence doesn’t have, or past a stop it doesn’t know', () => {
-    expect(sectionDrop(layout, 99, stops, 160)).toEqual({ to: -1, line: null })
-    expect(sectionDrop(layout, 10, [{ key: 'section-77', top: 100, bottom: 200 }], 50)).toEqual({ to: -1, line: null })
+  it('goes nowhere for a group the sequence doesn’t have, or before a stop it doesn’t know', () => {
+    expect(sectionDrop(layout, 99, stops, 160).to).toBe(-1)
+    expect(sectionDrop(layout, 10, [{ key: 'section-77', top: 100, bottom: 200 }], 50).to).toBe(-1)
   })
 
   it('moves the group with its wishes and leaves the wishes without a group in front', () => {
