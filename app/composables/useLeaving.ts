@@ -36,9 +36,11 @@ export function useLeaving() {
     const kind = key.startsWith('santa:') ? 'santa' : 'list'
     refusal.value = null
     going.value = [...going.value, key]
+    // Pressed again after Back, the list or group may be gone already by the first request: that
+    // is what was asked for.
     const sent = (async () => {
       await before()
-      await request()
+      await request().catch(notFoundIsDone)
     })()
     await navigateTo(to)
     try {
@@ -52,8 +54,10 @@ export function useLeaving() {
       refusal.value = { kind, message: t(`${kind}.${words.how}Refused`, { title: words.title, reason }) }
       await refreshNuxtData()
     }
+    // One of a key that is there twice (pressed again after Back) stays until its own request ends.
     finally {
-      going.value = going.value.filter(other => other !== key)
+      const at = going.value.indexOf(key)
+      if (at !== -1) going.value = going.value.filter((_, index) => index !== at)
     }
   }
 

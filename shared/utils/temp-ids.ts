@@ -17,6 +17,14 @@ export function isTemp(id: RowId): boolean {
   return typeof id === 'number' ? id < 0 : id.startsWith('tmp-')
 }
 
+/**
+ * Ids chosen while some rows were still waiting for theirs, as those rows are now (`current` of
+ * TempIds): the real id where the server gave one, and without the rows it refused.
+ */
+export function currentIds<T extends RowId>(ids: T[], current: (id: T) => T | null): T[] {
+  return ids.map(current).filter((id): id is T => id !== null)
+}
+
 export interface TempIds {
   /** A new local id for a row whose real id is a number. */
   number: () => number

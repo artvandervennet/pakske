@@ -23,7 +23,11 @@ const hint = computed(() => props.hiddenFrom.length
 // on one wish go out in the order they were written (useListChanges). A refusal takes the note
 // away and puts what was written back in the field, above what is typed there now, with the
 // reason above it. An empty field still asks the server, which says what is missing.
+// The refused text is kept by the list's changes, not here: the card may be folded by the time
+// the refusal comes. The field takes it back when the card opens, and gives back what it still
+// holds of it when the card folds before it was posted again (useRefusedDraft).
 const changes = injectListChanges()
+const refusal = ref<{ reason: string, onField: boolean } | null>(null)
 const { form, pending, message, errors, run } = useForm(async () => {
   const text = body.value
   if (!text.trim()) {
@@ -31,13 +35,22 @@ const { form, pending, message, errors, run } = useForm(async () => {
     return
   }
   body.value = ''
-  void changes.addNote(props.wish.id, text).then((failure) => {
-    if (failure === null) return
-    const parsed = parse(failure)
-    message.value = parsed.fields.body ? '' : parsed.message
-    errors.value = parsed.fields.body ? { body: parsed.fields.body } : {}
-    body.value = body.value.trim() ? `${text}\n${body.value}` : text
-  })
+  refusal.value = null
+  void changes.addNote(props.wish.id, text, props.wish.title)
+})
+
+useRefusedDraft({
+  drafts: () => changes.drafts,
+  place: () => `notes:${props.wish.id}`,
+  take(refused) {
+    const last = refused.at(-1)
+    if (!last) return
+    refusal.value = { reason: last.reason, onField: last.onField }
+    message.value = last.onField ? '' : last.reason
+    errors.value = last.onField ? { body: last.reason } : {}
+    body.value = aboveTyped(refused.map(one => one.text), body.value)
+  },
+  held: () => (refusal.value && body.value.trim() ? [{ text: body.value, ...refusal.value, about: props.wish.title }] : []),
 })
 
 // A note of your own goes at the press, with the button that was pressed: the focus goes to the

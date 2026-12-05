@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createTempIds, isTemp } from '../shared/utils/temp-ids'
+import { createTempIds, currentIds, isTemp } from '../shared/utils/temp-ids'
 
 describe('the local ids of rows added at the press', () => {
   it('gives numbers below zero and strings that start with tmp-, never twice', () => {
@@ -60,5 +60,15 @@ describe('the local ids of rows added at the press', () => {
     temp.settle(wish, 57)
     temp.settle(section, null)
     expect(swaps).toEqual([[wish, 57], [section, null]])
+  })
+
+  it('maps ids chosen before the server answered to the rows as they are now, leaving out a refused one', () => {
+    const temp = createTempIds()
+    const added = temp.number()
+    const refused = temp.number()
+    const waiting = temp.number()
+    temp.settle(added, 57)
+    temp.settle(refused, null)
+    expect(currentIds([12, added, refused, waiting], temp.current)).toEqual([12, 57, waiting])
   })
 })

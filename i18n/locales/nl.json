@@ -179,6 +179,7 @@
     "wishes": "Wensen",
     "add": "Voeg iets toe",
     "newWish": "Nieuwe wens",
+    "addRefused": "“{title}” is niet toegevoegd. {reason}",
     "addSection": "Groep toevoegen",
     "newSection": "Nieuwe groep",
     "sectionName": "Naam van de groep",
@@ -410,7 +411,8 @@
     "label": "Notitie voor de anderen",
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",
-    "delete": "Notitie verwijderen"
+    "delete": "Notitie verwijderen",
+    "refused": "Je notitie bij “{title}” is niet geplaatst. {reason} Ze staat weer in het veld als je de wens opent."
   },
   "messages": {
     "title": "Berichten",
