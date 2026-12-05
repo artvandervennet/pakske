@@ -325,13 +325,21 @@ export function useListChanges(options: {
   /**
    * Deletes a group; its wishes stay on the list, without a group, or with `withWishes` go off it
    * too (gone for buyers at once with `clearForBuyers`, as a delete from edit mode). A group that
-   * is gone already is deleted as asked.
+   * is gone already is deleted as asked when its wishes were to stay; when they were to go, its
+   * wishes may still be on the list (another owner deleted the group and kept them), so that
+   * "not found" is a refusal and the wishes come back with it.
    */
   const deleteSection = (sectionId: number, how: { withWishes?: boolean, clearForBuyers?: boolean } = {}) => change(`section:${now(sectionId)}:gone`, how,
     () => options.inOrder(async () => {
-      const url = await sectionUrl(sectionId)
+      // A group that was just added is deleted by its real id; one the server refused to add is
+      // gone already, and the wishes shown in it were never in it on the server.
+      const real = await temp.real(sectionId)
+      if (real === null) return
       const body = how.withWishes ? { withWishes: true, ...(how.clearForBuyers && { clearForBuyers: true }) } : {}
-      await $fetch(url, { method: 'DELETE', body }).catch(error => goneAlready(error, { section: now(sectionId) }))
+      await $fetch(`${listUrl()}/sections/${real}`, { method: 'DELETE', body }).catch((error) => {
+        if (how.withWishes) throw error
+        return goneAlready(error, { section: real })
+      })
     }),
     (draft, value) => {
       if (!value) return

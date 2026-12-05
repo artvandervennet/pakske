@@ -908,14 +908,17 @@ async function toggleFoldedForAll(close: boolean) {
 const sectionDelete = useTemplateRef<{ ask: (title: string, wishes?: number, elsewhere?: boolean) => Promise<{ withWishes: boolean, clearForBuyers: boolean } | null> }>('sectionDelete')
 
 async function deleteSection() {
+  // Not refused while another change to the list is on its way: the delete goes in line after it.
   const section = menuSection.value
-  if (!section || edit.busy.value) return
+  if (!section) return
   // The dialog gives the focus back to what had it: the handle, not the menu that goes.
   sectionHandleOf(section.id)?.focus()
   sectionMenu.value?.hide()
   const inIt = blocks.value.find(block => block.section?.id === section.id)?.wishes ?? []
   const choice = await sectionDelete.value?.ask(section.title, inIt.length, inIt.some(wish => wish.role === 'owner' && wish.alsoElsewhere))
   if (!choice) return
+  // Wishes that go with the group are no longer ticked; a refusal ticks them again.
+  const unticked = choice.withWishes ? inIt.map(wish => wish.id).filter(id => selected.delete(id)) : []
   const keys = order.value.filter(key => key.startsWith('section-'))
   const at = keys.indexOf(`section-${section.id}`)
   const neighbour = keys[at + 1] ?? keys[at - 1]
@@ -933,6 +936,11 @@ async function deleteSection() {
   if (failure === null) return
   if (barNote.value === done) barNote.value = ''
   edit.error.value = parse(failure).message
+  if (!editing.value) return
+  for (const id of unticked) {
+    const now = changes.current(id)
+    if (now !== null && wishes.value.some(wish => wish.id === now)) selected.add(now)
+  }
 }
 
 // The menu belongs to edit mode, and to a group that is still on the list.
