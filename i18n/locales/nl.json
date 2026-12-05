@@ -418,7 +418,8 @@
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",
     "delete": "Notitie verwijderen",
-    "refused": "Je notitie bij “{title}” is niet geplaatst. {reason} Ze staat weer in het veld als je de wens opent."
+    "refused": "Je notitie bij “{title}” is niet geplaatst. {reason} Ze staat weer in het veld als je de wens opent.",
+    "refusedGone": "Je notitie bij “{title}” is niet geplaatst. {reason} Je schreef: “{text}”"
   },
   "messages": {
     "title": "Berichten",

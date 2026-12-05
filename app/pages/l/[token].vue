@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ListSection, WishView } from '#shared/schemas/list'
 import type { ListSequence, Step } from '#shared/utils/list-layout'
+import type { Refused } from '#shared/utils/refused-drafts'
 import type { RowControl } from '~/composables/useListEdit'
 import type { ViewPicture } from '~/composables/usePictureViewer'
 import type { AskTickWarning } from '~/composables/useTickWarning'
@@ -993,9 +994,18 @@ async function addWish(title: string, section: ListSection | null) {
 
 // What was refused while its field wasn't there: a note on a folded card, a wish typed just before
 // edit mode started. Said here until the field is back and takes the text. A wish typed in a
-// group that is gone meanwhile comes back in the + row under the wishes without a group.
+// group that is gone meanwhile comes back in the + row under the wishes without a group. A note
+// on a wish that is no longer on the page has no field to go back to: the line says what was
+// written, until the page is left.
+function noteLine(place: string, refused: Refused[]) {
+  const last = refused.at(-1)
+  const words = { title: last?.about ?? '', reason: last?.reason ?? '' }
+  const wishId = Number(place.slice('notes:'.length))
+  if (list.value.wishes.some(wish => wish.id === wishId)) return [t('notes.refused', words)]
+  return refused.map(one => t('notes.refusedGone', { ...words, text: one.text }))
+}
 const refusedLines = computed(() => unclaimed(changes.drafts).flatMap(({ place, refused }) => place.startsWith('notes:')
-  ? [t('notes.refused', { title: refused.at(-1)?.about ?? '', reason: refused.at(-1)?.reason ?? '' })]
+  ? noteLine(place, refused)
   : refused.map(one => t('list.addRefused', { title: one.text, reason: one.reason }))))
 watch(() => [[...changes.drafts.held.keys()], list.value.sections.map(section => changes.keyOf(section.id))] as const, ([places, groups]) => {
   for (const place of places) {
