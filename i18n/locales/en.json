@@ -300,8 +300,14 @@
     "deleteSection": "Delete group",
     "deleteSectionTitle": "Delete the group “{title}”?",
     "deleteSectionBody": "Its wishes stay on the list, without a group.",
+    "deleteSectionBodyDrop": "The group and the wish in it disappear from your list. You can’t undo this. | The group and the wishes in it disappear from your list. You can’t undo this.",
+    "deleteSectionWishes": "What happens to the wish in it? | What happens to the {n} wishes in it?",
+    "deleteSectionKeep": "Keep it on the list | Keep them on the list",
+    "deleteSectionDrop": "Delete it too | Delete them too",
     "deleteSectionConfirm": "Delete group",
+    "deleteSectionConfirmDrop": "Delete group and wishes",
     "sectionDeleted": "The group “{title}” is gone. Its wishes are still on the list, without a group.",
+    "sectionDeletedWithWishes": "The group “{title}” is gone, with its wishes.",
     "orderFailed": "The new order wasn’t saved. The list shows the last saved order."
   },
   "unlink": {

@@ -11,7 +11,7 @@ import { setPurchase } from '../server/domain/purchases'
 import { addSection, deleteSection, MAX_SECTIONS, updateSection } from '../server/domain/sections'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
 import { addWish, addWishes, deleteWish, reorderWishes } from '../server/domain/wishes'
-import { wishInput } from '../shared/schemas/input'
+import { sectionDeleteInput, wishInput } from '../shared/schemas/input'
 import type { ListView } from '../shared/schemas/list'
 import { addList, addOwner, addUser, addWishTo, codeOf, makeDb, titles, wishIn } from './helpers'
 
@@ -263,6 +263,70 @@ describe('deleting a group', () => {
     const { db, art, A, games } = sectioned()
     deleteSection(db, art.id, A, games.id)
     expect(rows(getListView(db, A, art.id))).toEqual([['A', null], ['B', null], ['G1', null], ['G2', null], ['B1', 'Boeken'], ['B2', 'Boeken']])
+  })
+
+  it('keeps its wishes when asked to, as it does when nothing is said', () => {
+    const { db, art, A, games } = sectioned()
+    deleteSection(db, art.id, A, games.id, { withWishes: false })
+    expect(rows(getListView(db, A, art.id))).toEqual([['A', null], ['B', null], ['G1', null], ['G2', null], ['B1', 'Boeken'], ['B2', 'Boeken']])
+  })
+
+  it('takes its wishes off the list with it when asked to, and leaves the other groups and wishes', () => {
+    const { db, art, A, games, books } = sectioned()
+    deleteSection(db, art.id, A, games.id, { withWishes: true })
+    const view = getListView(db, A, art.id)
+    expect(rows(view)).toEqual([['A', null], ['B', null], ['B1', 'Boeken'], ['B2', 'Boeken']])
+    expect(view!.sections).toEqual([books])
+    expect(titles(getListView(db, A, null))).toEqual(['A', 'B', 'B1', 'B2'])
+  })
+
+  it('lets a co-owner of the list delete a group with its wishes', () => {
+    const { db, art, lot, A, games } = sectioned()
+    addOwner(db, A, lot.id)
+    deleteSection(db, lot.id, A, games.id, { withWishes: true })
+    expect(titles(getListView(db, A, art.id))).toEqual(['A', 'B', 'B1', 'B2'])
+  })
+
+  it('is "not found" with its wishes for someone who doesn\'t own the list, and leaves group and wishes', () => {
+    const { db, art, lot, mom, A, L, g1, games } = sectioned()
+    linkWish(db, lot.id, A, g1, { list: L })
+    for (const who of [lot, mom]) {
+      expect(codeOf(() => deleteSection(db, who.id, A, games.id, { withWishes: true }))).toBe('not_found')
+    }
+    expect(rows(getListView(db, A, art.id))).toContainEqual(['G1', 'Games'])
+    expect(rows(getListView(db, A, art.id))).toContainEqual(['G2', 'Games'])
+  })
+
+  it('takes a bought wish off the way a delete from edit mode does: its buyer keeps it for a while, unless it is gone for buyers right away', () => {
+    const { db, art, mom, A, g1, g2, games } = sectioned()
+    setPurchase(db, A, g1, mom.id, 1)
+    setPurchase(db, A, g2, mom.id, 1)
+    const books = getListView(db, A, art.id)!.sections.find(section => section.title === 'Boeken')!
+    deleteSection(db, art.id, A, games.id, { withWishes: true })
+    expect(wishIn(getListView(db, A, mom.id), g1)).toMatchObject({ removed: true, section: null })
+    expect(wishIn(getListView(db, A, art.id), g1)).toBeUndefined()
+    // The same answer whatever was bought: a group without buyers goes the same way.
+    expect(codeOf(() => deleteSection(db, art.id, A, books.id, { withWishes: true, clearForBuyers: true }))).toBeUndefined()
+
+    const again = sectioned()
+    setPurchase(again.db, again.A, again.g1, again.mom.id, 1)
+    deleteSection(again.db, again.art.id, again.A, again.games.id, { withWishes: true, clearForBuyers: true })
+    expect(wishIn(getListView(again.db, again.A, again.mom.id), again.g1)).toBeUndefined()
+  })
+
+  it('takes a wish that is on another list too off this one only', () => {
+    const { db, art, lot, A, L, g1, games } = sectioned()
+    linkWish(db, lot.id, A, g1, { list: L })
+    deleteSection(db, art.id, A, games.id, { withWishes: true })
+    expect(wishIn(getListView(db, A, art.id), g1)).toBeUndefined()
+    expect(wishIn(getListView(db, L, lot.id), g1)).toMatchObject({ role: 'owner', title: 'G1' })
+  })
+
+  it('refuses a body that says something else', () => {
+    expect(sectionDeleteInput.parse({})).toEqual({})
+    expect(sectionDeleteInput.parse({ withWishes: true, clearForBuyers: true })).toEqual({ withWishes: true, clearForBuyers: true })
+    expect(sectionDeleteInput.safeParse({ withWishes: 'yes' }).success).toBe(false)
+    expect(sectionDeleteInput.safeParse({ wishIds: [1] }).success).toBe(false)
   })
 
   it('leaves a wish taken off the list in its group for the buyer who still sees it, until the group goes', () => {
