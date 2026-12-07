@@ -22,6 +22,8 @@ The site listens on port 3000. Data lives in the Docker volume `pakske-data`.
 | `NUXT_OAUTH_GOOGLE_CLIENT_ID` | empty | With the two below: offers "Doorgaan met Google". Empty: email and password only. |
 | `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` | empty | The secret of that OAuth client. |
 | `NUXT_OAUTH_GOOGLE_REDIRECT_URL` | empty | The site's address followed by `/auth/google`, the same as the authorised redirect URI at Google. |
+| `NUXT_BOL_CLIENT_ID` | empty | With the one below: a wish with a link to a product at bol.com gets its name, picture and price from bol.com's partner API. Empty: such a link gives a wish nothing, since bol.com turns the server away from its pages. |
+| `NUXT_BOL_CLIENT_SECRET` | empty | The secret of those keys, from the API access page of a bol.com partner account. |
 | `NUXT_PUBLIC_OPERATOR_NAME` | empty | Who runs the site: you. Shown on the privacy page, the terms and the accessibility statement. Empty: they say "the person who runs this site". |
 | `NUXT_PUBLIC_OPERATOR_EMAIL` | empty | Where people send questions about their data and report an accessibility problem. Shown on all three pages. |
 | `NUXT_PUBLIC_OPERATOR_NETWORK` | empty | The company whose tunnel or proxy carries the traffic, such as `Cloudflare`. The privacy page then names it. |
