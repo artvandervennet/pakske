@@ -1322,7 +1322,10 @@ textarea.inline-edit { overflow: hidden; }
 
 /* The price under its label, a field like the description, and under it the shop it came from. */
 .price-edit { display: grid; gap: var(--space-1); }
-.price-edit > .inline-field { gap: var(--space-2); }
+/* The amount and, at its end, the currency it is in: on the amount's line, under the label. */
+.price-edit-line { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
+.price-edit-line > .inline-field { flex: 1 1 8rem; gap: var(--space-2); }
+.price-edit-currency { flex: none; inline-size: auto; min-block-size: 2.75rem; }
 .price-edit-source { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 
 /* Candidate for Gesso: a switch. A real checkbox with the role of a switch, drawn as a track

@@ -459,7 +459,8 @@
     "amountLess": "Eén minder vragen",
     "amountMore": "Eén meer vragen",
     "unlimited": "Onbeperkt",
-    "price": "Prijs ({sign})",
+    "price": "Prijs",
+    "currency": "Munt",
     "priceEmpty": "Voeg een prijs toe",
     "priceFromLink": "van {host}",
     "pictureAdd": "Foto toevoegen",
@@ -771,7 +772,7 @@
     "list": {
       "title": "Je lijst",
       "wish": "Een wens heeft een titel, en als je wilt een beschrijving, een foto en tot vijf links naar een winkel. Zet je er geen eigen foto bij, dan haalt Pakske de foto van de pagina waar de eerste link naar wijst.",
-      "price": "Zegt de pagina van de eerste link wat het kost, dan zet Pakske ook de prijs erbij. Je kunt die verbeteren, weghalen of zelf een prijs typen.",
+      "price": "Zegt de pagina van de eerste link wat het kost, dan zet Pakske ook de prijs erbij. Je kunt die verbeteren, weghalen of zelf een prijs typen, en kiezen in welke munt.",
       "paste": "Plak je een link in het veld van een nieuwe wens, dan wordt dat de link van de wens. Staat er niets anders bij, dan haalt Pakske ook de naam van die pagina, naast de foto en de prijs.",
       "amount": "Vraag je iets meer dan één keer, dan zet je erbij hoeveel, of dat er geen grens is. Wie geeft, kiest dan hoeveel.",
       "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren uit een winkel”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
