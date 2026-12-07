@@ -1,5 +1,6 @@
 import { alias } from 'drizzle-orm/sqlite-core'
 import { and, asc, eq, isNull, or } from 'drizzle-orm'
+import { plainAmount } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import {
   friendLinks, friendRequests, friendships, invites, inviteUses, listFriends, listMessages, listOwners, lists,
@@ -73,6 +74,9 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
           description: wish.description,
           links: wish.urls ?? [],
           quantity: wish.quantity,
+          price: wish.priceCents !== null && wish.priceCurrency !== null
+            ? { amount: plainAmount({ cents: wish.priceCents, currency: wish.priceCurrency }), currency: wish.priceCurrency }
+            : null,
           picture: picture(wish.imageFile),
           group,
           addedAt: iso(addedAt),

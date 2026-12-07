@@ -11,8 +11,8 @@ import { createGroup, drawNames, joinGroup } from '../server/domain/santa'
 import { setPicture } from '../server/domain/users'
 import { addSection } from '../server/domain/sections'
 import { rememberList } from '../server/domain/visits'
-import { addWish, setWishImage } from '../server/domain/wishes'
-import { wishInput } from '../shared/schemas/input'
+import { addWish, setWishImage, updateWish } from '../server/domain/wishes'
+import { wishInput, wishPatchInput } from '../shared/schemas/input'
 import { addList, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
 /**
@@ -56,6 +56,16 @@ function setup() {
 }
 
 describe('the copy of an account\'s data', () => {
+  it('holds what a wish costs, in the currency\'s own amount', () => {
+    const db = makeDb()
+    const art = addUser(db, 'art')
+    const token = addList(db, art.id, 'Kerst')
+    const lamp = addWishTo(db, art.id, token, 'Lamp')
+    addWishTo(db, art.id, token, 'Sokken')
+    updateWish(db, art.id, token, lamp.id, wishPatchInput.parse({ price: { cents: 4999, currency: 'EUR' } }))
+    expect(exportAccount(db, art.id).lists[0]!.wishes.map(wish => wish.price)).toEqual([{ amount: '49.99', currency: 'EUR' }, null])
+  })
+
   it('holds what the person put on the site', () => {
     const { db, art, token } = setup()
     const copy = exportAccount(db, art.id, new Date('2026-11-20T12:00:00Z'))

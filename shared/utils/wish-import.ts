@@ -1,3 +1,5 @@
+import type { Price } from './price'
+
 // Bringing wishes over from a shop: what the server found there, and what the page then offers.
 
 /** How many wishes one import brings, and how many links one paste is read for. */
@@ -9,6 +11,8 @@ export interface ImportItem {
   url: string
   /** The picture the shop's own list showed with it, when the product's page names none. */
   image?: string
+  /** What the product's own page says it costs. A shop's list of wishes gives none. */
+  price?: Price
 }
 
 /** What a paste gave. */

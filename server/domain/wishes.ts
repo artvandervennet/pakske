@@ -1,6 +1,8 @@
 import { and, eq } from 'drizzle-orm'
 import type { WishInput, WishPatchInput } from '../../shared/schemas/input'
 import type { PublicWish } from '../../shared/schemas/list'
+import type { Price } from '../../shared/utils/price'
+import { hostOf } from '../../shared/utils/wish-line'
 import type { Db } from '../db/client'
 import { listWishes, wishes } from '../db/schema'
 import { DomainError } from './errors'
@@ -20,7 +22,7 @@ export { ownedWishOnList }
  * A new wish at the bottom of the list, or of the group `sectionId` when that is given. A group
  * that is gone meanwhile, or isn't this list's, means none, so the wish is added all the same.
  */
-export function addWish(db: Db, userId: number, token: string, input: WishInput, sectionId?: number): PublicWish {
+export function addWish(db: Db, userId: number, token: string, { section: _section, titleFromLink: _named, ...input }: WishInput, sectionId?: number): PublicWish {
   return db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
     assertRoom(tx, listId)
@@ -31,15 +33,17 @@ export function addWish(db: Db, userId: number, token: string, input: WishInput,
 }
 
 /**
- * Puts several new wishes on a list at once, each with its one link, in the order given: an
- * import from a shop. All of them or none, so a list that has room for some gets none and says so.
+ * Puts several new wishes on a list at once, each with its one link and the price its page gave,
+ * in the order given: an import from a shop. All of them or none, so a list that has room for some gets none and says so.
  */
-export function addWishes(db: Db, userId: number, token: string, items: readonly { title: string, url: string }[]): PublicWish[] {
+export function addWishes(db: Db, userId: number, token: string, items: readonly { title: string, url: string, price?: Price }[]): PublicWish[] {
   return db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
     assertRoom(tx, listId, items.length)
     return items.map((item) => {
-      const wish = tx.insert(wishes).values({ title: item.title, urls: [item.url] }).returning().get()
+      // A price that came along is what the shop's page said: the link's, not one an owner typed.
+      const price = item.price ? { priceCents: item.price.cents, priceCurrency: item.price.currency, priceFromLink: true } : NO_PRICE
+      const wish = tx.insert(wishes).values({ title: item.title, urls: [item.url], ...price }).returning().get()
       putOnList(tx, listId, wish.id)
       return toPublicWish(wish)
     })
@@ -52,6 +56,12 @@ const linksOf = (wish: typeof wishes.$inferSelect): string[] => wish.urls ?? []
 /** Whether the wish's picture is a photo its owner put up, which no link ever replaces or removes. */
 const hasOwnPhoto = (wish: typeof wishes.$inferSelect): boolean => wish.imageFile !== null && !wish.imageFromLink
 
+/** A wish without a price, as its columns hold that. */
+const NO_PRICE = { priceCents: null, priceCurrency: null, priceFromLink: false } as const
+
+/** Whether the wish's price is one an owner typed, which no link ever replaces or removes. */
+const hasTypedPrice = (wish: typeof wishes.$inferSelect): boolean => wish.priceCents !== null && !wish.priceFromLink
+
 /**
  * Changes the fields that are given and leaves the others as they are.
  *
@@ -59,21 +69,33 @@ const hasOwnPhoto = (wish: typeof wishes.$inferSelect): boolean => wish.imageFil
  * step, so a wish never shows one shop's picture beside another shop's link. `coverOf` is then
  * the new first link, for the caller to fetch its cover: only when the first link changed and
  * the wish has no photo of its owner's. `unused` are the files nothing points at any more.
+ *
+ * A price goes the same way. One that came from the first link goes with that link; one an owner
+ * typed stays whatever the links do. `priceOf` is the first link, for the caller to fetch its
+ * price: when the first link changed and the wish holds no typed price, and when an owner took
+ * a typed price off. Taking off the link's own price asks for nothing: the owner didn't want it.
  */
-export function updateWish(db: Db, userId: number, token: string, wishId: number, change: WishPatchInput): { wish: PublicWish, unused: string[], coverOf: string | null } {
-  const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) as WishPatchInput
+export function updateWish(db: Db, userId: number, token: string, wishId: number, change: WishPatchInput): { wish: PublicWish, unused: string[], coverOf: string | null, priceOf: string | null } {
+  const { price, ...given } = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) as WishPatchInput
   return db.transaction((tx) => {
     const current = ownedWishOnList(tx, userId, token, wishId)
-    const first = given.urls?.[0] ?? null
-    const firstChanged = given.urls !== undefined && first !== (linksOf(current)[0] ?? null)
+    const first = given.urls === undefined ? linksOf(current)[0] ?? null : given.urls[0] ?? null
+    const firstChanged = first !== (linksOf(current)[0] ?? null)
     const dropCover = firstChanged && current.imageFromLink
-    const set = dropCover ? { ...given, imageFile: null, imageFromLink: false } : given
+    const typed = price === undefined ? hasTypedPrice(current) : price !== null
+    const set = {
+      ...given,
+      ...(dropCover ? { imageFile: null, imageFromLink: false } : {}),
+      ...(firstChanged && current.priceFromLink ? NO_PRICE : {}),
+      ...(price === undefined ? {} : price === null ? NO_PRICE : { priceCents: price.cents, priceCurrency: price.currency, priceFromLink: false }),
+    }
     const forgotten = recordChanges(tx, wishId, userId, current, set)
     const wish = tx.update(wishes).set({ ...set, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get()
     return {
       wish: toPublicWish(wish),
       unused: unusedImages(tx, [...(dropCover ? [current.imageFile] : []), ...forgotten]),
       coverOf: firstChanged && !hasOwnPhoto(current) ? first : null,
+      priceOf: !typed && (firstChanged || (price === null && hasTypedPrice(current))) ? first : null,
     }
   }, { behavior: 'immediate' })
 }
@@ -195,5 +217,33 @@ export function setWishCover(db: Db, userId: number, token: string, wishId: numb
     const forgotten = recordChanges(tx, wishId, userId, current, { imageFile, imageFromLink: true })
     const wish = tx.update(wishes).set({ imageFile, imageFromLink: true, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get()
     return { wish: toPublicWish(wish), unused: unusedImages(tx, [current.imageFile, ...forgotten]) }
+  }, { behavior: 'immediate' })
+}
+
+/**
+ * Gives a wish the name the page of `address` has for its product. Only a wish that still goes
+ * by the shop's name it was added under, with `address` still its first link: a title its owner
+ * typed, then or meanwhile, is never replaced. Null when nothing changed.
+ */
+export function setWishTitle(db: Db, userId: number, token: string, wishId: number, address: string, title: string): PublicWish | null {
+  return db.transaction((tx) => {
+    const current = ownedWishOnList(tx, userId, token, wishId)
+    if (linksOf(current)[0] !== address || current.title !== hostOf(address)) return null
+    return toPublicWish(tx.update(wishes).set({ title, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get())
+  }, { behavior: 'immediate' })
+}
+
+/**
+ * Makes the price that was read for `address` the wish's price. The fetch took a while, so the
+ * wish may have moved on: when `address` is no longer its first link, or the wish has a price
+ * by now, nothing changes and the answer is null.
+ */
+export function setWishPrice(db: Db, userId: number, token: string, wishId: number, address: string, price: Price): PublicWish | null {
+  return db.transaction((tx) => {
+    const current = ownedWishOnList(tx, userId, token, wishId)
+    if (linksOf(current)[0] !== address || current.priceCents !== null) return null
+    const set = { priceCents: price.cents, priceCurrency: price.currency, priceFromLink: true }
+    recordChanges(tx, wishId, userId, current, set)
+    return toPublicWish(tx.update(wishes).set({ ...set, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get())
   }, { behavior: 'immediate' })
 }

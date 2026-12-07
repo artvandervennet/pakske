@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountChange, cleanText, commitAction, fieldChange, followsSaved, linkChange, linkRemoval, MAX_LINKS, oneLine, savedText, stepAmount, type WishTextField } from '../shared/utils/wish-edit'
+import { amountChange, cleanText, currencyChange, currencyChoices, commitAction, fieldChange, followsSaved, linkChange, linkRemoval, MAX_LINKS, oneLine, priceChange, savedText, stepAmount, type WishTextField } from '../shared/utils/wish-edit'
 
 const wish = {
   title: 'Slimme stekkers',
@@ -189,4 +189,55 @@ describe('the change the field of one link sends', () => {
   it('allows as many links as the server does', () => {
     expect(MAX_LINKS).toBe(5)
   })
+})
+
+describe('the change the price field sends', () => {
+  it('sends what was typed as cents in the wish\'s currency', () => {
+    expect(priceChange('49,99', '', 'EUR')).toEqual({ price: { cents: 4999, currency: 'EUR' } })
+    expect(priceChange(' 19.5 ', '49,99', 'EUR')).toEqual({ price: { cents: 1950, currency: 'EUR' } })
+    expect(priceChange('\u20AC 20', '', 'EUR')).toEqual({ price: { cents: 2000, currency: 'EUR' } })
+    expect(priceChange('1500', '', 'JPY')).toEqual({ price: { cents: 1500, currency: 'JPY' } })
+  })
+
+  it('sends nothing when the field says what is saved already', () => {
+    expect(priceChange('49,99', '49,99', 'EUR')).toBeNull()
+    expect(priceChange(' 49,99 ', '49,99', 'EUR')).toBeNull()
+    expect(priceChange('  ', '', 'EUR')).toBeNull()
+  })
+
+  it('takes the price off when the field was emptied', () => {
+    expect(priceChange(' ', '49,99', 'EUR')).toEqual({ price: null })
+  })
+
+  it('says so, and sends nothing, when what was typed is no amount', () => {
+    for (const text of ['veel', '-5', '4,9,9', '10000000']) expect(priceChange(text, '', 'EUR'), text).toBe('invalid')
+  })
+
+describe('another currency for a price', () => {
+  it('keeps the amount and changes what it is in', () => {
+    expect(currencyChange({ cents: 4999, currency: 'EUR' }, 'USD')).toEqual({ price: { cents: 4999, currency: 'USD' } })
+    expect(currencyChange({ cents: 1500, currency: 'JPY' }, 'EUR')).toEqual({ price: { cents: 150000, currency: 'EUR' } })
+  })
+
+  it('makes a whole amount of it in a currency without cents', () => {
+    expect(currencyChange({ cents: 4999, currency: 'EUR' }, 'JPY')).toEqual({ price: { cents: 50, currency: 'JPY' } })
+  })
+
+  it('sends nothing for a wish without a price, or for the currency it has', () => {
+    expect(currencyChange(null, 'USD')).toBeNull()
+    expect(currencyChange({ cents: 4999, currency: 'EUR' }, 'EUR')).toBeNull()
+  })
+
+  it('refuses what is no currency, or an amount too large in the new one', () => {
+    expect(currencyChange({ cents: 4999, currency: 'EUR' }, 'euro')).toBe('invalid')
+    expect(currencyChange({ cents: 999_999_999, currency: 'JPY' }, 'EUR')).toBe('invalid')
+  })
+
+  it('offers the usual currencies, euro first, and the wish\'s own when it is another', () => {
+    expect(currencyChoices('EUR').slice(0, 3)).toEqual(['EUR', 'USD', 'GBP'])
+    expect(currencyChoices('EUR')).not.toContain('HUF')
+    expect(currencyChoices('HUF').at(-1)).toBe('HUF')
+    expect(currencyChoices('USD').filter(code => code === 'USD')).toHaveLength(1)
+  })
+})
 })

@@ -1,6 +1,7 @@
 import type { InjectionKey } from 'vue'
 import type { BuyerWish, ListSection, ListView, OwnerWish, PublicWish, ThreadMessage, WishView } from '#shared/schemas/list'
 import type { ListPending, SectionPending, WishPending } from '#shared/utils/list-overlay'
+import type { Price } from '#shared/utils/price'
 import type { Sync } from '#shared/utils/sync'
 import type { RowId } from '#shared/utils/temp-ids'
 import type { WishChange } from '#shared/utils/wish-edit'
@@ -211,10 +212,11 @@ export function useListChanges(options: {
     value => $fetch(listUrl(), { method: 'PATCH', body: { note: value } }),
     (draft, value) => (draft.note = value))
 
-  /** One field of a wish: its title, description, links or amount. */
+  /** One field of a wish: its title, description, links, amount or price. */
   function setWish(wishId: number, wishChange: WishChange): Promise<ChangeFailure | null> {
     const [field] = Object.keys(wishChange) as (keyof WishChange)[]
     if (!field) return Promise.resolve(null)
+    if (field === 'price') return setPrice(wishId, wishChange.price ?? null)
     return change(`wish:${now(wishId)}:${field}`, wishChange[field],
       async value => $fetch(await wishUrl(wishId), { method: 'PATCH', body: { [field]: value } }),
       (draft, value) => Object.assign(wishOf(draft, wishId), { [field]: value }),
@@ -223,6 +225,15 @@ export function useListChanges(options: {
       // link: it is dropped with it rather than sent again inside the next change.
       { refusalDropsWaiting: field === 'urls' })
   }
+
+  /**
+   * A wish's price as its owner typed it, or null to take it off. It shows as a typed price;
+   * the price of the wish's first link may come back with the next list.
+   */
+  const setPrice = (wishId: number, price: Price | null) => change(`wish:${now(wishId)}:price`, price,
+    async value => $fetch(await wishUrl(wishId), { method: 'PATCH', body: { price: value } }),
+    (draft, value) => (wishOf(draft, wishId).price = value && { ...value, fromLink: false }),
+    (a, b) => a?.cents === b?.cents && a?.currency === b?.currency)
 
   /** Takes a wish's photo off; the cover of its first link may come back with the next list. */
   const removeImage = (wishId: number) => change(`wish:${now(wishId)}:image`, true,
@@ -390,16 +401,21 @@ export function useListChanges(options: {
   }
 
   /**
-   * Adds a wish at the bottom of the list, or of the group `sectionId`, at the press. Answers its
+   * Adds a wish at the bottom of the list, or of the group `sectionId`, at the press, from what was
+ * typed for it: a title, a link, or both (shared/utils/wish-text.ts). Answers its
    * local id, and once the server answered null or what went wrong. Its request goes in line with
    * the order's saves, so wishes added one after another arrive in that order.
    */
-  function addWish(title: string, sectionId: number | null): { id: number, done: Promise<ChangeFailure | null> } {
+  function addWish(text: string, sectionId: number | null): { id: number, done: Promise<ChangeFailure | null> } {
     const id = temp.number()
     const at = new Date().toISOString()
+    // A link in what was typed is the wish's link, and a link alone goes under its shop's name
+    // until the server has read the product's from its page.
+    const { title, urls, titleFromLink } = wishFromText(text)
+    const typed = urls.length ? { title, urls, ...(titleFromLink ? { titleFromLink } : {}) } : { title }
     // An owner's wish carries nothing of what anyone bought: nothing here can show early.
     const row: OwnerWish = {
-      id, title, description: null, urls: [], image: null, imageFromLink: false, quantity: 1, createdAt: at, updatedAt: at,
+      id, title, description: null, urls, image: null, imageFromLink: false, quantity: 1, price: null, createdAt: at, updatedAt: at,
       role: 'owner', mine: 0, sharedWith: [], coOwners: [], alsoElsewhere: false, section: sectionId,
     }
     const done = change<WishView | null>(`added:${id}`, row,
@@ -407,7 +423,7 @@ export function useListChanges(options: {
         // A group that was refused meanwhile is none: the wish is added all the same, as the
         // server does for a group that is gone.
         const section = sectionId === null ? null : await temp.real(sectionId)
-        return $fetch<PublicWish>(`${listUrl()}/wishes`, { method: 'POST', body: section === null ? { title } : { title, section } })
+        return $fetch<PublicWish>(`${listUrl()}/wishes`, { method: 'POST', body: section === null ? typed : { ...typed, section } })
       })),
       (draft, value) => {
         const shown = value && rowNow(value)

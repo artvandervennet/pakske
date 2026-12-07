@@ -100,6 +100,27 @@ describe('a change to a wish someone submits', () => {
   it('needs at least one field', () => {
     expect(wishPatchInput.safeParse({}).success).toBe(false)
   })
+
+  it('takes a price as cents in a currency, and null for none', () => {
+    expect(wishPatchInput.parse({ price: { cents: 4999, currency: 'EUR' } })).toEqual({ price: { cents: 4999, currency: 'EUR' } })
+    expect(wishPatchInput.parse({ price: { cents: 0, currency: 'USD' } })).toEqual({ price: { cents: 0, currency: 'USD' } })
+    expect(wishPatchInput.parse({ price: null })).toEqual({ price: null })
+  })
+
+  it('refuses a price that is none, each time by the same code', () => {
+    for (const price of [
+      { cents: -1, currency: 'EUR' },
+      { cents: 49.99, currency: 'EUR' },
+      { cents: 1_000_000_000, currency: 'EUR' },
+      { cents: '4999', currency: 'EUR' },
+      { cents: 4999, currency: 'eur' },
+      { cents: 4999, currency: 'EURO' },
+      { cents: 4999 },
+      { cents: 4999, currency: 'EUR', fromLink: true },
+      4999,
+      '49,99',
+    ]) expect(fieldErrors(wishPatchInput.safeParse({ price }).error!), JSON.stringify(price)).toEqual({ price: 'invalid_price' })
+  })
 })
 
 describe('a group someone submits', () => {
@@ -124,6 +145,9 @@ describe('a group someone submits', () => {
 describe('the group a new wish goes into', () => {
   it('is a group’s id, or left out for none', () => {
     expect(wishInput.parse({ title: 'Boek', section: 7 }).section).toBe(7)
+    // A title that stands in for the page's own, which the first link's page may replace.
+    expect(wishInput.parse({ title: 'shop.example', urls: ['https://shop.example/lamp'], titleFromLink: true }).titleFromLink).toBe(true)
+    expect(wishInput.safeParse({ title: 'Boek', titleFromLink: 'yes' }).success).toBe(false)
     expect(wishInput.parse({ title: 'Boek' })).not.toHaveProperty('section')
   })
 

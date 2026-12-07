@@ -17,6 +17,9 @@ export function toPublicWish(row: typeof wishes.$inferSelect): PublicWish {
     image: row.imageFile ? `/uploads/${row.imageFile}` : null,
     imageFromLink: row.imageFromLink,
     quantity: row.quantity,
+    price: row.priceCents !== null && row.priceCurrency !== null
+      ? { cents: row.priceCents, currency: row.priceCurrency, fromLink: row.priceFromLink }
+      : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }

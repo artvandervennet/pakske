@@ -354,11 +354,18 @@ req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://a.test/1"
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://a.test/1","https://a.test/1"]}'; check "the same link twice is refused" 422; has "… with the code duplicate_link" '"urls":"duplicate_link"'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://a.test/1","javascript:alert(1)"]}'; check "a javascript: link among them is refused" 422; has "… with the code invalid_url" '"urls":"invalid_url"'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":"https://a.test/1"}'; check "links that are not a list are refused" 422
+# A price: an owner types one, everyone who sees the wish gets it, and it stays when the links change.
+req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":{"cents":4999,"currency":"EUR"}}'; check "art types a price" 200; has "… and gets it back as a typed one" '"price":{"cents":4999,"currency":"EUR","fromLink":false}'
+req anon GET "/api/lists/$LINKS"; has "… which a visitor sees too" '"price":{"cents":4999,"currency":"EUR","fromLink":false}'
+req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://example.test/lamp"]}'; has "… and which stays when the first link changes" '"price":{"cents":4999,"currency":"EUR","fromLink":false}'
+req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":"49,99"}'; check "a price that is no amount in cents is refused" 422; has "… with the code invalid_price" '"price":"invalid_price"'
+req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":{"cents":4999,"currency":"EUR","fromLink":true}}'; check "… and so is one that says where it came from" 422
+req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":null}'; check "art takes the price off" 200; has "… and the wish has none, as that shop doesn't exist" '"price":null'
 # The server never fetches from itself or the network it stands in. The link is saved all the same,
 # and the answer says nothing about why there is no picture.
 for inside in "$BASE/" "http://127.0.0.1/" "http://localhost/" "http://192.168.1.1/" "http://169.254.169.254/latest/meta-data/" "http://[::1]/" "http://2130706433/"; do
   req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" "{\"urls\":[\"$inside\"]}"; check "art links to $inside" 200
-  has "… and it is saved" '"urls":["'; has "… without a picture" '"image":null'; has "… and nothing marked as a cover" '"imageFromLink":false'
+  has "… and it is saved" '"urls":["'; has "… without a picture" '"image":null'; has "… and nothing marked as a cover" '"imageFromLink":false'; has "… and without a price" '"price":null'
   lacks "… and without a reason" private; lacks "… or an error" rror
 done
 req art GET "/api/lists/$LINKS"; has "the list shows the wish with its links" '"urls":["'

@@ -6,9 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getListView } from '../server/domain/list-view'
+import type { Cover } from '../server/utils/guarded-fetch'
 import { addWish, setWishImage, updateWish } from '../server/domain/wishes'
 import { atMost, isPublicAddress, strictPolicy, type FetchPolicy } from '../server/utils/guarded-fetch'
-import { COVER_FETCHES, coverAddress, fetchCover, loadCover, refreshCover } from '../server/utils/link-cover'
+import { COVER_FETCHES, coverAddress, fetchCover, loadCover } from '../server/utils/link-cover'
+import { fetchLink, loadLink, refreshLink } from '../server/utils/wish-link'
 import { clearHits } from '../server/utils/rate-limit'
 import { wishInput, wishPatchInput } from '../shared/schemas/input'
 import { addList, addUser, makeDb, wishIn } from './helpers'
@@ -708,9 +710,98 @@ describe('what the site itself refuses to fetch', () => {
   })
 })
 
-describe('putting the cover on a wish', () => {
+describe('reading the first link of a wish', () => {
+  const ld = (price: string) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'Product', 'name': 'Lamp', 'offers': { price, 'priceCurrency': 'EUR' } })}</script>`
+  const both = { cover: true, price: true }
+
+  it('fetches the page once for its cover and its price', async () => {
+    routes['/lamp'] = html(`<html><head><meta property="og:image" content="/lamp.png">${ld('49.99')}</head></html>`)
+    routes['/lamp.png'] = bytes(PNG)
+    const read = await loadLink(shop('/lamp'), both, { policy: local })
+    expect(read.price).toEqual({ cents: 4999, currency: 'EUR' })
+    expect(read.cover!.data.equals(PNG)).toBe(true)
+    expect(seen.map(request => request.url)).toEqual(['/lamp', '/lamp.png'])
+  })
+
+  it('gives the price of a page without a cover, and the cover of a page without a price', async () => {
+    routes['/bare'] = html(`<html><body>${ld('12.00')}</body></html>`)
+    expect(await loadLink(shop('/bare'), both, { policy: local })).toEqual({ cover: null, price: { cents: 1200, currency: 'EUR' } })
+    routes['/lamp'] = og('/lamp.png')
+    routes['/lamp.png'] = bytes(PNG)
+    expect(await loadLink(shop('/lamp'), both, { policy: local })).toMatchObject({ cover: { ext: 'png' }, price: null })
+  })
+
+  it('keeps the price when the picture can\'t be had', async () => {
+    routes['/lamp'] = html(`<html><head><meta property="og:image" content="/gone.png">${ld('49.99')}</head></html>`)
+    expect(await loadLink(shop('/lamp'), both, { policy: local })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' } })
+    routes['/slow.png'] = () => {}
+    routes['/slow'] = html(`<html><head><meta property="og:image" content="/slow.png">${ld('49.99')}</head></html>`)
+    expect(await loadLink(shop('/slow'), both, { policy: local, timeoutMs: 80 })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' } })
+  })
+
+  it('fetches no picture when only the price is asked for, and reads no price when only the cover is', async () => {
+    routes['/lamp'] = html(`<html><head><meta property="og:image" content="/lamp.png">${ld('49.99')}</head></html>`)
+    routes['/lamp.png'] = bytes(PNG)
+    expect(await loadLink(shop('/lamp'), { cover: false, price: true }, { policy: local })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' } })
+    expect(seen.map(request => request.url)).toEqual(['/lamp'])
+    expect(await loadLink(shop('/lamp'), { cover: true, price: false }, { policy: local })).toMatchObject({ cover: { ext: 'png' }, price: null })
+  })
+
+  it('reads a price that sits past where a cover\'s page is cut off, up to 2 MB', async () => {
+    routes['/long'] = html(`<html><head></head><body>${' '.repeat(600 * 1024)}${ld('49.99')}</body></html>`)
+    expect((await loadLink(shop('/long'), both, { policy: local })).price).toEqual({ cents: 4999, currency: 'EUR' })
+    routes['/longer'] = html(`<html><body>${' '.repeat(2 * 1024 * 1024)}${ld('49.99')}</body></html>`)
+    expect((await loadLink(shop('/longer'), both, { policy: local })).price).toBeNull()
+  })
+
+  it('reads the product\'s name when the title is asked for, and only then', async () => {
+    routes['/lamp'] = html(`<html><head><title>Shop | Lamp</title>${ld('49.99')}</head></html>`)
+    expect(await loadLink(shop('/lamp'), { cover: false, price: true, title: true }, { policy: local })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' }, title: 'Lamp' })
+    routes['/plain'] = html('<html><head><title> Een  stoel </title></head></html>')
+    expect(await loadLink(shop('/plain'), { cover: false, price: false, title: true }, { policy: local })).toEqual({ cover: null, price: null, title: 'Een stoel' })
+    routes['/empty'] = html('<html><head></head></html>')
+    expect(await loadLink(shop('/empty'), { cover: false, price: false, title: true }, { policy: local })).toEqual({ cover: null, price: null, title: null })
+  })
+
+  it('asks bol.com\'s API for a product of bol.com, and fetches the picture it names', async () => {
+    const bolLink = 'https://www.bol.com/nl/nl/p/lamp/9300000152030837/'
+    routes['/bol.png'] = bytes(PNG)
+    const asked: object[] = []
+    const bol = async (link: object) => {
+      asked.push(link)
+      return { title: 'Lamp van bol', price: { cents: 699, currency: 'EUR' }, image: shop('/bol.png') }
+    }
+    const read = await loadLink(bolLink, { cover: true, price: true, title: true }, { policy: local, bol })
+    expect(read).toMatchObject({ cover: { ext: 'png' }, price: { cents: 699, currency: 'EUR' }, title: 'Lamp van bol' })
+    expect(asked).toEqual([{ id: '9300000152030837', country: 'NL', language: 'nl' }])
+    // No page of the shop was asked for, only the picture.
+    expect(seen.map(request => request.url)).toEqual(['/bol.png'])
+    expect(await loadLink(bolLink, { cover: false, price: true }, { policy: local, bol })).toEqual({ cover: null, price: { cents: 699, currency: 'EUR' } })
+  })
+
+  it('reads the page as for any shop when the site has no keys for bol.com, or its API gives nothing', async () => {
+    routes['/lamp'] = html(`<html><head>${ld('49.99')}</head></html>`)
+    expect(await loadLink(shop('/lamp'), both, { policy: local, bol: async () => { throw new Error('never asked') } })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' } })
+    // bol.com itself isn't reachable under the tests' policy: without a reader, and with one that fails, the page is what is tried.
+    const bolLink = 'https://www.bol.com/nl/nl/p/lamp/9300000152030837/'
+    const never = { policy: { ...local, resolve: async () => { throw new Error('page asked') } } }
+    await expect(loadLink(bolLink, both, { ...never, bol: null })).rejects.toThrow()
+    await expect(loadLink(bolLink, both, { ...never, bol: async () => { throw new Error('refused') } })).rejects.toThrow()
+  })
+
+  it('says why when the page itself can\'t be had, and the site\'s own way never does', async () => {
+    expect(await reasonOf(loadLink(shop('/nothing'), both, { policy: local }))).toBe('status')
+    expect(await reasonOf(loadLink('http://10.0.0.1/lamp', both))).toBe('private')
+    expect(await fetchLink(shop('/nothing'), both, { policy: local })).toEqual({ cover: null, price: null })
+  })
+})
+
+describe('putting what the first link gives on a wish', () => {
   const shopLink = 'https://shop.example/lamp'
   let dataDir: string
+  // The cover alone, as these tests ask for it.
+  const refreshCover = (db: ReturnType<typeof makeDb>, userId: number, token: string, wishId: number, address: string, fetcher: (address: string) => Promise<Cover | null>, budgetMs?: number) =>
+    refreshLink(db, userId, token, wishId, address, { cover: true, price: false }, async at => ({ cover: await fetcher(at), price: null }), budgetMs)
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'covers-'))
@@ -815,5 +906,76 @@ describe('putting the cover on a wish', () => {
     finally {
       vi.useRealTimers()
     }
+  })
+  it('puts the price on the wish, with the cover or without', async () => {
+    const { db, art, token, wish, view } = setup()
+    const price = { cents: 4999, currency: 'EUR' }
+    const wanted: object[] = []
+    const result = await refreshLink(db, art.id, token, wish.id, shopLink, { cover: true, price: true }, async (_address, want) => {
+      wanted.push(want)
+      return { cover: await found(), price }
+    })
+    expect(wanted).toEqual([{ cover: true, price: true }])
+    expect(result).toMatchObject({ image: `/uploads/${files()[0]}`, price: { ...price, fromLink: true } })
+    expect(view()).toMatchObject({ imageFromLink: true, price: { ...price, fromLink: true } })
+
+    const bare = addWish(db, art.id, token, wishInput.parse({ title: 'Stoel', urls: [shopLink] }))
+    expect(await refreshLink(db, art.id, token, bare.id, shopLink, { cover: true, price: true }, async () => ({ cover: null, price })))
+      .toMatchObject({ id: bare.id, image: null, price: { ...price, fromLink: true } })
+  })
+
+  it('gives a wish added under its shop\'s name the name its page has, with the price and the cover', async () => {
+    const { db, art, token } = setup()
+    const price = { cents: 4999, currency: 'EUR' }
+    const named = addWish(db, art.id, token, wishInput.parse({ title: 'shop.example', urls: [shopLink] }))
+    const result = await refreshLink(db, art.id, token, named.id, shopLink, { cover: true, price: true, title: true }, async () => ({ cover: await found(), price, title: 'Leeslamp' }))
+    expect(result).toMatchObject({ title: 'Leeslamp', image: `/uploads/${files()[0]}`, price: { ...price, fromLink: true } })
+
+    const only = addWish(db, art.id, token, wishInput.parse({ title: 'shop.example', urls: [shopLink] }))
+    expect(await refreshLink(db, art.id, token, only.id, shopLink, { cover: true, price: true, title: true }, async () => ({ cover: null, price: null, title: 'Leeslamp' })))
+      .toMatchObject({ id: only.id, title: 'Leeslamp', image: null, price: null })
+  })
+
+  it('leaves the title alone when it wasn\'t asked for', async () => {
+    const { db, art, token } = setup()
+    const named = addWish(db, art.id, token, wishInput.parse({ title: 'shop.example', urls: [shopLink] }))
+    expect(await refreshLink(db, art.id, token, named.id, shopLink, { cover: true, price: true }, async () => ({ cover: null, price: null, title: 'Leeslamp' }))).toBeNull()
+  })
+
+  it('keeps the cover when the price came too late, and the price when the cover did', async () => {
+    const { db, art, token, wish, view } = setup()
+    const price = { cents: 4999, currency: 'EUR' }
+    await refreshLink(db, art.id, token, wish.id, shopLink, { cover: true, price: true }, async () => {
+      updateWish(db, art.id, token, wish.id, wishPatchInput.parse({ price: { cents: 1000, currency: 'EUR' } }))
+      return { cover: await found(), price }
+    })
+    expect(view()).toMatchObject({ imageFromLink: true, price: { cents: 1000, fromLink: false } })
+
+    const chair = addWish(db, art.id, token, wishInput.parse({ title: 'Stoel', urls: [shopLink] }))
+    expect(await refreshLink(db, art.id, token, chair.id, shopLink, { cover: true, price: true }, async () => {
+      setWishImage(db, art.id, token, chair.id, 'photo.jpg')
+      return { cover: await found(), price }
+    })).toMatchObject({ image: '/uploads/photo.jpg', price: { cents: 4999, fromLink: true } })
+  })
+
+  it('asks no shop when nothing is wanted, and counts a page once whatever it is read for', async () => {
+    const { db, art, token, wish } = setup()
+    let fetched = 0
+    const count = async () => {
+      fetched++
+      return { cover: null, price: null }
+    }
+    expect(await refreshLink(db, art.id, token, wish.id, shopLink, { cover: false, price: false }, count)).toBeNull()
+    expect(fetched).toBe(0)
+    for (let i = 0; i < COVER_FETCHES + 5; i++) await refreshLink(db, art.id, token, wish.id, shopLink, { cover: true, price: true }, count)
+    expect(fetched).toBe(COVER_FETCHES)
+  })
+
+  it('never throws, whatever the fetch or the wish does', async () => {
+    const { db, art, token, wish } = setup()
+    const price = { cents: 4999, currency: 'EUR' }
+    expect(await refreshLink(db, art.id, token, wish.id, shopLink, { cover: true, price: true }, async () => { throw new Error('boom') })).toBeNull()
+    expect(await refreshLink(db, art.id, token, wish.id + 99, shopLink, { cover: true, price: true }, async () => ({ cover: await found(), price }))).toBeNull()
+    expect(files()).toEqual([])
   })
 })

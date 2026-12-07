@@ -1,11 +1,13 @@
 import type { PublicWish } from '../schemas/list'
+import { plainAmount, type Price, priceCents } from './price'
 
 // What an owner's row sends when a field of the wish is edited in place. Each field saves on
 // its own, with only that field in the PATCH, so a save never overwrites another field with
 // what the row happened to hold.
 
 export type WishTextField = 'title' | 'description'
-export type WishChange = Partial<Pick<PublicWish, WishTextField | 'quantity' | 'urls'>>
+/** A price goes out as the amount and its currency alone: whether it came from a link is the server's to say. */
+export type WishChange = Partial<Pick<PublicWish, WishTextField | 'quantity' | 'urls'>> & { price?: Price | null }
 
 /** How many links a wish can have. */
 export const MAX_LINKS = 5
@@ -85,6 +87,38 @@ export function linkRemoval(saved: readonly string[], index: number): { urls: st
 /** The PATCH body for an amount (null: no limit), or null when it is the saved one. */
 export function amountChange(saved: number | null, wanted: number | null): WishChange | null {
   return wanted === saved ? null : { quantity: wanted }
+}
+
+/**
+ * The PATCH body for what the price field holds, or null when it says what is saved already.
+ * `saved` is the field's saved text and `currency` the one the amount is in. An emptied field
+ * takes the price off. 'invalid' when what was typed is no amount: nothing is sent then.
+ */
+export function priceChange(text: string, saved: string, currency: string): WishChange | 'invalid' | null {
+  const value = cleanText(text, 'line')
+  if (value === saved) return null
+  if (!value) return { price: null }
+  const cents = priceCents(value, currency)
+  return cents === null ? 'invalid' : { price: { cents, currency } }
+}
+
+/** The currencies the price field offers, euro first: the ones the shops people here link to sell in. */
+export const PRICE_CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CAD', 'AUD', 'JPY'] as const
+
+/** The currencies to choose from for a wish: the usual ones, and the wish's own when a shop gave it another. */
+export function currencyChoices(current: string): string[] {
+  return (PRICE_CURRENCIES as readonly string[]).includes(current) ? [...PRICE_CURRENCIES] : [...PRICE_CURRENCIES, current]
+}
+
+/**
+ * The PATCH body for another currency on the price a wish has: the same amount, in that
+ * currency, and nothing is converted. Null when the wish has no price, or has it in that
+ * currency already. An amount with cents becomes a whole one in a currency without them.
+ */
+export function currencyChange(saved: Price | null, currency: string): WishChange | 'invalid' | null {
+  if (!saved || saved.currency === currency) return null
+  const cents = priceCents(Number(plainAmount(saved)), currency)
+  return cents === null ? 'invalid' : { price: { cents, currency } }
 }
 
 /** One step of the stepper, within what the server accepts. */

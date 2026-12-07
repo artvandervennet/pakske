@@ -59,7 +59,7 @@ export function copyWish(db: Db, userId: number, token: string, wishId: number, 
 }
 
 /**
- * Makes a new wish with the same title, text, links, picture and amount, and puts it on the list,
+ * Makes a new wish with the same title, text, links, picture, amount and price, and puts it on the list,
  * whose owners own it. The copy shares nothing else with the original: no owners, no link to
  * undo, and nobody is told. It goes to the bottom of the list as a wish made now, in no group,
  * unless `like` gives it the place, the group and the age of the wish it stands in for. Returns
@@ -73,6 +73,9 @@ export function copyWishOnto(db: Db, wish: typeof wishes.$inferSelect, listId: n
     imageFile: wish.imageFile,
     imageFromLink: wish.imageFromLink,
     quantity: wish.quantity,
+    priceCents: wish.priceCents,
+    priceCurrency: wish.priceCurrency,
+    priceFromLink: wish.priceFromLink,
     createdAt: like?.createdAt,
   }).returning({ id: wishes.id }).get()
   putOnList(db, listId, copy.id, like && { position: like.position, sectionId: like.sectionId })

@@ -2,8 +2,8 @@
 import type { WishView } from '#shared/schemas/list'
 import type { WishTickState } from '~/composables/useWishTick'
 
-// The body of an opened card for someone who doesn't own the wish: the photo, the text and the
-// shop links, and for someone who is logged in one block to give it: the button or the stepper
+// The body of an opened card for someone who doesn't own the wish: the photo, the text, the
+// price and the shop links, and for someone who is logged in one block to give it: the button or the stepper
 // (WishGive), the choice to give without your name, who gives, and the notes. A visitor who
 // isn't logged in gets a way to log in that brings them back to this row. An owner gets
 // WishEditor instead. Putting the wish on a list of your own is the button in the card's head.
@@ -14,7 +14,7 @@ import type { WishTickState } from '~/composables/useWishTick'
 const props = defineProps<{ wish: WishView, token: string, owners: string[], tick: WishTickState, bare?: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const names = useNames()
 const route = useRoute()
 const localePath = useLocalePath()
@@ -72,6 +72,7 @@ function enlarge(event: MouseEvent) {
         {{ owners.length ? t('wish.removedIntro', { names: names(owners), days: KEPT_FOR_BUYERS_DAYS }, owners.length) : t('wish.removedIntroNobody', { days: KEPT_FOR_BUYERS_DAYS }) }}
       </p>
       <p v-if="wish.description" class="wish-text">{{ wish.description }}</p>
+      <p v-if="wish.price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ formatPrice(wish.price, locale) }}</p>
       <ul v-if="wish.urls.length" class="wish-links">
         <li v-for="(url, index) in wish.urls" :key="url">
           <art-button variant="secondary" size="s">

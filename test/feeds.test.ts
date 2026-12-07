@@ -7,9 +7,9 @@ import { deleteList, relinkList } from '../server/domain/lists'
 import { addNote } from '../server/domain/notes'
 import { setPurchase } from '../server/domain/purchases'
 import { addSection } from '../server/domain/sections'
-import { addWish, deleteWish } from '../server/domain/wishes'
+import { addWish, deleteWish, updateWish } from '../server/domain/wishes'
 import dates from '../shared/data/release-dates.json'
-import { wishInput } from '../shared/schemas/input'
+import { wishInput, wishPatchInput } from '../shared/schemas/input'
 import { changelogFeedXml, inline, parseChangelog } from '../shared/utils/changelog'
 import { rssXml } from '../shared/utils/rss'
 import { xmlEscape } from '../shared/utils/xml'
@@ -44,6 +44,13 @@ describe('a list\'s feed', () => {
     const xml = (locale: 'nl' | 'en' = 'nl') => listFeedXml(getListFeed(db, token)!, origin, locale)
     return { db, art, mom, token, book, game, listId, xml }
   }
+
+  it('says what a wish costs, the way the feed\'s language writes money', () => {
+    const { db, art, token, book, xml } = setup()
+    updateWish(db, art.id, token, book.id, wishPatchInput.parse({ price: { cents: 1250, currency: 'EUR' } }))
+    expect(xml('nl')).toMatch(/&lt;p&gt;\u20AC\s12,50&lt;\/p&gt;/)
+    expect(xml('en')).toContain('&lt;p&gt;\u20AC12.50&lt;/p&gt;')
+  })
 
   it('has the wishes on the list, the one that came last first, each with its place on the page', () => {
     const { token, book, game, xml } = setup()

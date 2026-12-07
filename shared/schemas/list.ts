@@ -26,6 +26,11 @@ export const publicWishSchema = z.strictObject({
   imageFromLink: z.boolean(),
   /** null means unlimited. */
   quantity: z.number().int().nullable(),
+  /**
+   * What it costs, or null: `cents` in the smallest unit of `currency`. `fromLink` says the
+   * server read it from the first link's page, where otherwise an owner typed it.
+   */
+  price: z.strictObject({ cents: z.number().int(), currency: z.string(), fromLink: z.boolean() }).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

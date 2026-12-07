@@ -181,7 +181,7 @@
     "owners": "by {names}",
     "wishes": "Wishes",
     "add": "Add something",
-    "newWish": "New wish",
+    "newWish": "New wish, or paste a link",
     "addRefused": "“{title}” wasn’t added. {reason}",
     "addSection": "Add a group",
     "newSection": "New group",
@@ -235,6 +235,7 @@
     "removedIntroNobody": "This was taken off the list after you bought it. Only those who bought it still see it, for {days} days after that, so you can sort it out.",
     "unlimited": "No limit",
     "wanted": "{n} wanted",
+    "price": "Price:",
     "removed": "Taken off the list",
     "with": "with {names}",
     "alsoYours": "also yours",
@@ -458,6 +459,10 @@
     "amountLess": "Ask for one fewer",
     "amountMore": "Ask for one more",
     "unlimited": "No limit",
+    "price": "Price",
+    "currency": "Currency",
+    "priceEmpty": "Add a price",
+    "priceFromLink": "from {host}",
     "pictureAdd": "Add photo",
     "pictureChange": "Choose another photo",
     "pictureRemove": "Remove photo",
@@ -767,6 +772,8 @@
     "list": {
       "title": "Your list",
       "wish": "A wish has a title and, if you like, a description, a photo and up to five links to a shop. Without a photo of your own, Pakske takes the picture from the page the first link points to.",
+      "price": "When the page of the first link says what it costs, Pakske adds the price too. You can correct it, remove it or type a price yourself, and choose its currency.",
+      "paste": "Paste a link into the field of a new wish and it becomes the wish’s link. With nothing else beside it, Pakske takes the name from that page too, next to the picture and the price.",
       "amount": "If you’re asking for something more than once, you say how many, or that there’s no limit. Whoever gives then chooses how many.",
       "import": "If you already have a wishlist at bol.com or Amazon, “Import from a shop” brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
@@ -1057,6 +1064,7 @@
     "too_many_links": "A wish can have five links. Remove one first.",
     "duplicate_link": "This link is already there.",
     "invalid_amount": "Choose a whole number of 1 or more.",
+    "invalid_price": "Enter an amount, such as 49.99.",
     "invalid": "That isn’t right."
   }
 }
