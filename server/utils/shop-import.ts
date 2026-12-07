@@ -1,6 +1,7 @@
 import { WISH_TITLE_MAX } from '../../shared/utils/wish-edit'
 import { IMPORT_MAX, type ImportItem, type ImportRead } from '../../shared/utils/wish-import'
 import { type Fetching, type FetchOptions, guardedGet, remembering, sooner, strictPolicy, withinTime } from './guarded-fetch'
+import { type BolReader, bolProductOf, siteBolReader } from './bol-product'
 import { attributesAt, decodeEntities, ownMarkup } from './link-cover'
 import { pagePrice, productsIn } from './link-price'
 
@@ -351,6 +352,8 @@ export interface ImportOptions extends Partial<FetchOptions> {
   perFetchMs?: number
   /** Which links are a shop's wishlist. The tests point this at a shop they run themselves. */
   recognise?: (link: URL) => ShopList | null
+  /** Reads a product at bol.com (bol-product.ts). Left out it is the site's own reader; null is none. */
+  bol?: BolReader | null
 }
 
 /** For the whole paste. Someone is waiting for the answer. */
@@ -401,7 +404,14 @@ export function productTitle(html: string, host: string): string | null {
 }
 
 /** The product a page is about, as a wish with that page as its link and the price the page gives. Null when the page names nothing. */
-async function readProduct(link: string, fetching: Fetching): Promise<ImportItem | null> {
+async function readProduct(link: string, fetching: Fetching, bol?: BolReader | null): Promise<ImportItem | null> {
+  // bol.com turns the server away from the pages of its products; its API answers for them, when the site has keys for it.
+  const product = bolProductOf(new URL(link))
+  const reader = product && (bol === undefined ? siteBolReader() : bol)
+  if (product && reader) {
+    const found = await reader(product, fetching.signal).catch(() => null)
+    if (found?.title) return { title: found.title, url: link, ...(found.image ? { image: found.image } : {}), ...(found.price ? { price: found.price } : {}) }
+  }
   const page = await guardedGet(link, undefined, 'page', fetching)
   const html = page.data.toString('utf8')
   const title = productTitle(html, page.url.hostname)
@@ -417,7 +427,7 @@ async function readProduct(link: string, fetching: Fetching): Promise<ImportItem
  * list that holds more than was read is told in `short`.
  */
 export async function readImport(text: string, options: ImportOptions = {}): Promise<ImportRead> {
-  const { recognise = shopListOf, perFetchMs = PER_FETCH_MS, ...fetch } = options
+  const { recognise = shopListOf, perFetchMs = PER_FETCH_MS, bol, ...fetch } = options
   const links = linksIn(text)
   const read: ({ items: ImportItem[], list?: ListRead } | null)[] = links.map(() => null)
   if (links.length) {
@@ -439,7 +449,7 @@ export async function readImport(text: string, options: ImportOptions = {}): Pro
       const worker = async () => {
         while (next < products.length) {
           const at = products[next++]!
-          const item = await readProduct(links[at]!, sooner(fetching, perFetchMs)).catch(() => null)
+          const item = await readProduct(links[at]!, sooner(fetching, perFetchMs), bol).catch(() => null)
           if (item) read[at] = { items: [item] }
         }
       }

@@ -763,6 +763,32 @@ describe('reading the first link of a wish', () => {
     expect(await loadLink(shop('/empty'), { cover: false, price: false, title: true }, { policy: local })).toEqual({ cover: null, price: null, title: null })
   })
 
+  it('asks bol.com\'s API for a product of bol.com, and fetches the picture it names', async () => {
+    const bolLink = 'https://www.bol.com/nl/nl/p/lamp/9300000152030837/'
+    routes['/bol.png'] = bytes(PNG)
+    const asked: object[] = []
+    const bol = async (link: object) => {
+      asked.push(link)
+      return { title: 'Lamp van bol', price: { cents: 699, currency: 'EUR' }, image: shop('/bol.png') }
+    }
+    const read = await loadLink(bolLink, { cover: true, price: true, title: true }, { policy: local, bol })
+    expect(read).toMatchObject({ cover: { ext: 'png' }, price: { cents: 699, currency: 'EUR' }, title: 'Lamp van bol' })
+    expect(asked).toEqual([{ id: '9300000152030837', country: 'NL', language: 'nl' }])
+    // No page of the shop was asked for, only the picture.
+    expect(seen.map(request => request.url)).toEqual(['/bol.png'])
+    expect(await loadLink(bolLink, { cover: false, price: true }, { policy: local, bol })).toEqual({ cover: null, price: { cents: 699, currency: 'EUR' } })
+  })
+
+  it('reads the page as for any shop when the site has no keys for bol.com, or its API gives nothing', async () => {
+    routes['/lamp'] = html(`<html><head>${ld('49.99')}</head></html>`)
+    expect(await loadLink(shop('/lamp'), both, { policy: local, bol: async () => { throw new Error('never asked') } })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' } })
+    // bol.com itself isn't reachable under the tests' policy: without a reader, and with one that fails, the page is what is tried.
+    const bolLink = 'https://www.bol.com/nl/nl/p/lamp/9300000152030837/'
+    const never = { policy: { ...local, resolve: async () => { throw new Error('page asked') } } }
+    await expect(loadLink(bolLink, both, { ...never, bol: null })).rejects.toThrow()
+    await expect(loadLink(bolLink, both, { ...never, bol: async () => { throw new Error('refused') } })).rejects.toThrow()
+  })
+
   it('says why when the page itself can\'t be had, and the site\'s own way never does', async () => {
     expect(await reasonOf(loadLink(shop('/nothing'), both, { policy: local }))).toBe('status')
     expect(await reasonOf(loadLink('http://10.0.0.1/lamp', both))).toBe('private')

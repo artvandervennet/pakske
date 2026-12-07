@@ -2,7 +2,8 @@ import type { PublicWish } from '../../shared/schemas/list'
 import type { Price } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import { setWishPrice, setWishTitle } from '../domain/wishes'
-import { type Cover, type FetchOptions, guardedGet, pictureAt, withinTime } from './guarded-fetch'
+import { type BolReader, bolProductOf, siteBolReader } from './bol-product'
+import { type Cover, type FetchOptions, type Fetching, guardedGet, pictureAt, withinTime } from './guarded-fetch'
 import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, coverAddress, keepCover } from './link-cover'
 import { pagePrice } from './link-price'
 import { countHit, isLimited } from './rate-limit'
@@ -31,8 +32,10 @@ const PRICED_PAGE_BYTES = 2 * 1024 * 1024
  * with the reason when the page itself can't be had. The site uses `fetchLink`, which keeps the
  * reason to itself.
  */
-export async function loadLink(address: string, want: LinkWant, options: Partial<FetchOptions> = {}): Promise<LinkRead> {
+export async function loadLink(address: string, want: LinkWant, options: LinkOptions = {}): Promise<LinkRead> {
   return withinTime({ ...(want.price ? { maxPageBytes: PRICED_PAGE_BYTES } : {}), ...options }, async (fetching) => {
+    const bol = await bolLink(address, want, options.bol, fetching)
+    if (bol) return bol
     const page = await guardedGet(address, undefined, 'page', fetching)
     const html = page.data.toString('utf8')
     const price = want.price ? pagePrice(html) : null
@@ -42,8 +45,27 @@ export async function loadLink(address: string, want: LinkWant, options: Partial
   })
 }
 
+/** How a link is fetched. `bol` reads a product at bol.com; left out it is the site's own reader, and null is none. */
+export type LinkOptions = Partial<FetchOptions> & { bol?: BolReader | null }
+
+/**
+ * What bol.com's API gives of a link to one of its products (bol-product.ts): bol.com turns the
+ * server away from those pages. Null when the link is no such page, the site has no keys for the
+ * API, or the API gave nothing; the page is tried then, as for any shop.
+ */
+async function bolLink(address: string, want: LinkWant, reader: BolReader | null | undefined, fetching: Fetching): Promise<LinkRead | null> {
+  const link = bolProductOf(new URL(address))
+  const read = link && (reader === undefined ? siteBolReader() : reader)
+  if (!link || !read) return null
+  const product = await read(link, fetching.signal).catch(() => null)
+  if (!product) return null
+  const cover = want.cover && product.image ? await pictureAt(product.image, fetching).catch(() => null) : null
+  const price = want.price ? product.price : null
+  return want.title ? { cover, price, title: product.title } : { cover, price }
+}
+
 /** What the page at `address` gives, with nothing where there is nothing to be had, whatever the reason. Never throws. */
-export async function fetchLink(address: string, want: LinkWant, options: Partial<FetchOptions> = {}): Promise<LinkRead> {
+export async function fetchLink(address: string, want: LinkWant, options: LinkOptions = {}): Promise<LinkRead> {
   return loadLink(address, want, options).catch(() => ({ cover: null, price: null }))
 }
 

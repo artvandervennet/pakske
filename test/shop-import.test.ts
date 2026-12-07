@@ -568,6 +568,12 @@ describe('reading what someone pasted', () => {
     expect(found.items.map(item => item.title)).toEqual(['Lamp', 'Een', 'Twee'])
     expect(found).toMatchObject({ unread: [], short: null })
   })
+
+  it('reads a product of bol.com from bol.com\'s API when the site has keys for it', async () => {
+    const link = 'https://www.bol.com/be/nl/p/lamp/9300000152030837/'
+    const bol = async () => ({ title: 'Lamp van bol', price: { cents: 699, currency: 'EUR' }, image: 'https://media.s-bol.com/a.jpg' })
+    expect(await read(link, { bol })).toEqual({ items: [{ title: 'Lamp van bol', url: link, image: 'https://media.s-bol.com/a.jpg', price: { cents: 699, currency: 'EUR' } }], unread: [], short: null })
+  })
 })
 
 describe('what an import may send', () => {

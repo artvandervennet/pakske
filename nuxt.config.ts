@@ -61,6 +61,13 @@ export default defineNuxtConfig({
       // NUXT_FIREBASE_AUTH_EMULATOR_HOST: host:port of the Firebase emulator, for trying it locally.
       authEmulatorHost: '',
     },
+    // The keys of a bol.com partner account, for its Marketing Catalog API (server/utils/bol-product.ts).
+    // With them a link to a product at bol.com gets its name, picture and price; without them it gets none.
+    bol: {
+      // NUXT_BOL_CLIENT_ID and NUXT_BOL_CLIENT_SECRET: from the partner account, under Account → Open API.
+      clientId: '',
+      clientSecret: '',
+    },
     public: {
       // Who runs this site, for its privacy page, its terms and its accessibility statement
       // (shared/utils/legal.ts). All four may stay empty; the pages then say "the person who runs
