@@ -2,7 +2,6 @@ import type { PublicWish } from '../../shared/schemas/list'
 import type { Db } from '../db/client'
 import { setWishCover } from '../domain/wishes'
 import { type Cover, FetchError, type FetchOptions, fetchPicture, guardedGet, pictureAt, withinTime } from './guarded-fetch'
-import { countHit, isLimited } from './rate-limit'
 import { removeUpload, removeUploads, saveUpload } from './uploads'
 
 // The picture a shop's page names as its own (og:image and the like), fetched by the server for
@@ -155,41 +154,14 @@ export async function fetchCover(address: string, options: Partial<CoverOptions>
 
 // ── Putting it on a wish ─────────────────────────────────────────────────────────────────────
 
-/** How many covers one account may have fetched in `COVER_WINDOW_MS`. */
+/** How many pages one account may have had fetched for its wishes' links in `COVER_WINDOW_MS`. */
 export const COVER_FETCHES = 30
-const COVER_WINDOW_MS = 10 * 60 * 1000
+export const COVER_WINDOW_MS = 10 * 60 * 1000
 /** How long a request waits for a cover before it answers without one. */
-const COVER_BUDGET_MS = 6000
-
-/**
- * Fetches the cover of `address`, the wish's first link, and makes it the wish's picture.
- * Answers with the wish as it is then, or with null when nothing changed: no cover, too many
- * fetches by this account lately, or the wish moved on meanwhile. It never throws and never
- * says why, and it answers within `budgetMs` whatever the shop does; a cover that still comes
- * in after that is kept for the next time the list is opened.
- */
-export async function refreshCover(
-  db: Db,
-  userId: number,
-  token: string,
-  wishId: number,
-  address: string,
-  fetcher: (address: string) => Promise<Cover | null> = fetchCover,
-  budgetMs = COVER_BUDGET_MS,
-): Promise<PublicWish | null> {
-  const key = `cover:${userId}`
-  if (isLimited(key, COVER_FETCHES)) return null
-  countHit(key, COVER_WINDOW_MS)
-
-  const step = async (): Promise<PublicWish | null> => {
-    const cover = await fetcher(address)
-    return cover ? keepCover(db, userId, token, wishId, address, cover) : null
-  }
-  return atLatest(step().catch(() => null), budgetMs)
-}
+export const COVER_BUDGET_MS = 6000
 
 /** Saves a fetched cover and makes it the wish's picture. Null when the wish moved on meanwhile; the file is then not kept. */
-async function keepCover(db: Db, userId: number, token: string, wishId: number, address: string, cover: Cover): Promise<PublicWish | null> {
+export async function keepCover(db: Db, userId: number, token: string, wishId: number, address: string, cover: Cover): Promise<PublicWish | null> {
   const name = await saveUpload(cover.data, cover.ext)
   try {
     const { wish, unused } = setWishCover(db, userId, token, wishId, address, name)
@@ -204,7 +176,7 @@ async function keepCover(db: Db, userId: number, token: string, wishId: number, 
 }
 
 /** What `work` gives, or null once `budgetMs` is over. `work` goes on either way. */
-async function atLatest<T>(work: Promise<T>, budgetMs: number): Promise<T | null> {
+export async function atLatest<T>(work: Promise<T>, budgetMs: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const waited = new Promise<null>((resolve) => {
     timer = setTimeout(resolve, budgetMs, null)
