@@ -308,7 +308,6 @@ function openDelete() {
           <section v-if="options?.google || me?.google" class="settings-section" aria-labelledby="google-title">
             <div class="settings-head">
               <h2 id="google-title" class="settings-heading">{{ t('settings.googleTitle') }}</h2>
-              <p class="settings-intro">{{ t('settings.googleIntro') }}</p>
             </div>
             <div class="google-settings">
               <p v-if="googleMessage" class="form-message" role="alert">{{ googleMessage }}</p>

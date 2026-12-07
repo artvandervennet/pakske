@@ -27,7 +27,8 @@ const title = computed(() => ({
   closed: t('friends.linkGoneTitle'),
 })[state.value])
 const lead = computed(() => ({
-  open: t('friends.linkLead'),
+  // The title says who asks, and the button what a yes does.
+  open: null,
   // Its own sentence stands with the address, in the box that copies it.
   own: null,
   friends: t('friends.linkFriends', { name: from.value }),
