@@ -12,8 +12,8 @@ importers:
         specifier: ^10.7.0
         version: 10.7.0(@nuxt/schema@4.6.4)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(rolldown@1.3.4)(rollup@4.68.9)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
       '@vandervennet/gesso':
-        specifier: github:artvandervennet/gesso#v1.10.3
-        version: https://codeload.github.com/artvandervennet/gesso/tar.gz/696676557fec8e85e614542f63db182948db3e31
+        specifier: github:artvandervennet/gesso#v1.10.4
+        version: https://codeload.github.com/artvandervennet/gesso/tar.gz/483e48ccdfbd43ba33d9bbd1d0586c2d1112657f
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -1936,9 +1936,9 @@ packages:
       webpack:
         optional: true
 
-  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/696676557fec8e85e614542f63db182948db3e31':
-    resolution: {gitHosted: true, integrity: sha512-dX5TqH+i1Th4JlYMwqBq1PUNtjf2Y7R6XmltybR3WCNH7g185r2GRO0PbQXtPxqfKbRN8g24tnFPSizD7SljYA==, tarball: https://codeload.github.com/artvandervennet/gesso/tar.gz/696676557fec8e85e614542f63db182948db3e31}
-    version: 1.10.3
+  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/483e48ccdfbd43ba33d9bbd1d0586c2d1112657f':
+    resolution: {gitHosted: true, integrity: sha512-mY33Cnyc+w84oWZiYVmNc0wbTUfWVTJwX4AUWVAdk2i6TR0JuI5yRyi0HvhuJurvwDomRc8lxDWf7+w+9eYKfA==, tarball: https://codeload.github.com/artvandervennet/gesso/tar.gz/483e48ccdfbd43ba33d9bbd1d0586c2d1112657f}
+    version: 1.10.4
     engines: {node: '>=18'}
     hasBin: true
 
@@ -6259,7 +6259,7 @@ snapshots:
       - rollup
       - unloader
 
-  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/696676557fec8e85e614542f63db182948db3e31': {}
+  '@vandervennet/gesso@https://codeload.github.com/artvandervennet/gesso/tar.gz/483e48ccdfbd43ba33d9bbd1d0586c2d1112657f': {}
 
   '@vercel/nft@1.11.16(rollup@4.68.9)':
     dependencies:
