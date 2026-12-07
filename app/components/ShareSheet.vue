@@ -39,6 +39,11 @@ const heading = useTemplateRef<HTMLElement>('heading')
 // What opened the sheet, to give the focus back to: a browser only does that by itself when
 // that control had the focus, and Safari doesn't give a button the focus on a click.
 let opener: HTMLElement | null = null
+// Whether the person is on the keyboard: they came to the opener with it, or pressed a key in
+// the sheet. Only then does the focus that goes back show its outline (handFocus). What has the
+// focus when the sheet closes can't say: a phone gives a tap's focus to the page's main part,
+// and the browser hands that back with the outline on.
+let byKeyboard = false
 // Whether this browser has a share sheet is only known in the browser.
 const canShare = ref(false)
 onMounted(() => {
@@ -49,8 +54,9 @@ function open(from?: HTMLElement | null) {
   if (!dialog.value || dialog.value.open) return
   opener = from ?? null
   dialog.value.showModal()
+  byKeyboard = from ? from.matches(':focus-visible') : keyboardFocus()
   // The heading rather than the first control: a screen reader starts with what this is.
-  heading.value?.focus()
+  handFocus(heading.value, byKeyboard)
 }
 
 /** Keeps a press from handing on a link that isn't there yet. */
@@ -69,7 +75,7 @@ defineExpose({ open, close: () => dialog.value?.close(), isOpen: () => !!dialog.
 </script>
 
 <template>
-  <dialog ref="dialog" class="dialog sheet" :aria-labelledby="`${id}-title`" :aria-describedby="note ? `${id}-note` : undefined" @click="onClick" @close="opener?.focus()">
+  <dialog ref="dialog" class="dialog sheet" :aria-labelledby="`${id}-title`" :aria-describedby="note ? `${id}-note` : undefined" @click="onClick" @keydown="byKeyboard = true" @close="handFocus(opener, byKeyboard)">
     <div class="sheet-body">
       <div class="sheet-head">
         <h2 :id="`${id}-title`" ref="heading" tabindex="-1">{{ title }}</h2>
