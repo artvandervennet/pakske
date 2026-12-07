@@ -7,7 +7,7 @@ import { ownedListId } from '../server/domain/lists'
 import { putOnList } from '../server/domain/placement'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
 import { livePublicWishes } from '../server/domain/public-wishes'
-import { addWish, addWishes, deleteWish, deleteWishes, ownedWishOnList, setWishCover, setWishImage, updateWish } from '../server/domain/wishes'
+import { addWish, addWishes, deleteWish, deleteWishes, ownedWishOnList, setWishCover, setWishImage, setWishPrice, updateWish } from '../server/domain/wishes'
 import { wishInput, wishPatchInput } from '../shared/schemas/input'
 import { publicWishSchema } from '../shared/schemas/list'
 import { addList, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, ownerIds } from './helpers'
@@ -297,6 +297,157 @@ describe('wishes', () => {
     })
   })
 
+  describe('the price of a wish', () => {
+    const shop = 'https://example.test/boek'
+    const other = 'https://example.org/boek'
+    const patch = (fields: object) => wishPatchInput.parse(fields)
+    const row = (db: ReturnType<typeof makeDb>, id: number) => db.select().from(wishes).where(eq(wishes.id, id)).get()!
+    const euro = (cents: number) => ({ cents, currency: 'EUR' })
+    const none = { priceCents: null, priceCurrency: null, priceFromLink: false }
+
+    function withLinkPrice() {
+      const { db, art, mom, token } = setup()
+      const { id } = addWish(db, art.id, token, input('Boek', { urls: [shop, other] }))
+      setWishPrice(db, art.id, token, id, shop, euro(2499))
+      return { db, art, mom, token, id }
+    }
+
+    it('has none to begin with', () => {
+      const { db, art, token } = setup()
+      const wish = addWishTo(db, art.id, token, 'Boek')
+      expect(wish.price).toBeNull()
+      expect(row(db, wish.id)).toMatchObject(none)
+    })
+
+    it('takes the price an owner types, and takes it off again', () => {
+      const { db, art, token } = setup()
+      const { id } = addWishTo(db, art.id, token, 'Boek')
+      expect(updateWish(db, art.id, token, id, patch({ price: euro(1999) })).wish.price).toEqual({ cents: 1999, currency: 'EUR', fromLink: false })
+      expect(row(db, id)).toMatchObject({ priceCents: 1999, priceCurrency: 'EUR', priceFromLink: false })
+      expect(updateWish(db, art.id, token, id, patch({ price: null })).wish.price).toBeNull()
+      expect(row(db, id)).toMatchObject(none)
+    })
+
+    it('keeps the price when another field changes', () => {
+      const { db, art, token } = setup()
+      const { id } = addWishTo(db, art.id, token, 'Boek')
+      updateWish(db, art.id, token, id, patch({ price: euro(1999) }))
+      expect(updateWish(db, art.id, token, id, patch({ title: 'Dik boek' })).wish.price).toMatchObject({ cents: 1999 })
+    })
+
+    it('asks for the price of a new first link when no owner typed one', () => {
+      const { db, art, token } = setup()
+      const { id } = addWishTo(db, art.id, token, 'Boek')
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop] })).priceOf).toBe(shop)
+      // The same list again, another order behind the first, or a field that isn't the links: nothing to fetch.
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop] })).priceOf).toBeNull()
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop, other] })).priceOf).toBeNull()
+      expect(updateWish(db, art.id, token, id, patch({ title: 'Dik boek' })).priceOf).toBeNull()
+      expect(updateWish(db, art.id, token, id, patch({ urls: [other, shop] })).priceOf).toBe(other)
+      expect(updateWish(db, art.id, token, id, patch({ urls: [] })).priceOf).toBeNull()
+    })
+
+    it('asks for it whether the wish has a photo of its owner\'s or not', () => {
+      const { db, art, token } = setup()
+      const { id } = addWishTo(db, art.id, token, 'Boek')
+      setWishImage(db, art.id, token, id, 'photo.jpg')
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop] }))).toMatchObject({ coverOf: null, priceOf: shop })
+    })
+
+    it('records a price from the link, marked as coming from it', () => {
+      const { db, art, token, listId } = setup()
+      const { id } = addWish(db, art.id, token, input('Boek', { urls: [shop] }))
+      expect(setWishPrice(db, art.id, token, id, shop, euro(2499))!.price).toEqual({ cents: 2499, currency: 'EUR', fromLink: true })
+      expect(liveWishes(db, listId)[0]!.price).toEqual({ cents: 2499, currency: 'EUR', fromLink: true })
+    })
+
+    it('drops the price of an earlier first link with that link, and asks for the new one\'s', () => {
+      const { db, art, token, id } = withLinkPrice()
+      // The old price goes at once, so a failed fetch never leaves one shop's price beside another shop's link.
+      expect(updateWish(db, art.id, token, id, patch({ urls: [other, shop] }))).toMatchObject({ priceOf: other, wish: { price: null } })
+      expect(setWishPrice(db, art.id, token, id, other, euro(2199))!.price).toMatchObject({ cents: 2199, fromLink: true })
+    })
+
+    it('removes a price from the link when the first link goes', () => {
+      const { db, art, token, id } = withLinkPrice()
+      expect(updateWish(db, art.id, token, id, patch({ urls: [] }))).toMatchObject({ priceOf: null, wish: { price: null } })
+      expect(row(db, id)).toMatchObject(none)
+    })
+
+    it('keeps it while the first link stays the first', () => {
+      const { db, art, token, id } = withLinkPrice()
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop] }))).toMatchObject({ priceOf: null })
+      expect(updateWish(db, art.id, token, id, patch({ title: 'Dik boek' }))).toMatchObject({ priceOf: null })
+      expect(row(db, id)).toMatchObject({ priceCents: 2499, priceFromLink: true })
+    })
+
+    it('lets a typed price win over the link\'s', () => {
+      const { db, art, token, id } = withLinkPrice()
+      expect(updateWish(db, art.id, token, id, patch({ price: euro(1999) }))).toMatchObject({ priceOf: null, wish: { price: { cents: 1999, fromLink: false } } })
+    })
+
+    it('never touches a typed price when the links change', () => {
+      const { db, art, token } = setup()
+      const { id } = addWish(db, art.id, token, input('Boek', { urls: [shop] }))
+      updateWish(db, art.id, token, id, patch({ price: euro(1999) }))
+      for (const urls of [[other, shop], [other], []]) {
+        expect(updateWish(db, art.id, token, id, patch({ urls }))).toMatchObject({ priceOf: null })
+        expect(row(db, id)).toMatchObject({ priceCents: 1999, priceCurrency: 'EUR', priceFromLink: false })
+      }
+    })
+
+    it('drops a price that arrives after the owner typed one', () => {
+      const { db, art, token } = setup()
+      const { id } = addWish(db, art.id, token, input('Boek', { urls: [shop] }))
+      updateWish(db, art.id, token, id, patch({ price: euro(1999) }))
+      expect(setWishPrice(db, art.id, token, id, shop, euro(2499))).toBeNull()
+      expect(row(db, id)).toMatchObject({ priceCents: 1999, priceFromLink: false })
+    })
+
+    it('drops a price that arrives after the first link changed again', () => {
+      const { db, art, token } = setup()
+      const { id } = addWish(db, art.id, token, input('Boek', { urls: [shop] }))
+      updateWish(db, art.id, token, id, patch({ urls: [other] }))
+      expect(setWishPrice(db, art.id, token, id, shop, euro(2499))).toBeNull()
+      updateWish(db, art.id, token, id, patch({ urls: [] }))
+      expect(setWishPrice(db, art.id, token, id, other, euro(2499))).toBeNull()
+      expect(row(db, id)).toMatchObject(none)
+    })
+
+    it('asks for the link\'s price again when a typed one is taken off, and not when the link\'s own is', () => {
+      const { db, art, token, id } = withLinkPrice()
+      // Taking off the link's price is the owner saying no to it; it stays away until the first link changes.
+      expect(updateWish(db, art.id, token, id, patch({ price: null }))).toMatchObject({ priceOf: null, wish: { price: null } })
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop, other, 'https://example.net/boek'] })).priceOf).toBeNull()
+
+      updateWish(db, art.id, token, id, patch({ price: euro(1999) }))
+      expect(updateWish(db, art.id, token, id, patch({ price: null }))).toMatchObject({ priceOf: shop, wish: { price: null } })
+      // Nothing to fetch for a wish that had no price, or one without links.
+      expect(updateWish(db, art.id, token, id, patch({ price: null })).priceOf).toBeNull()
+      updateWish(db, art.id, token, id, patch({ urls: [], price: euro(1999) }))
+      expect(updateWish(db, art.id, token, id, patch({ price: null })).priceOf).toBeNull()
+    })
+
+    it('goes by the links as they are after a change that sends both', () => {
+      const { db, art, token, id } = withLinkPrice()
+      expect(updateWish(db, art.id, token, id, patch({ urls: [other], price: euro(1999) }))).toMatchObject({ priceOf: null, wish: { price: { cents: 1999, fromLink: false } } })
+      expect(updateWish(db, art.id, token, id, patch({ urls: [shop], price: null }))).toMatchObject({ priceOf: shop, wish: { price: null } })
+    })
+
+    it('carries the price and where it came from onto a copy', () => {
+      const { db, art, mom, token, id } = withLinkPrice()
+      const copy = copyWish(db, mom.id, token, id, { newList: 'Moederdag' })
+      expect(row(db, copy.wishId)).toMatchObject({ priceCents: 2499, priceCurrency: 'EUR', priceFromLink: true })
+    })
+
+    it('gives someone else not_found for a price, and through another list', () => {
+      const { db, art, mom, token, id } = withLinkPrice()
+      expect(codeOf(() => setWishPrice(db, mom.id, token, id, shop, euro(1)))).toBe('not_found')
+      expect(codeOf(() => setWishPrice(db, art.id, addList(db, art.id, 'Verjaardag'), id, shop, euro(1)))).toBe('not_found')
+      expect(codeOf(() => updateWish(db, mom.id, token, id, patch({ price: euro(1) })))).toBe('not_found')
+    })
+  })
+
   describe('several wishes at once, from an import', () => {
     const found = (n: number, from = 0) => Array.from({ length: n }, (_, at) => ({ title: `Wens ${from + at}`, url: `https://shop.example/p/${from + at}` }))
 
@@ -309,6 +460,13 @@ describe('wishes', () => {
       expect(liveWishes(db, ownedListId(db, art.id, token)).map(wish => wish.title)).toEqual(['Was er al', 'Wens 0', 'Wens 1', 'Wens 2'])
       for (const wish of added) expect(ownerIds(db, wish.id)).toEqual([art.id])
       expectOwnersSettled(db)
+    })
+
+    it('takes along the price a shop\'s page gave, as one from the link', () => {
+      const { db, art, token } = setup()
+      const [lamp, chair] = addWishes(db, art.id, token, [{ ...found(1)[0]!, price: { cents: 4999, currency: 'EUR' } }, ...found(1, 1)])
+      expect(lamp!.price).toEqual({ cents: 4999, currency: 'EUR', fromLink: true })
+      expect(chair!.price).toBeNull()
     })
 
     it('adds all of them or none', () => {

@@ -74,6 +74,11 @@ function numberIn(written: string, decimals: number, decimal?: '.' | ','): numbe
   return Number(`${digits.join('')}.${fraction ?? '0'}`)
 }
 
+/** The amount as data writes it, whatever the language: "49.99". */
+export function plainAmount(price: Price): string {
+  return (price.cents / 10 ** decimalsOf(price.currency)).toFixed(decimalsOf(price.currency))
+}
+
 /** A price in the reader's language, with its currency: "€ 49,99". */
 export function formatPrice(price: Price, locale: string): string {
   const decimals = decimalsOf(price.currency)

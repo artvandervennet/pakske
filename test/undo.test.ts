@@ -7,7 +7,7 @@ import { ownedListId } from '../server/domain/lists'
 import { listNotices } from '../server/domain/notices'
 import { copyWish, linkWish } from '../server/domain/sharing'
 import { dismissNotice, dismissNotices, undoLink, unusedImages } from '../server/domain/undo'
-import { deleteWish, setWishCover, setWishImage, updateWish } from '../server/domain/wishes'
+import { deleteWish, setWishCover, setWishImage, setWishPrice, updateWish } from '../server/domain/wishes'
 import { wishPatchInput } from '../shared/schemas/input'
 import { addList, addOwner, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, ownerIds, wishIn } from './helpers'
 
@@ -162,6 +162,47 @@ describe('undoing a link', () => {
     // Art's link and its cover are newer than anything the linker did, so undo keeps both.
     undoLink(db, art.id, A, lamp.id, lot.id)
     expect(wishRow(db, lamp.id)).toMatchObject({ urls: [second], imageFile: 'second.jpg', imageFromLink: true })
+  })
+
+  it('puts back the price as it was: none, a typed one, or the link\'s', () => {
+    const { db, art, lot, A, game, L } = setup()
+    const shop = 'https://example.test/spel'
+    const euro = (cents: number) => ({ cents, currency: 'EUR' })
+    // The game had no price; the linker types one.
+    linkWish(db, lot.id, A, game.id, { list: L })
+    updateWish(db, lot.id, L, game.id, change({ price: euro(3000) }))
+    updateWish(db, lot.id, L, game.id, change({ price: euro(3500) }))
+    expect(rememberedRows(db)).toBe(1)
+    undoLink(db, art.id, A, game.id, lot.id)
+    expect(wishRow(db, game.id)).toMatchObject({ priceCents: null, priceCurrency: null, priceFromLink: false })
+
+    // Art's lamp has a typed price; the linker takes it off, and their link gives it one.
+    const lamp = addWishTo(db, art.id, A, 'Lamp')
+    updateWish(db, art.id, A, lamp.id, change({ price: euro(4999) }))
+    linkWish(db, lot.id, A, lamp.id, { list: L })
+    updateWish(db, lot.id, L, lamp.id, change({ price: null, urls: [shop] }))
+    setWishPrice(db, lot.id, L, lamp.id, shop, euro(5999))
+    expect(wishRow(db, lamp.id)).toMatchObject({ priceCents: 5999, priceFromLink: true })
+    undoLink(db, art.id, A, lamp.id, lot.id)
+    expect(wishRow(db, lamp.id)).toMatchObject({ urls: [], priceCents: 4999, priceCurrency: 'EUR', priceFromLink: false })
+
+    // A price from Art's link, which the linker corrects by hand.
+    const book = addWishTo(db, art.id, A, 'Boek')
+    updateWish(db, art.id, A, book.id, change({ urls: [shop] }))
+    setWishPrice(db, art.id, A, book.id, shop, euro(2499))
+    linkWish(db, lot.id, A, book.id, { list: L })
+    updateWish(db, lot.id, L, book.id, change({ price: euro(1999) }))
+    undoLink(db, art.id, A, book.id, lot.id)
+    expect(wishRow(db, book.id)).toMatchObject({ priceCents: 2499, priceCurrency: 'EUR', priceFromLink: true })
+  })
+
+  it('keeps a price an earlier owner set after the linker changed it', () => {
+    const { db, art, lot, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L })
+    updateWish(db, lot.id, L, game.id, change({ price: { cents: 3000, currency: 'EUR' } }))
+    updateWish(db, art.id, A, game.id, change({ price: { cents: 2800, currency: 'EUR' } }))
+    undoLink(db, art.id, A, game.id, lot.id)
+    expect(wishRow(db, game.id)).toMatchObject({ priceCents: 2800, priceFromLink: false })
   })
 
   it('treats a picture remembered from before covers existed as a photo', () => {

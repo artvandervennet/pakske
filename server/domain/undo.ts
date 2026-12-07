@@ -14,6 +14,14 @@ import { mayUnlink, unlink } from './sharing'
 export type LinkField = 'title' | 'description' | 'urls' | 'quantity' | 'imageFile' | 'imageFromLink'
 type WishRow = typeof wishes.$inferSelect
 
+/**
+ * A wish's price as a link remembers it, under the one name `price`: the amount, its currency
+ * and whether it came from a link are one thing, so an undo never puts back half of it.
+ */
+type PriceColumns = Pick<WishRow, 'priceCents' | 'priceCurrency' | 'priceFromLink'>
+const PRICE = 'price'
+const priceOf = (wish: PriceColumns): PriceColumns => ({ priceCents: wish.priceCents, priceCurrency: wish.priceCurrency, priceFromLink: wish.priceFromLink })
+
 const LINK_FIELDS: readonly LinkField[] = ['title', 'description', 'urls', 'quantity', 'imageFile', 'imageFromLink']
 const isLinkField = (field: string): field is LinkField => (LINK_FIELDS as readonly string[]).includes(field)
 
@@ -33,23 +41,16 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  * of whoever changed it last. Returns the earlier pictures forgotten that way, which may now be
  * unused. Runs in the caller's transaction.
  */
-export function recordChanges(db: Db, wishId: number, userId: number, before: WishRow, after: Partial<Pick<WishRow, LinkField>>): string[] {
+export function recordChanges(db: Db, wishId: number, userId: number, before: WishRow, after: Partial<Pick<WishRow, LinkField>> & Partial<PriceColumns>): string[] {
   const links = db.select({ id: wishLinks.id, userId: wishLinks.userId }).from(wishLinks).where(eq(wishLinks.wishId, wishId)).all()
   const own = links.find(link => link.userId === userId)
   const others = links.filter(link => link.userId !== userId).map(link => link.id)
   const forgotten: string[] = []
   const pictureChanged = after.imageFile !== undefined && after.imageFile !== before.imageFile
-  for (const field of LINK_FIELDS) {
-    // Where a picture came from (a link's cover, or the owner's own photo) goes with the picture:
-    // remembered and forgotten together, also when one cover replaces another. Otherwise an undo
-    // could put back "an own photo" beside a newer cover, which a new link then wouldn't replace.
-    const changed = field === 'imageFromLink'
-      ? pictureChanged
-      : after[field] !== undefined && !same(after[field], held(before, field))
-    if (!changed) continue
+  const remember = (field: string, was: unknown) => {
     if (own) {
       // Only the first change counts: undo goes back to the wish as it was before the linker came.
-      db.insert(linkChanges).values({ linkId: own.id, field, before: JSON.stringify(held(before, field)) }).onConflictDoNothing().run()
+      db.insert(linkChanges).values({ linkId: own.id, field, before: JSON.stringify(was) }).onConflictDoNothing().run()
     }
     if (others.length > 0) {
       const gone = db.delete(linkChanges).where(and(inArray(linkChanges.linkId, others), eq(linkChanges.field, field)))
@@ -57,6 +58,17 @@ export function recordChanges(db: Db, wishId: number, userId: number, before: Wi
       if (field === 'imageFile') forgotten.push(...pictures(gone))
     }
   }
+  for (const field of LINK_FIELDS) {
+    // Where a picture came from (a link's cover, or the owner's own photo) goes with the picture:
+    // remembered and forgotten together, also when one cover replaces another. Otherwise an undo
+    // could put back "an own photo" beside a newer cover, which a new link then wouldn't replace.
+    const changed = field === 'imageFromLink'
+      ? pictureChanged
+      : after[field] !== undefined && !same(after[field], held(before, field))
+    if (changed) remember(field, held(before, field))
+  }
+  // A change to the price names all three of its columns.
+  if (after.priceCents !== undefined && !same(priceOf({ ...before, ...after } as PriceColumns), priceOf(before))) remember(PRICE, priceOf(before))
   return forgotten
 }
 
@@ -101,9 +113,10 @@ export function undoLink(db: Db, userId: number, token: string, wishId: number, 
     const replaced: (string | null)[] = []
     if (link) {
       const remembered = tx.select().from(linkChanges).where(eq(linkChanges.linkId, link.id)).all()
-      const back: Partial<Pick<WishRow, LinkField>> = {}
+      const back: Partial<Pick<WishRow, LinkField>> & Partial<PriceColumns> = {}
       for (const row of remembered) {
         if (isLinkField(row.field)) Object.assign(back, { [row.field]: JSON.parse(row.before) })
+        else if (row.field === PRICE) Object.assign(back, priceOf(JSON.parse(row.before) as PriceColumns))
       }
       if ('imageFile' in back) {
         replaced.push(wish.imageFile)
