@@ -35,6 +35,8 @@ The site asks for nothing sensitive, but a title, a note or a message is free te
 | Cloudflare, for the R2 bucket | The backups, which restic encrypts on the Pi. Cloudflare can't read them | Same. Choose the EU jurisdiction when you make the bucket; it can't be changed later |
 | healthchecks.io | A check's name, a status and a duration, and how many accounts and pictures a backup held | Nothing about a person goes there |
 
+The European Central Bank gets a request from the server a few times a day, for the exchange rates that prices are converted with. Nothing about a person or a list goes along.
+
 A shop behind a wish's link gets a request from the server, never from a visitor, until that visitor follows the link. An import works the same way: the server asks the shop for the pages behind the links someone pastes, which can be a wishlist they share there, and keeps only what that person then puts on their list.
 
 A feed reader that someone gives a list's link fetches the list's feed: what a visitor without an account sees, and nothing about who gives what ([who sees what](who-sees-what.md)). The site sends nothing to a reader by itself. What a reader keeps, and where a reader that runs as a service fetches from, is with whoever runs the reader; the privacy page tells owners so.
