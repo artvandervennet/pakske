@@ -585,7 +585,15 @@ describe('what an import may send', () => {
       [{ ...item, image: 'data:image/png;base64,AAAA' }],
       [{ ...item, quantity: 3 }],
       [{ title: 'Lamp' }],
+      [{ ...item, price: { cents: -1, currency: 'EUR' } }],
+      [{ ...item, price: { cents: 4999 } }],
+      [{ ...item, price: null }],
     ]) expect(importInput.safeParse({ items }).success, JSON.stringify(items).slice(0, 80)).toBe(false)
+  })
+
+  it('takes the price a shop’s page gave with a wish', () => {
+    const item = { title: 'Lamp', url: 'https://shop.example/lamp', price: { cents: 4999, currency: 'EUR' } }
+    expect(importInput.parse({ items: [item] })).toEqual({ items: [item] })
   })
 })
 

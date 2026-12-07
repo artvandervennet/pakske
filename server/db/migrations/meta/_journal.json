@@ -148,6 +148,13 @@
       "when": 1796305837910,
       "tag": "0020_list_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796636801759,
+      "tag": "0021_wish_price",
+      "breakpoints": true
     }
   ]
 }

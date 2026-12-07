@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isCurrency, PRICE_MAX_CENTS } from '../utils/price'
 import { MAX_LINKS, WISH_TITLE_MAX } from '../utils/wish-edit'
 import { IMPORT_MAX } from '../utils/wish-import'
 
@@ -229,6 +230,23 @@ const links = z.array(z.string('invalid').trim(), 'invalid').superRefine((list, 
   if (new Set(list).size !== list.length) refuse('duplicate_link')
 })
 
+/**
+ * What a wish costs, in the smallest unit of its currency. Whatever is wrong with it is reported
+ * on the price itself, the one field the page sent.
+ */
+const priceShape = z.strictObject({
+  cents: z.number().int().min(0).max(PRICE_MAX_CENTS),
+  currency: z.string().refine(isCurrency),
+})
+const priceOr = <Empty extends null | never>(allowNull: boolean) => z.unknown().transform((value, ctx) => {
+  if (allowNull && value === null) return null as Empty
+  const given = priceShape.safeParse(value)
+  if (given.success) return given.data
+  ctx.addIssue({ code: 'custom', message: 'invalid_price' })
+  return z.NEVER
+})
+const price = priceOr<never>(false)
+
 const wishFields = {
   // A code of its own: its sentence says where the rest of the text can go, the description.
   title: z.string('required').trim().min(1, 'required').max(WISH_TITLE_MAX, 'title_too_long'),
@@ -260,6 +278,8 @@ export const wishPatchInput = z.object({
   description: wishFields.description.optional(),
   urls: wishFields.urls.optional(),
   quantity: wishFields.quantity.optional(),
+  // null takes the price off; where the wish has a link, the link's own price comes back.
+  price: priceOr<null>(true).optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
 const link = z.string('invalid').trim().max(2000, 'too_long').refine(isHttpUrl, 'invalid_url')
@@ -269,10 +289,11 @@ export const importReadInput = z.strictObject({ text: z.string('required').trim(
 
 /**
  * The wishes chosen from what an import found, in the order they go on the list. Each becomes a
- * wish with that one link; `image` is the picture the shop's list showed, for the server to fetch.
+ * wish with that one link; `image` is the picture the shop's list showed, for the server to fetch,
+ * and `price` what the product's page said it costs.
  */
 export const importInput = z.strictObject({
-  items: z.array(z.strictObject({ title: wishFields.title, url: link, image: link.optional() }), 'required')
+  items: z.array(z.strictObject({ title: wishFields.title, url: link, image: link.optional(), price: price.optional() }), 'required')
     .min(1, 'required')
     .max(IMPORT_MAX, 'too_long'),
 })

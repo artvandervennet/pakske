@@ -83,6 +83,14 @@ export const wishes = sqliteTable('wishes', {
   imageFromLink: integer('image_from_link', { mode: 'boolean' }).notNull().default(false),
   // NULL means unlimited.
   quantity: integer('quantity').default(1),
+  // What it costs, in the smallest unit of its currency (ISO 4217): both set, or both NULL for
+  // a wish without a price. The rules in server/domain/wishes.ts keep them together; a check
+  // here would make the migration rebuild the table every other table points at.
+  priceCents: integer('price_cents'),
+  priceCurrency: text('price_currency'),
+  // The price was read from the page of the first link, not typed by an owner. A typed price
+  // stays whatever the links do; a new first link replaces only a price that came from a link.
+  priceFromLink: integer('price_from_link', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   // Deleting a wish marks it: buyers keep seeing a removed wish they bought for a while. After
