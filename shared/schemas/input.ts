@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { isCurrency, PRICE_MAX_CENTS } from '../utils/price'
-import { MAX_LINKS, WISH_TITLE_MAX } from '../utils/wish-edit'
+import { MAX_LINKS, PRICE_CURRENCIES, WISH_TITLE_MAX } from '../utils/wish-edit'
 import { IMPORT_MAX } from '../utils/wish-import'
 
 // What people submit. Every message is a code; the client translates `fields.<code>`.
@@ -52,6 +52,8 @@ export const profileInput = z.object({
   displayName: requiredText(60).optional(),
   // "Standaard anoniem geven": a new purchase of theirs is without their name.
   anonymousDefault: z.boolean('invalid').optional(),
+  // "Munt": the currency prices are shown to them in, one of those a price can be typed in.
+  currency: z.enum(PRICE_CURRENCIES, 'invalid').optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
 const currentPassword = z.string('required').min(1, 'required').max(128, 'too_long')

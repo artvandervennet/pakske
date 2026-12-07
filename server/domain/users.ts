@@ -68,7 +68,7 @@ export function updateDisplayName(db: Db, userId: number, displayName: string): 
 }
 
 /** Changes what is given of the profile, leaves the rest, and answers the account as it is now. */
-export function updateProfile(db: Db, userId: number, change: { displayName?: string, anonymousDefault?: boolean }) {
+export function updateProfile(db: Db, userId: number, change: { displayName?: string, anonymousDefault?: boolean, currency?: string }) {
   const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
   const user = db.update(users).set(given).where(eq(users.id, userId)).returning().get()
   if (!user) throw new DomainError('not_found')

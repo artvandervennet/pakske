@@ -20,6 +20,8 @@ export const users = sqliteTable('users', {
   googleSub: text('google_sub').unique(),
   // "Standaard anoniem" in Settings: a new purchase of theirs is without their name unless they say otherwise.
   anonymousDefault: integer('anonymous_default', { mode: 'boolean' }).notNull().default(false),
+  // "Munt" in Settings: the currency every price is shown to them in, and their budget is in.
+  currency: text('currency').notNull().default('EUR'),
   // The profile picture they put up, a file under uploads/. Without one, the pages draw a study
   // in two paints from the account's id. Only friends are shown it.
   imageFile: text('image_file'),

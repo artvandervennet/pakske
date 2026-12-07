@@ -155,6 +155,13 @@
       "when": 1796636801759,
       "tag": "0021_wish_price",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796654099093,
+      "tag": "0022_user_currency",
+      "breakpoints": true
     }
   ]
 }
