@@ -2,6 +2,7 @@ import { WISH_TITLE_MAX } from '../../shared/utils/wish-edit'
 import { IMPORT_MAX, type ImportItem, type ImportRead } from '../../shared/utils/wish-import'
 import { type Fetching, type FetchOptions, guardedGet, remembering, sooner, strictPolicy, withinTime } from './guarded-fetch'
 import { attributesAt, decodeEntities, ownMarkup } from './link-cover'
+import { productsIn } from './link-price'
 
 // Reading wishes from a shop, for someone who pastes links on their own list: a wishlist they
 // share at bol.com or Amazon, read whole, or the pages of single products at any shop, read for
@@ -311,42 +312,12 @@ function amazonTitle(html: string): string | null {
 
 // ── The page of one product ──────────────────────────────────────────────────────────────────
 
-const PRODUCT_TYPES = new Set(['product', 'productgroup', 'individualproduct', 'book'])
-
 /** The name of the product a page describes to search engines (JSON-LD), or null. */
 function productName(html: string): string | null {
-  const named = (data: unknown, depth: number): string | null => {
-    if (!data || typeof data !== 'object' || depth > 3) return null
-    if (Array.isArray(data)) {
-      for (const part of data.slice(0, 50)) {
-        const name = named(part, depth + 1)
-        if (name) return name
-      }
-      return null
-    }
-    const types = [field(data, '@type')].flat().filter(type => typeof type === 'string').map(type => type.toLowerCase())
-    const name = field(data, 'name')
-    if (types.some(type => PRODUCT_TYPES.has(type)) && typeof name === 'string') return asTitle(decodeEntities(name))
-    return named(field(data, '@graph'), depth + 1) ?? named(field(data, 'mainEntity'), depth + 1)
-  }
-  // Each script is skipped as a whole, so every character of the page is looked at once.
-  const opener = /<script(?=[\s/>])/gi
-  const closer = /<\/script\s*>/gi
-  let read = 0
-  for (let match = opener.exec(html); match && read < 20; match = opener.exec(html)) {
-    const parsed = attributesAt(html, opener.lastIndex)
-    if (!parsed) break
-    closer.lastIndex = parsed.end
-    const close = closer.exec(html)
-    if (!close) break
-    opener.lastIndex = closer.lastIndex
-    if (parsed.attributes.get('type')?.trim().toLowerCase() !== 'application/ld+json') continue
-    read++
-    try {
-      const name = named(JSON.parse(html.slice(parsed.end, close.index)), 0)
-      if (name) return name
-    }
-    catch { /* not JSON after all: on to the next one */ }
+  for (const product of productsIn(html)) {
+    const name = field(product, 'name')
+    const title = typeof name === 'string' ? asTitle(decodeEntities(name)) : null
+    if (title) return title
   }
   return null
 }
