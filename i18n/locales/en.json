@@ -236,6 +236,7 @@
     "unlimited": "No limit",
     "wanted": "{n} wanted",
     "price": "Price:",
+    "priceOriginal": "({price})",
     "removed": "Taken off the list",
     "with": "with {names}",
     "alsoYours": "also yours",
@@ -250,6 +251,13 @@
     "deleteBody": "It disappears from your list. You can’t undo that.",
     "deleteBodyElsewhere": "It is on another list too, and only disappears from this one.",
     "deleted": "“{title}” was taken off your list."
+  },
+  "budget": {
+    "open": "Set a budget",
+    "clear": "Clear the budget",
+    "label": "My budget",
+    "fits": "None of the {total} wishes fit {amount}. | {n} of the {total} wishes fits {amount}. | {n} of the {total} wishes fit {amount}.",
+    "unpriced": "No price"
   },
   "joint": {
     "sharedWith": "Shared with",
@@ -713,6 +721,9 @@
     "anonymousDefaultHint": "Others see “Someone else” instead of your name. You can still choose differently per wish.",
     "anonymousOn": "What you tick from now on, you give anonymously.",
     "anonymousOff": "What you tick from now on, you give with your name.",
+    "currencyTitle": "Currency",
+    "currencyIntro": "You see the prices on every list in this currency, and your budget is in it too. A price in another currency is converted at the rate of the day.",
+    "currencySaved": "You now see prices in {currency}.",
     "appearanceTitle": "Appearance",
     "appearanceIntro": "System follows your device’s setting. Your choice only applies in this browser.",
     "schemeAuto": "System",
@@ -789,6 +800,8 @@
     "give": {
       "title": "Giving",
       "tick": "You tick what you’re giving. On a wish asked for more than once, you choose how many.",
+      "budget": "On someone else’s list you can set a budget. The list then shows the wishes that cost no more, with the ones without a price below them.",
+      "currency": "You see every price in your own currency: euro, or the one you choose in your settings. A price in another currency is converted at the European Central Bank’s rate of the day; the opened wish shows the price as its owner set it too.",
       "anonymous": "With “Give anonymously” the others don’t see it’s you. In your settings you can make that the default.",
       "notes": "On a wish you can write a note to the other givers, to club together, say. The list’s owners don’t see it.",
       "message": "A question for the owners goes at the bottom of their list. They don’t see who it’s from.",

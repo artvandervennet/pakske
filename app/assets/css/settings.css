@@ -46,3 +46,6 @@
    end, where a dialog's own buttons are. */
 .settings-gone { display: grid; gap: var(--space-2); padding-inline-start: 1.25em; }
 .dialog .form > .actions { justify-content: flex-end; }
+
+/* The currency prices are shown in: a select no wider than its longest choice. */
+.settings-currency { justify-self: start; inline-size: auto; min-block-size: 2.75rem; }

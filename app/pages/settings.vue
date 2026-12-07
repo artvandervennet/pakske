@@ -119,6 +119,42 @@ async function unlinkGoogle() {
   }
 }
 
+// The currency every price is shown in, and a budget is in. It saves at the choice, and the
+// login cookie takes it along, so the next page writes its prices in it.
+const currency = ref(viewerCurrency(me.value?.currency))
+const currencies = computed(() => PRICE_CURRENCIES.map((code) => {
+  const sign = currencySign(code, locale.value)
+  return { code, name: sign === code ? code : `${code} (${sign})` }
+}))
+const currencyBusy = ref(false)
+const currencySaved = ref('')
+const currencyMessage = ref('')
+
+async function onCurrency(event: Event) {
+  const select = event.target as HTMLSelectElement
+  const chosen = select.value
+  if (currencyBusy.value) {
+    select.value = currency.value
+    return
+  }
+  currencyBusy.value = true
+  currencySaved.value = ''
+  currencyMessage.value = ''
+  try {
+    await $fetch('/api/me', { method: 'PATCH', body: { currency: chosen } })
+    currency.value = chosen
+    await refreshSession()
+    currencySaved.value = t('settings.currencySaved', { currency: chosen })
+  }
+  catch (error) {
+    select.value = currency.value
+    currencyMessage.value = parse(error).message
+  }
+  finally {
+    currencyBusy.value = false
+  }
+}
+
 // Giving without your name by default. It saves at once, like the same switch on a wish.
 const anonymousDefault = ref(me.value?.anonymousDefault ?? false)
 const givingBusy = ref(false)
@@ -306,6 +342,25 @@ function openDelete() {
             </div>
             <p v-if="givingMessage" class="form-message" role="alert">{{ givingMessage }}</p>
             <p class="form-message" role="status">{{ givingSaved }}</p>
+          </section>
+
+          <section class="settings-section" aria-labelledby="currency-title">
+            <div class="settings-head">
+              <h2 id="currency-title" class="settings-heading">{{ t('settings.currencyTitle') }}</h2>
+              <p id="currency-intro" class="settings-intro">{{ t('settings.currencyIntro') }}</p>
+            </div>
+            <select
+              class="settings-currency"
+              :value="currency"
+              aria-labelledby="currency-title"
+              aria-describedby="currency-intro"
+              :aria-busy="currencyBusy || undefined"
+              @change="onCurrency"
+            >
+              <option v-for="choice in currencies" :key="choice.code" :value="choice.code">{{ choice.name }}</option>
+            </select>
+            <p v-if="currencyMessage" class="form-message" role="alert">{{ currencyMessage }}</p>
+            <p class="form-message" role="status">{{ currencySaved }}</p>
           </section>
 
           <section class="settings-section" aria-labelledby="appearance-title">
