@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { formatPrice, type Price } from '../../shared/utils/price'
 import { rssXml } from '../../shared/utils/rss'
 import { SITE_LANGUAGES, pathIn } from '../../shared/utils/seo'
 import { xmlEscape } from '../../shared/utils/xml'
@@ -18,7 +19,7 @@ export type ListFeed = {
   title: string
   note: string | null
   /** The wishes on the list now, the one that came last first. */
-  wishes: { id: number, title: string, description: string | null, urls: string[], image: string | null, group: string | null, addedAt: Date }[]
+  wishes: { id: number, title: string, description: string | null, urls: string[], image: string | null, price: Price | null, group: string | null, addedAt: Date }[]
 }
 
 /** The list's feed, or undefined for a deleted list, an address the list had before a new link, or one that matches nothing. */
@@ -37,8 +38,8 @@ export function getListFeed(db: Db, token: string): ListFeed | undefined {
     note: list.note,
     wishes: rows
       .map(({ wish, group, addedAt }) => {
-        const { id, title, description, urls, image } = toPublicWish(wish)
-        return { id, title, description, urls, image, group, addedAt }
+        const { id, title, description, urls, image, price } = toPublicWish(wish)
+        return { id, title, description, urls, image, price: price && { cents: price.cents, currency: price.currency }, group, addedAt }
       })
       .sort((a, b) => b.addedAt.getTime() - a.addedAt.getTime() || b.id - a.id),
   }
@@ -69,6 +70,7 @@ export function listFeedXml(feed: ListFeed, origin: string, locale: AccountLocal
       html: [
         ...(wish.image ? [`<p><img src="${xmlEscape(origin + wish.image)}" alt=""></p>`] : []),
         ...(wish.description ? [`<p>${xmlEscape(wish.description).replace(/\r?\n/g, '<br>')}</p>`] : []),
+        ...(wish.price ? [`<p>${xmlEscape(formatPrice(wish.price, locale))}</p>`] : []),
         ...wish.urls.map(url => `<p><a href="${xmlEscape(url)}">${xmlEscape(url)}</a></p>`),
       ].join(''),
     })),

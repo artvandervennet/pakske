@@ -771,6 +771,7 @@
     "list": {
       "title": "Je lijst",
       "wish": "Een wens heeft een titel, en als je wilt een beschrijving, een foto en tot vijf links naar een winkel. Zet je er geen eigen foto bij, dan haalt Pakske de foto van de pagina waar de eerste link naar wijst.",
+      "price": "Zegt de pagina van de eerste link wat het kost, dan zet Pakske ook de prijs erbij. Je kunt die verbeteren, weghalen of zelf een prijs typen.",
       "amount": "Vraag je iets meer dan één keer, dan zet je erbij hoeveel, of dat er geen grens is. Wie geeft, kiest dan hoeveel.",
       "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren uit een winkel”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
       "note": "Onder “Wensen” is plaats voor een notitie voor iedereen die de lijst opent: je maat, of wat je liever niet krijgt.",
