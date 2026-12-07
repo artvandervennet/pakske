@@ -413,6 +413,15 @@ describe('reading what someone pasted', () => {
     expect((await read(`http://www.amazon.nl:${port}/dp/0141012692`, { policy: asAmazon })).items[0]!.title).toBe('Een boek: Amazon.nl: Boeken')
   })
 
+  it('reads what a product costs along with its name, where the page says', async () => {
+    routes['/lamp'] = html(`<html><head><script type="application/ld+json">${JSON.stringify({ '@type': 'Product', 'name': 'Staande lamp', 'offers': { price: '49.99', priceCurrency: 'EUR' } })}</script></head></html>`)
+    routes['/stoel'] = product('Stoel')
+    expect((await read(`${shop('/lamp')} ${shop('/stoel')}`)).items).toEqual([
+      { title: 'Staande lamp', url: shop('/lamp'), price: { cents: 4999, currency: 'EUR' } },
+      { title: 'Stoel', url: shop('/stoel') },
+    ])
+  })
+
   it('reports the links nothing came of', async () => {
     routes['/lamp'] = product('Lamp')
     routes['/leeg'] = html('<html><body>Niets</body></html>')

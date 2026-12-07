@@ -2,7 +2,7 @@ import { WISH_TITLE_MAX } from '../../shared/utils/wish-edit'
 import { IMPORT_MAX, type ImportItem, type ImportRead } from '../../shared/utils/wish-import'
 import { type Fetching, type FetchOptions, guardedGet, remembering, sooner, strictPolicy, withinTime } from './guarded-fetch'
 import { attributesAt, decodeEntities, ownMarkup } from './link-cover'
-import { productsIn } from './link-price'
+import { pagePrice, productsIn } from './link-price'
 
 // Reading wishes from a shop, for someone who pastes links on their own list: a wishlist they
 // share at bol.com or Amazon, read whole, or the pages of single products at any shop, read for
@@ -395,12 +395,14 @@ async function readList(list: ShopList, fetching: Fetching, perFetchMs: number):
   return { items: items.slice(0, IMPORT_MAX), total: first.total, complete: next === null && items.length <= IMPORT_MAX }
 }
 
-/** The product a page is about, as a wish with that page as its link. Null when the page names nothing. */
+/** The product a page is about, as a wish with that page as its link and the price the page gives. Null when the page names nothing. */
 async function readProduct(link: string, fetching: Fetching): Promise<ImportItem | null> {
   const page = await guardedGet(link, undefined, 'page', fetching)
   const html = page.data.toString('utf8')
   const title = (AMAZON_HOST.test(page.url.hostname) ? amazonTitle(html) : null) ?? pageTitle(html)
-  return title ? { title, url: link } : null
+  if (!title) return null
+  const price = pagePrice(html)
+  return price ? { title, url: link, price } : { title, url: link }
 }
 
 /**

@@ -11,7 +11,7 @@ import { alreadyListed, type ImportItem, type ImportRead } from '#shared/utils/w
 const props = defineProps<{ token: string, wishes: readonly { urls: readonly string[] }[] }>()
 const emit = defineEmits<{ added: [count: number] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { parse } = useApiError()
 const id = useId()
 
@@ -192,7 +192,7 @@ defineExpose({ open })
                 </span>
                 <span class="row-text">
                   <span class="row-title">{{ item.title }}</span>
-                  <span class="row-meta">{{ listed.has(at) ? t('import.listed', { shop: hostOf(item.url) }) : hostOf(item.url) }}</span>
+                  <span class="row-meta">{{ listed.has(at) ? t('import.listed', { shop: hostOf(item.url) }) : hostOf(item.url) }}<template v-if="item.price"> · {{ formatPrice(item.price, locale) }}</template></span>
                 </span>
               </label>
             </li>
