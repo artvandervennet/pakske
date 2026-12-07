@@ -49,7 +49,7 @@ An owner can tick their own wish. Before every tick or higher number the site as
 
 Rules that keep an owner from finding out by a detour:
 
-- Taking a wish off your list ("Delete" in the list's edit mode or in the wish's own card) always answers 204, whatever buyers did. A wish no list shows any more is marked deleted. Buyers who bought it still see it for thirty days, marked as taken off; after that the daily purge erases its row, its image and what was ticked and written on it (`server/domain/purge.ts`).
+- Taking a wish off your list ("Delete" in the list's edit mode or in the wish's own card, or deleting its group with its wishes) always answers 204, whatever buyers did. A wish no list shows any more is marked deleted. Buyers who bought it still see it for thirty days, marked as taken off; after that the daily purge erases its row, its image and what was ticked and written on it (`server/domain/purge.ts`).
 - Lowering an amount below what is bought is always accepted. Buyers then see that none are left.
 - Deleting a list takes every wish off it the same way. After that its owners and logged-out visitors get "not found", whatever was bought; buyers still see what they bought on it, for thirty days, and then the purge erases the list. A list with more than one owner can't be deleted, whatever is on it.
 - Linking, copying, unlinking, undo, share links and leaving a list never read purchases or notes, so they answer the same whatever was bought. An already bought wish can be linked or copied like any other.

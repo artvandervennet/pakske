@@ -96,7 +96,8 @@ function enlarge(event: MouseEvent) {
               >
               {{ t('purchase.anonymous') }}
             </label>
-            <p :id="`${anonymousId}-hint`" class="switch-hint">{{ t('purchase.anonymousHint') }}</p>          </div>
+            <p :id="`${anonymousId}-hint`" class="switch-hint">{{ t('purchase.anonymousHint') }}</p>
+          </div>
         </div>
 
         <div v-if="!bare" class="wish-field">

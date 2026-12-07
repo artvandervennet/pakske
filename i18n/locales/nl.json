@@ -182,6 +182,7 @@
     "wishes": "Wensen",
     "add": "Voeg iets toe",
     "newWish": "Nieuwe wens",
+    "addRefused": "“{title}” is niet toegevoegd. {reason}",
     "addSection": "Groep toevoegen",
     "newSection": "Nieuwe groep",
     "sectionName": "Naam van de groep",
@@ -294,13 +295,20 @@
     "moveSection": "Groep {title} verplaatsen",
     "moveSectionHelp": "Verplaats de groep met de pijltjestoetsen omhoog en omlaag, of druk op de knop voor meer.",
     "sectionPosition": "Groep {title}, {n} van {total}",
+    "sectionPicked": "Groep {title} opgepakt. Laat los waar hij moet komen, of druk op Escape om hem terug te zetten.",
     "sectionEmpty": "Nog geen wensen in deze groep.",
     "showFolded": "Dichtgevouwen tonen",
     "deleteSection": "Groep verwijderen",
     "deleteSectionTitle": "De groep “{title}” verwijderen?",
     "deleteSectionBody": "De wensen erin blijven op de lijst, zonder groep.",
+    "deleteSectionBodyDrop": "De groep en de wens erin verdwijnen van je lijst. Dat kun je niet ongedaan maken. | De groep en de wensen erin verdwijnen van je lijst. Dat kun je niet ongedaan maken.",
+    "deleteSectionWishes": "Wat gebeurt er met de wens erin? | Wat gebeurt er met de {n} wensen erin?",
+    "deleteSectionKeep": "Op de lijst houden",
+    "deleteSectionDrop": "Ook verwijderen",
     "deleteSectionConfirm": "Groep verwijderen",
+    "deleteSectionConfirmDrop": "Groep en wensen verwijderen",
     "sectionDeleted": "De groep “{title}” is weg. De wensen erin staan nog op de lijst, zonder groep.",
+    "sectionDeletedWithWishes": "De groep “{title}” is weg, met de wensen erin.",
     "orderFailed": "De nieuwe volgorde is niet bewaard. De lijst toont de laatst bewaarde volgorde."
   },
   "unlink": {
@@ -413,7 +421,9 @@
     "label": "Notitie voor de anderen",
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",
-    "delete": "Notitie verwijderen"
+    "delete": "Notitie verwijderen",
+    "refused": "Je notitie bij “{title}” is niet geplaatst. {reason} Ze staat weer in het veld als je de wens opent.",
+    "refusedGone": "Je notitie bij “{title}” is niet geplaatst. {reason} Je schreef: “{text}”"
   },
   "messages": {
     "title": "Berichten",

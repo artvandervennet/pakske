@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ListSection, WishView } from '#shared/schemas/list'
 import type { ListSequence, Step } from '#shared/utils/list-layout'
+import type { Refused } from '#shared/utils/refused-drafts'
 import type { RowControl } from '~/composables/useListEdit'
 import type { ViewPicture } from '~/composables/usePictureViewer'
 import type { AskTickWarning } from '~/composables/useTickWarning'
@@ -401,7 +402,8 @@ async function befriend(owner: Befriendable) {
   await nextTick()
   cardState.value?.focus()
   try {
-    const answered = await $fetch<{ state: 'asked' | 'friends' }>(`/api/lists/${token.value}/friend-requests`, { method: 'POST', body: { owner: owner.id } })
+    // Counted as on its way (`settled`), so a new link waits for it.
+    const answered = await changes.track($fetch<{ state: 'asked' | 'friends' }>(`/api/lists/${token.value}/friend-requests`, { method: 'POST', body: { owner: owner.id } }))
     asked.set(owner.id, answered.state)
   }
   catch (error) {
@@ -420,7 +422,11 @@ async function befriend(owner: Befriendable) {
 // share the list or to invite someone to co-own it (ListShare.vue). It gives the focus back to
 // the button that opened it.
 const shareSheet = useTemplateRef<{ open: (how: 'share' | 'invite', from?: HTMLElement | null) => void }>('shareSheet')
-const openListShare = (how: 'share' | 'invite', event: Event) => shareSheet.value?.open(how, event.currentTarget as HTMLElement)
+// A share refused earlier is said in the band until the next share is asked for.
+function openListShare(how: 'share' | 'invite', event: Event) {
+  bandError.value = ''
+  shareSheet.value?.open(how, event.currentTarget as HTMLElement)
+}
 
 // "Nieuwe link", in edit mode: the list gets another address and the one it had stops opening it.
 // It asks first. Afterwards the page goes on at the new address, where it says so once: the
@@ -541,6 +547,7 @@ const shareDialog = useTemplateRef<{ open: () => Promise<void> }>('shareDialog')
 const shareIds = ref<number[]>([])
 
 async function openShare(wishIds: number[]) {
+  bandError.value = ''
   // A wish that was just added is shared by the id the server gives it; one it refused is gone.
   shareIds.value = (await Promise.all(wishIds.map(id => changes.real(id)))).filter(id => id !== null)
   if (!shareIds.value.length) return
@@ -572,7 +579,7 @@ const blocks = computed(() => editing.value || edit.orderPending.value
   ? blocksInSequence(order.value, wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
 const shownBlocks = computed(() => blocks.value.filter(block => !block.section || canManage.value || block.wishes.length))
-const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value })
+const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value, keyOf: changes.keyOf })
 const sectionsShown = computed(() => blocks.value.flatMap(block => block.section ?? []))
 
 // Every block's rows and headings are in this one element: holding a row and dragging one find
@@ -592,6 +599,8 @@ const drag = useDragReorder({
   // After the press that ended it: opened inside that press, the menu would count it as a
   // press outside itself and close again.
   onTap: id => setTimeout(() => openMoveMenu(id, false)),
+  liftSection: onSectionLift,
+  dropSection: onSectionDrop,
 })
 
 // While a request changes the list (`edit.busy`) nothing moves: the request saves the order on
@@ -737,7 +746,9 @@ type SectionChoice = { section: number | null } | { title: string }
 const sectionChoice = useTemplateRef<{ ask: (sections: ListSection[], n: number) => Promise<SectionChoice | null> }>('sectionChoice')
 
 async function putInNewSection(wishIds: number[], title: string) {
-  const { id, done } = changes.addSection(title)
+  const added = changes.addSection(title)
+  const id = added.id
+  const done = edit.reports(added.done)
   // The order being edited follows the list once nothing waits to be saved; else the group is
   // put at the end here.
   await nextTick()
@@ -756,26 +767,29 @@ async function putInNewSection(wishIds: number[], title: string) {
 
 async function putInSection() {
   if (!selected.size || edit.busy.value) return
-  const wishIds = edit.chosen().map(wish => wish.id)
-  const chosen = await sectionChoice.value?.ask(sectionsShown.value, wishIds.length)
+  const chosenIds = edit.chosen().map(wish => wish.id)
+  const chosen = await sectionChoice.value?.ask(sectionsShown.value, chosenIds.length)
   if (!chosen) return
   // What the bar said about an earlier change makes way for what it says about this one.
   barNote.value = ''
   edit.error.value = ''
   edit.orderError.value = ''
-  if ('title' in chosen) return putInNewSection(wishIds, chosen.title)
+  if ('title' in chosen) return putInNewSection(currentIds(chosenIds, changes.current), chosen.title)
   // Busy from the new group to the last save, so nothing moves or starts in between.
   await edit.hold(async () => {
-    const sectionId = chosen.section
     // The wishes move in the server's order: every move still waiting is saved first and the
     // list refreshed, so `order` has a group that was just made and lacks one another owner
     // deleted. A move made meanwhile is saved too.
     await edit.orderSaved()
     await refreshList()
     if (edit.orderPending.value) await edit.orderSaved()
+    // A group or a wish that was just added when it was chosen has its real id by now, or was
+    // refused: a refused group is gone, a refused wish is left out.
+    const sectionId = chosen.section === null ? null : changes.current(chosen.section)
+    const wishIds = currentIds(chosenIds, changes.current)
     const section = sectionId === null ? null : list.value.sections.find(other => other.id === sectionId) ?? null
-    const n = wishIds.length
-    if (sectionId !== null && (!section || !order.value.includes(`section-${sectionId}`))) {
+    const n = chosenIds.length
+    if (chosen.section !== null && (sectionId === null || !section || !order.value.includes(`section-${sectionId}`))) {
       edit.error.value = t('listEdit.putGone', { n }, n)
       return
     }
@@ -805,9 +819,9 @@ watch([edit.error, edit.orderError], ([error, orderError]) => {
   if (error || orderError) barNote.value = ''
 })
 
-// A group's handle, in edit mode: the arrow keys move the group with its wishes among the groups,
-// and pressing it opens its menu (SectionMenu.vue), which moves it, says whether it opens folded
-// for everyone, and deletes it. Groups are not dragged.
+// A group's handle, in edit mode: dragging it moves the group with its wishes among the groups
+// (useDragReorder), as do the arrow keys on it, and pressing it opens its menu (SectionMenu.vue),
+// which moves it, says whether it opens folded for everyone, and deletes it.
 const sectionMenu = useTemplateRef<{ open: (source: HTMLElement, byKeyboard: boolean) => void, hide: () => void, isOpen: () => boolean }>('sectionMenu')
 const menuSectionId = ref<number | null>(null)
 const sectionMenuOpen = ref(false)
@@ -820,8 +834,51 @@ const isFoldedForAll = (section: ListSection) => section.folded
 // Pressing the handle of the open menu closes it before the click comes (a press outside a
 // popover closes it): that click then leaves it closed rather than opening it again.
 let pressedOpen: number | null = null
-function onSectionHandleDown(section: ListSection) {
+function onSectionHandleDown(section: ListSection, event: PointerEvent) {
   pressedOpen = sectionMenu.value?.isOpen() && menuSectionId.value === section.id ? section.id : null
+  // The same press can become a drag of the group, once it moves; until then it is a click.
+  if (!edit.busy.value) drag.startSection(section.id, event)
+}
+
+/** A group's drag picked it up: its menu goes, and the click that ends the drag opens none. */
+function onSectionLift(sectionId: number) {
+  pressedOpen = null
+  sectionMenu.value?.hide()
+  const section = list.value.sections.find(other => other.id === sectionId)
+  if (section) say(() => t('listEdit.sectionPicked', { title: section.title }))
+}
+
+/**
+ * A dragged group was let go at place `to` among the other groups, or put back (null). It moves
+ * the way the menu moves it, and is saved in line with the other changes; dropped where it was,
+ * nothing is sent. Either way the page says where it is now.
+ */
+function onSectionDrop(sectionId: number, to: number | null): boolean {
+  const section = list.value.sections.find(other => other.id === sectionId)
+  const next = to === null || edit.busy.value ? null : moveSection(order.value, sectionId, to)
+  const handle = sectionHandleOf(sectionId)
+  const focused = handle !== null && document.activeElement === handle
+  if (next) {
+    edit.arrange(next)
+    edit.saveOrder()
+    // Moving the group in the page takes the focus off its handle: it goes back there.
+    if (focused) {
+      nextTick(() => {
+        const moved = sectionHandleOf(sectionId)
+        if (moved && document.activeElement !== moved) moved.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+      })
+    }
+  }
+  if (section) announceSectionPlace(section)
+  return next !== null
+}
+
+/** Says where the group is now among the groups. */
+function announceSectionPlace(section: ListSection) {
+  say(() => {
+    const place = sectionPlaceOf(order.value, section.id)
+    return place ? t('listEdit.sectionPosition', { title: section.title, ...place }) : ''
+  })
 }
 
 async function openSectionMenu(section: ListSection, event: MouseEvent) {
@@ -848,10 +905,7 @@ async function openSectionMenu(section: ListSection, event: MouseEvent) {
 async function moveSectionTo(section: ListSection, next: ListSequence, focusVisible = true) {
   edit.arrange(next)
   edit.saveOrder({ delay: 400 })
-  say(() => {
-    const keys = order.value.filter(key => key.startsWith('section-'))
-    return t('listEdit.sectionPosition', { title: section.title, n: keys.indexOf(`section-${section.id}`) + 1, total: keys.length })
-  })
+  announceSectionPlace(section)
   await nextTick()
   const handle = sectionHandleOf(section.id)
   handle?.closest('.wish-group')?.scrollIntoView({ block: 'nearest' })
@@ -883,7 +937,7 @@ async function toggleFoldedForAll(close: boolean) {
   if (!section) return
   const folded = !isFoldedForAll(section)
   edit.error.value = ''
-  const failed = changes.foldSection(section.id, folded)
+  const failed = edit.reports(changes.foldSection(section.id, folded))
   if (close) {
     sectionHandleOf(section.id)?.focus()
     sectionMenu.value?.hide()
@@ -897,25 +951,33 @@ async function toggleFoldedForAll(close: boolean) {
 // took its place, else the one above, else the bar. A refusal brings the group back with its
 // wishes, and says why in the bar; the focus stays where it is then. A group that is gone
 // already counts as deleted (useListChanges).
-const sectionDelete = useTemplateRef<{ ask: (title: string) => Promise<boolean> }>('sectionDelete')
+// A group with wishes asks what happens to them: they stay without a group, or go with it, as a
+// delete in edit mode takes them off (with the same choice for buyers). Either shows at the yes.
+// A group that was just added is deleted once the server gave it its id (useListChanges).
+const sectionDelete = useTemplateRef<{ ask: (title: string, wishes?: number, elsewhere?: boolean) => Promise<{ withWishes: boolean, clearForBuyers: boolean } | null> }>('sectionDelete')
 
 async function deleteSection() {
+  // Not refused while another change to the list is on its way: the delete goes in line after it.
   const section = menuSection.value
-  if (!section || edit.busy.value) return
+  if (!section) return
   // The dialog gives the focus back to what had it: the handle, not the menu that goes.
   sectionHandleOf(section.id)?.focus()
   sectionMenu.value?.hide()
-  if (!(await sectionDelete.value?.ask(section.title))) return
+  const inIt = blocks.value.find(block => block.section?.id === section.id)?.wishes ?? []
+  const choice = await sectionDelete.value?.ask(section.title, inIt.length, inIt.some(wish => wish.role === 'owner' && wish.alsoElsewhere))
+  if (!choice) return
+  // Wishes that go with the group are no longer ticked; a refusal ticks them again.
+  const unticked = choice.withWishes ? inIt.map(wish => wish.id).filter(id => selected.delete(id)) : []
   const keys = order.value.filter(key => key.startsWith('section-'))
   const at = keys.indexOf(`section-${section.id}`)
   const neighbour = keys[at + 1] ?? keys[at - 1]
   edit.error.value = ''
-  const done = t('listEdit.sectionDeleted', { title: section.title })
+  const done = t(choice.withWishes ? 'listEdit.sectionDeletedWithWishes' : 'listEdit.sectionDeleted', { title: section.title })
   barNote.value = done
   say(() => barNote.value)
   // Moves wait for the answer (`edit.busy`): a move saved meanwhile would put the group's wishes
   // outside it on the server, and leave the group empty if the delete is then refused.
-  const failed = edit.hold(() => changes.deleteSection(section.id))
+  const failed = edit.reports(edit.hold(() => changes.deleteSection(section.id, choice)))
   await nextTick()
   const next = neighbour ? sectionHandleOf(Number(neighbour.slice('section-'.length))) : null
   ;(next ?? editCount.value)?.focus()
@@ -923,6 +985,11 @@ async function deleteSection() {
   if (failure === null) return
   if (barNote.value === done) barNote.value = ''
   edit.error.value = parse(failure).message
+  if (!editing.value) return
+  for (const id of unticked) {
+    const now = changes.current(id)
+    if (now !== null && wishes.value.some(wish => wish.id === now)) selected.add(now)
+  }
 }
 
 // The menu belongs to edit mode, and to a group that is still on the list.
@@ -968,19 +1035,49 @@ async function onImported(count: number) {
 // wish straight into it. The row is there at Enter and the field is empty for the next one
 // (QuickAdd); the requests go in the order's line, so they arrive in the order they were typed.
 // A refusal takes the row away and gives the text back to the field it was typed in, with why.
-async function addWish(title: string, section: ListSection | null): Promise<string | null> {
+// The text is kept by the list's changes, per group (`addPlace`), since the + row is gone in edit
+// mode: it comes back when the row does, and until then the line above the list says it. A group
+// folded meanwhile opens again, so its row shows what came back.
+const addPlace = (section: ListSection | null) => `wishes:${section ? changes.keyOf(section.id) : ''}`
+
+async function addWish(title: string, section: ListSection | null) {
   if (section) folds.unfold(section)
   const failure = await changes.addWish(title, section?.id ?? null).done
-  if (failure === null) return null
-  const parsed = parse(failure)
-  return parsed.fields.title ?? parsed.message
+  if (failure === null) return
+  changes.refused(addPlace(section), title, failure, 'title')
+  const now = section && list.value.sections.find(other => changes.keyOf(other.id) === changes.keyOf(section.id))
+  if (now) folds.unfold(now)
 }
+
+// What was refused while its field wasn't there: a note on a folded card, a wish typed just before
+// edit mode started. Said here until the field is back and takes the text. A wish typed in a
+// group that is gone meanwhile comes back in the + row under the wishes without a group. A note
+// on a wish that is no longer on the page has no field to go back to: the line says what was
+// written, until the page is left.
+function noteLine(place: string, refused: Refused[]) {
+  const last = refused.at(-1)
+  const words = { title: last?.about ?? '', reason: last?.reason ?? '' }
+  const wishId = Number(place.slice('notes:'.length))
+  if (list.value.wishes.some(wish => wish.id === wishId)) return [t('notes.refused', words)]
+  return refused.map(one => t('notes.refusedGone', { ...words, text: one.text }))
+}
+const refusedLines = computed(() => unclaimed(changes.drafts).flatMap(({ place, refused }) => place.startsWith('notes:')
+  ? noteLine(place, refused)
+  : refused.map(one => t('list.addRefused', { title: one.text, reason: one.reason }))))
+watch(() => [[...changes.drafts.held.keys()], list.value.sections.map(section => changes.keyOf(section.id))] as const, ([places, groups]) => {
+  for (const place of places) {
+    if (!place.startsWith('wishes:') || place === 'wishes:' || groups.some(key => place === `wishes:${key}`)) continue
+    for (const one of takeBack(changes.drafts, place)) giveBack(changes.drafts, 'wishes:', one)
+  }
+})
 
 // "Groep toevoegen", beside the import: a group named "Nieuwe groep" at the bottom of the others,
 // at the press, with the focus in its name's field and the name selected, to type the real one
 // over it. A name typed before the server answers goes out once the group has its id. A refusal
-// takes the group away and says why beside the button.
+// takes the group away and says why beside the button; the focus, if it went with the group, goes
+// back to the button (to the heading above the wishes in edit mode, where the button is gone).
 const sectionError = ref('')
+const addSectionButton = useTemplateRef<HTMLButtonElement>('addSectionButton')
 
 async function addSection() {
   sectionError.value = ''
@@ -988,7 +1085,10 @@ async function addSection() {
   await nextTick()
   await sectionControls.get(id)?.rename()
   const failure = await done
-  if (failure !== null) sectionError.value = parse(failure).message
+  if (failure === null) return
+  sectionError.value = parse(failure).message
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) (addSectionButton.value ?? wishesTitle.value)?.focus()
 }
 </script>
 
@@ -1087,6 +1187,7 @@ async function addSection() {
             <p v-if="!wishes.length && !canManage" class="muted">{{ t('list.empty') }}</p>
           </template>
           <p v-if="goneNotice" class="form-message" role="alert">{{ goneNotice }}</p>
+          <p v-for="(line, index) in refusedLines" :key="index" class="form-message" role="alert">{{ line }}</p>
           <div v-if="editing" ref="editBar" class="joint-bar" role="group" :aria-label="t('listEdit.label')">
             <p ref="editCount" class="joint-bar-count" role="status" tabindex="-1">
               {{ wishes.length ? t('listEdit.selected', { n: selected.size }, selected.size) : t('list.empty') }}
@@ -1109,6 +1210,8 @@ async function addSection() {
             <p v-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
             <p v-if="edit.orderError.value" class="form-message" role="alert">{{ edit.orderError.value }}</p>
           </div>
+          <!-- What went wrong after "Klaar": a group, a fold or a delete refused once the bar was gone. -->
+          <p v-if="!editing && edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
           <p v-if="!editing && edit.orderError.value" class="form-message" role="alert">{{ edit.orderError.value }}</p>
           <p v-if="editing" class="visually-hidden" role="status">{{ orderStatus }}</p>
           <p v-if="editing" id="order-help" class="visually-hidden">{{ t('listEdit.moveHelp') }}</p>
@@ -1138,7 +1241,7 @@ async function addSection() {
                   aria-haspopup="menu"
                   :aria-expanded="sectionMenuOpen && menuSectionId === block.section.id ? 'true' : 'false'"
                   :style="menuSectionId === block.section.id ? 'anchor-name: --section-handle' : undefined"
-                  @pointerdown="onSectionHandleDown(block.section!)"
+                  @pointerdown="event => onSectionHandleDown(block.section!, event)"
                   @click="event => openSectionMenu(block.section!, event)"
                   @keydown="event => onSectionHandleKey(block.section!, event)"
                 >
@@ -1227,6 +1330,8 @@ async function addSection() {
                     :field-label="t('list.newWish')"
                     :described-by="block.section ? `section-${block.section.id}-title` : undefined"
                     :send="title => addWish(title, block.section)"
+                    :drafts="changes.drafts"
+                    :place="addPlace(block.section)"
                   />
                 </li>
               </ul>
@@ -1237,7 +1342,7 @@ async function addSection() {
               <button type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
             </art-button>
             <art-button variant="quiet" size="s">
-              <button type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
+              <button ref="addSectionButton" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
             </art-button>
             <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
             <!-- Always there, so the words are announced when the sheet has closed. -->

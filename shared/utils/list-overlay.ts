@@ -32,6 +32,8 @@ export interface SectionPending {
   title?: string
   folded?: boolean
   gone?: boolean
+  /** With `gone`: its wishes go with it, off the list, rather than staying without a group. */
+  withWishes?: boolean
 }
 
 /** What is on its way for a list. */
@@ -150,6 +152,8 @@ export function overlayList(
   }
 
   const goneSections = new Set([...sections].filter(([, change]) => change.gone).map(([id]) => id))
+  // A group deleted with its wishes: those go too, a wish added into it as well.
+  const sectionsWithWishes = new Set([...sections].filter(([, change]) => change.gone && change.withWishes).map(([id]) => id))
   if (sections.size || sectionsAdded.length) {
     shown.sections = [...view.sections, ...sectionsAdded].flatMap((section): ListSection[] => {
       const change = sections.get(section.id)
@@ -168,6 +172,7 @@ export function overlayList(
     const lay = (wish: WishView): WishView[] => {
       const change = wishes.get(wish.id)
       if (change?.gone) return []
+      if (wish.section !== null && sectionsWithWishes.has(wish.section)) return []
       const loose = wish.section !== null && goneSections.has(wish.section)
       if (!change && !loose) return [wish]
       const key = JSON.stringify([change ?? {}, loose])

@@ -182,6 +182,7 @@
     "wishes": "Wishes",
     "add": "Add something",
     "newWish": "New wish",
+    "addRefused": "“{title}” wasn’t added. {reason}",
     "addSection": "Add a group",
     "newSection": "New group",
     "sectionName": "Name of the group",
@@ -294,13 +295,20 @@
     "moveSection": "Move the group {title}",
     "moveSectionHelp": "Use the up and down arrow keys to move the group, or press the button for more.",
     "sectionPosition": "Group {title}, {n} of {total}",
+    "sectionPicked": "Group {title} picked up. Let go where it should go, or press Escape to put it back.",
     "sectionEmpty": "No wishes in this group yet.",
     "showFolded": "Show folded",
     "deleteSection": "Delete group",
     "deleteSectionTitle": "Delete the group “{title}”?",
     "deleteSectionBody": "Its wishes stay on the list, without a group.",
+    "deleteSectionBodyDrop": "The group and the wish in it disappear from your list. You can’t undo this. | The group and the wishes in it disappear from your list. You can’t undo this.",
+    "deleteSectionWishes": "What happens to the wish in it? | What happens to the {n} wishes in it?",
+    "deleteSectionKeep": "Keep it on the list | Keep them on the list",
+    "deleteSectionDrop": "Delete it too | Delete them too",
     "deleteSectionConfirm": "Delete group",
+    "deleteSectionConfirmDrop": "Delete group and wishes",
     "sectionDeleted": "The group “{title}” is gone. Its wishes are still on the list, without a group.",
+    "sectionDeletedWithWishes": "The group “{title}” is gone, with its wishes.",
     "orderFailed": "The new order wasn’t saved. The list shows the last saved order."
   },
   "unlink": {
@@ -413,7 +421,9 @@
     "label": "Note for the others",
     "hint": "{names} doesn’t see this | {names} don’t see this",
     "add": "Post note",
-    "delete": "Delete note"
+    "delete": "Delete note",
+    "refused": "Your note on “{title}” wasn’t posted. {reason} It is back in its field when you open the wish.",
+    "refusedGone": "Your note on “{title}” wasn’t posted. {reason} You wrote: “{text}”"
   },
   "messages": {
     "title": "Messages",

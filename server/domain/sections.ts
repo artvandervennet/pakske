@@ -1,12 +1,12 @@
 import { and, asc, count, eq, max } from 'drizzle-orm'
-import type { SectionInput, SectionPatchInput } from '../../shared/schemas/input'
+import type { SectionDeleteInput, SectionInput, SectionPatchInput } from '../../shared/schemas/input'
 import type { ListSection } from '../../shared/schemas/list'
 import { MAX_SECTIONS } from '../../shared/utils/list-layout'
 import type { Db } from '../db/client'
 import { listSections, lists, listWishes, wishes } from '../db/schema'
 import { DomainError } from './errors'
 import { ownedListId } from './lists'
-import { bottomOf, onListNow } from './placement'
+import { bottomOf, onListNow, takeOffList } from './placement'
 
 // The groups of wishes on a list ("Games"), which the pages call groups: in the code a group is a
 // Secret Santa's. Only the list's owners manage them, and everyone who opens the list gets the
@@ -59,8 +59,13 @@ export function updateSection(db: Db, userId: number, token: string, sectionId: 
  * Deletes the group and keeps its wishes: those on the list now go after every wish the list has
  * had, so they end up last among the wishes without a group, in the order they had. A wish taken
  * off the list loses the group too, so whoever still sees it finds it without one.
+ *
+ * With `withWishes` the wishes on the list now are taken off it instead, each the way a delete
+ * from edit mode takes a wish off (`takeOffList`, as `deleteWishes` does): off this list only, a
+ * wish no other list shows is deleted, and whoever bought it keeps seeing it for a while unless
+ * `clearForBuyers`. Nothing here asks what anyone bought, so the answer is the same either way.
  */
-export function deleteSection(db: Db, userId: number, token: string, sectionId: number): void {
+export function deleteSection(db: Db, userId: number, token: string, sectionId: number, options: SectionDeleteInput = {}): void {
   db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
     sectionOnList(tx, listId, sectionId)
@@ -70,11 +75,16 @@ export function deleteSection(db: Db, userId: number, token: string, sectionId: 
       .where(and(eq(listWishes.listId, listId), eq(listWishes.sectionId, sectionId), onListNow))
       .orderBy(asc(listWishes.position), asc(wishes.createdAt), asc(wishes.id))
       .all()
-    const bottom = bottomOf(tx, listId)
-    inIt.forEach(({ wishId }, i) => {
-      tx.update(listWishes).set({ position: bottom + i })
-        .where(and(eq(listWishes.listId, listId), eq(listWishes.wishId, wishId))).run()
-    })
+    if (options.withWishes) {
+      for (const { wishId } of inIt) takeOffList(tx, listId, wishId, options.clearForBuyers)
+    }
+    else {
+      const bottom = bottomOf(tx, listId)
+      inIt.forEach(({ wishId }, i) => {
+        tx.update(listWishes).set({ position: bottom + i })
+          .where(and(eq(listWishes.listId, listId), eq(listWishes.wishId, wishId))).run()
+      })
+    }
     // Every placement in it, the taken-off ones too. The column's "set null" would do the same; the
     // rule says it here so it doesn't hang on how the database was migrated.
     tx.update(listWishes).set({ sectionId: null }).where(eq(listWishes.sectionId, sectionId)).run()

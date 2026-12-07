@@ -302,7 +302,7 @@ export function useListChanges(options: {
     })
 
   /** Whether the group is being deleted, or was deleted from this page. */
-  const sectionGoing = (sectionId: number) => (entries.get(`section:${now(sectionId)}:gone`)?.sync.held?.value as boolean | undefined) === true
+  const sectionGoing = (sectionId: number) => !!entries.get(`section:${now(sectionId)}:gone`)?.sync.held?.value
 
   /**
    * A group's new name. In the same line as its delete, so it can't arrive after it; a name that
@@ -323,41 +323,48 @@ export function useListChanges(options: {
     (draft, value) => (sectionOf(draft, sectionId).folded = value))
 
   /**
-   * Deletes a group; its wishes stay on the list, without a group. A group that is gone already
-   * is deleted as asked.
+   * Deletes a group; its wishes stay on the list, without a group, or with `withWishes` go off it
+   * too (gone for buyers at once with `clearForBuyers`, as a delete from edit mode). A group that
+   * is gone already is deleted as asked when its wishes were to stay; when they were to go, its
+   * wishes may still be on the list (another owner deleted the group and kept them), so that
+   * "not found" is a refusal and the wishes come back with it.
    */
-  const deleteSection = (sectionId: number) => change(`section:${now(sectionId)}:gone`, true,
+  const deleteSection = (sectionId: number, how: { withWishes?: boolean, clearForBuyers?: boolean } = {}) => change(`section:${now(sectionId)}:gone`, how,
     () => options.inOrder(async () => {
-      const url = await sectionUrl(sectionId)
-      await $fetch(url, { method: 'DELETE' }).catch(error => goneAlready(error, { section: now(sectionId) }))
+      // A group that was just added is deleted by its real id; one the server refused to add is
+      // gone already, and the wishes shown in it were never in it on the server.
+      const real = await temp.real(sectionId)
+      if (real === null) return
+      const body = how.withWishes ? { withWishes: true, ...(how.clearForBuyers && { clearForBuyers: true }) } : {}
+      await $fetch(`${listUrl()}/sections/${real}`, { method: 'DELETE', body }).catch((error) => {
+        if (how.withWishes) throw error
+        return goneAlready(error, { section: real })
+      })
     }),
-    (draft, gone) => {
-      if (gone) sectionOf(draft, sectionId).gone = true
+    (draft, value) => {
+      if (!value) return
+      const section = sectionOf(draft, sectionId)
+      section.gone = true
+      if (value.withWishes) section.withWishes = true
     })
 
   /** Deletes a message of the viewer's own. A conversation left without one goes with it. */
-  // Deletes of messages and conversations on their way: a message sent meanwhile waits for them,
-  // so it can't land in a conversation that is going and go with it.
-  // A message that is itself still being sent isn't waited for: its delete waits for its id.
-  const removals = new Set<Promise<unknown>>()
-  function removal(work: Promise<ChangeFailure | null>, id?: string) {
-    if (id !== undefined && isTemp(id)) return work
-    removals.add(work)
-    void work.finally(() => removals.delete(work))
-    return work
-  }
+  // Deletes of messages and conversations on their way: a message written meanwhile waits for
+  // them, so it can't land in a conversation that is going (createRemovals). That includes the
+  // delete of a message that is itself still being sent.
+  const removals = createRemovals()
 
-  const removeMessage = (messageId: string) => removal(change(`message:${messageId}:gone`, true,
+  const removeMessage = (messageId: string) => removals.add(change(`message:${messageId}:gone`, true,
     async () => {
       const id = await temp.real(messageId)
       if (id !== null) await $fetch(`/api/messages/${id}`, { method: 'DELETE' })
     },
     (draft, gone) => {
       if (gone) draft.messagesGone.push(now(messageId))
-    }), messageId)
+    }))
 
   /** Deletes a conversation on a list of the viewer's own. */
-  const removeThread = (threadId: string) => removal(change(`thread:${threadId}:gone`, true,
+  const removeThread = (threadId: string) => removals.add(change(`thread:${threadId}:gone`, true,
     () => $fetch(`${listUrl()}/threads/${threadId}`, { method: 'DELETE' }),
     (draft, gone) => {
       if (gone) draft.threadsGone.push(threadId)
@@ -426,8 +433,25 @@ export function useListChanges(options: {
     return { id, done }
   }
 
-  /** A note the viewer writes on a wish they give on, under the others, at the press. */
-  function addNote(wishId: number, body: string): Promise<ChangeFailure | null> {
+  // What the server refused of what someone typed (a note, a wish in a + row), kept here and not
+  // in the field: the field may be gone by the time the refusal comes (shared/utils/refused-drafts.ts).
+  // A field takes it back when it is there (useRefusedDraft); while none is, the page says it.
+  const drafts = reactive(createDrafts())
+  const { parse } = useApiError()
+
+  /** Keeps `text`, refused with `failure`, for the field at `place`; `field` is the field's own name. */
+  function refused(place: string, text: string, failure: ChangeFailure, field: string, about?: string) {
+    const parsed = parse(failure)
+    const onField = parsed.fields[field] !== undefined
+    giveBack(drafts, place, { text, reason: onField ? parsed.fields[field]! : parsed.message, onField, about })
+  }
+
+  /**
+   * A note the viewer writes on a wish they give on, under the others, at the press. A refusal
+   * keeps the text for the wish's note field (`notes:<wish>`); `about` is the wish's title, for
+   * the line the page shows while the card is folded.
+   */
+  function addNote(wishId: number, body: string, about: string): Promise<ChangeFailure | null> {
     const id = temp.text()
     const note: BuyerWish['notes'][number] = { id, author: user.value?.displayName ?? null, body, createdAt: new Date().toISOString(), mine: true }
     return change<typeof note | null>(`added:${id}`, note,
@@ -440,6 +464,10 @@ export function useListChanges(options: {
       },
       undefined,
       { took: (value, made) => value && { ...value, id: (made as { id: string }).id } })
+      .then((failure) => {
+        if (failure !== null) refused(`notes:${wishId}`, body, failure, 'body', about)
+        return failure
+      })
   }
 
   /**
@@ -452,9 +480,11 @@ export function useListChanges(options: {
     const fromOwner = thread !== undefined
     const message: ThreadMessage = { id, fromOwner, owner: fromOwner ? user.value?.displayName ?? null : null, mine: true, body, createdAt: new Date().toISOString() }
     type Sent = { thread: string, message: ThreadMessage }
+    // The deletes on their way now, not later ones: this message's own delete waits for its id.
+    const deletesBefore = removals.before()
     return change<Sent | null>(`added:${id}`, { thread: thread ?? temp.text(), message },
       () => inLine(`messages:${thread ?? ''}`, () => adding(id, async () => {
-        await Promise.allSettled([...removals])
+        await deletesBefore()
         return $fetch<{ id: string, thread: string }>(`${listUrl()}/messages`, { method: 'POST', body: { body, thread } })
       })),
       (draft, value) => {
@@ -487,6 +517,8 @@ export function useListChanges(options: {
     list,
     servedAt,
     cardErrors,
+    drafts,
+    refused,
     renameList,
     setNote,
     setWish,
