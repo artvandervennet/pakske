@@ -214,7 +214,7 @@ defineExpose({ settle })
         <art-tape v-if="removed" pigment="complement" :seed="`removed-${wish.id}`">{{ t('wish.removed') }}</art-tape>
         <art-tape v-if="ownerTag" class="wish-owner-tag" :seed="`owners-${wish.id}`">{{ ownerTag }}</art-tape>
         <art-tape v-if="amount" :seed="`wish-${wish.id}`">{{ amount }}</art-tape>
-        <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }} </span>{{ price }}</span>
+        <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price }}</span>
       </div>
       <!-- Says the row opens, at the far end where the opened card has the chevron that folds
            it. Not in edit mode, where the row doesn't open and the handle stands there. -->

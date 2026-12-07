@@ -72,7 +72,7 @@ function enlarge(event: MouseEvent) {
         {{ owners.length ? t('wish.removedIntro', { names: names(owners), days: KEPT_FOR_BUYERS_DAYS }, owners.length) : t('wish.removedIntroNobody', { days: KEPT_FOR_BUYERS_DAYS }) }}
       </p>
       <p v-if="wish.description" class="wish-text">{{ wish.description }}</p>
-      <p v-if="wish.price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }} </span>{{ formatPrice(wish.price, locale) }}</p>
+      <p v-if="wish.price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ formatPrice(wish.price, locale) }}</p>
       <ul v-if="wish.urls.length" class="wish-links">
         <li v-for="(url, index) in wish.urls" :key="url">
           <art-button variant="secondary" size="s">
