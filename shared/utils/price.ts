@@ -21,7 +21,7 @@ export function isCurrency(code: unknown): code is string {
 }
 
 /** How many digits a currency has after its decimal mark: 2 for euro, none for yen. */
-function decimalsOf(currency: string): number {
+export function decimalsOf(currency: string): number {
   return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
 }
 

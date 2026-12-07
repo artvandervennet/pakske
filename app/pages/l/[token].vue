@@ -7,6 +7,7 @@ import type { ViewPicture } from '~/composables/usePictureViewer'
 import type { AskTickWarning } from '~/composables/useTickWarning'
 
 const route = useRoute()
+const router = useRouter()
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const { parse } = useApiError()
@@ -37,6 +38,48 @@ const names = useNames()
 // Empty for a list whose owners' accounts are gone: the page then names nobody.
 const owners = computed(() => names(list.value.owners))
 const wishes = computed(() => removedLast(list.value.wishes))
+
+// Every price on the page is in the viewer's own currency (usePrices); the rates for that come
+// with the page when a wish is priced in another.
+const currency = useCurrency()
+const rates = await usePageRates(() => list.value.wishes)
+
+// A budget, on a list that isn't the viewer's own and has a price on it: what they can spend, in
+// their currency. With one, each group shows the wishes that cost no more first, then the ones
+// without a price to compare, and leaves out the rest (shared/utils/budget.ts). It is in the
+// address, so it is there again after a reload and the server lays the list out the same way; an
+// owner who opens such an address sees the whole list.
+const budgetText = ref(typeof route.query.budget === 'string' ? route.query.budget : '')
+const canBudget = computed(() => !list.value.viewerOwnsList && !list.value.old && !list.value.deleted && !gone.value
+  && list.value.wishes.some(wish => wish.price))
+const budget = computed(() => {
+  const cents = canBudget.value && budgetText.value.trim() ? priceCents(budgetText.value, currency.value) : null
+  return cents === null ? null : { cents, currency: currency.value }
+})
+const budgetInvalid = computed(() => canBudget.value && budgetText.value.trim() !== '' && budget.value === null)
+// The field is put away until someone asks for it, and open from the start when the address
+// brings a budget. Its close button takes the budget off and puts the field away again.
+const budgetOpen = ref(budgetText.value.trim() !== '')
+const budgetButton = useTemplateRef<HTMLButtonElement>('budgetButton')
+const budgetField = useTemplateRef<HTMLInputElement>('budgetField')
+async function openBudget() {
+  budgetOpen.value = true
+  await nextTick()
+  budgetField.value?.focus()
+}
+async function closeBudget() {
+  budgetText.value = ''
+  budgetOpen.value = false
+  await nextTick()
+  budgetButton.value?.focus()
+}
+// An address that names a wish (`#wish-12`) is written past the router: it scrolls to that wish
+// at every change of an address that names one, and the field would leave the screen at each key.
+watch(budgetText, (text) => {
+  const to = router.resolve({ query: { ...route.query, budget: text.trim() || undefined }, hash: location.hash })
+  if (location.hash) history.replaceState(history.state, '', to.href)
+  else router.replace(to)
+})
 // What a chat app shows with the link: whose list it is and how many wishes are on it, as the
 // page shows them to anyone who has the link. No wish is named: the preview stays in the chat
 // when the list changes or gets a new link. A list named after its owners ("Verjaardag Art")
@@ -78,10 +121,15 @@ const shareText = computed(() => {
 })
 
 const open = reactive(new Set<number>())
-function toggle(id: number) {
+async function toggle(id: number) {
   if (open.has(id)) open.delete(id)
   else open.add(id)
   if (rowMessage.value?.wishId === id) rowMessage.value = null
+  // A card that costs more than the budget was only there while it was open: folded, its row
+  // goes, and the button that was pressed with it. The focus then goes to the wishes' heading.
+  if (budget.value === null || open.has(id)) return
+  await nextTick()
+  if (!document.getElementById(`wish-${id}`) && (!document.activeElement || document.activeElement === document.body)) wishesTitle.value?.focus()
 }
 
 // A link to one wish (`/l/<token>#wish-12`, also where logging in returns to) opens that row,
@@ -579,6 +627,29 @@ const blocks = computed(() => editing.value || edit.orderPending.value
   ? blocksInSequence(order.value, wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
 const shownBlocks = computed(() => blocks.value.filter(block => !block.section || canManage.value || block.wishes.length))
+// The same blocks as a budget leaves them, and what the line under the field says of it. A card
+// that is open stays, also when it costs more: a link to one wish opens it, and a card doesn't
+// go while someone reads it. `blocks` itself stays whole, for the folds and for finding a wish.
+const budgeted = computed(() => {
+  const most = budget.value
+  if (most === null) return null
+  const kept = shownBlocks.value.map(block => ({ block, ...withinBudget(block.wishes, most, rates.value, id => open.has(id)) }))
+  return {
+    blocks: kept
+      // Where a block's wishes without a price to compare start, when some that fit stand above them.
+      .map(({ block, wishes: left, fits, unknown }) => ({ ...block, wishes: left, unpricedFrom: fits && unknown ? left[fits]!.id : null }))
+      .filter(block => !block.section || block.wishes.length),
+    fits: kept.reduce((sum, { fits }) => sum + fits, 0),
+    total: kept.reduce((sum, { block }) => sum + block.wishes.length, 0),
+  }
+})
+const pageBlocks = computed(() => budgeted.value?.blocks ?? shownBlocks.value.map(block => ({ ...block, unpricedFrom: null })))
+const budgetStatus = computed(() => {
+  const now = budgeted.value
+  if (!now || budget.value === null) return ''
+  const amount = formatPrice(budget.value, locale.value)
+  return t('budget.fits', { n: now.fits, total: now.total, amount }, now.fits)
+})
 const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value, keyOf: changes.keyOf })
 const sectionsShown = computed(() => blocks.value.flatMap(block => block.section ?? []))
 
@@ -1168,6 +1239,40 @@ async function addSection() {
             <p class="wish-label">{{ t('list.note') }}</p>
             <p class="list-note-text">{{ list.note }}</p>
           </div>
+          <!-- What the viewer can spend: one quiet button until they want it, then a short field
+               with a button that takes the budget away again. How many wishes fit is said aloud
+               as the amount is typed, in a line that is always there; the list itself shows it. -->
+          <div v-if="canBudget" class="budget">
+            <art-button v-if="!budgetOpen" variant="quiet" size="s">
+              <button ref="budgetButton" type="button" @click="openBudget">{{ t('budget.open') }}</button>
+            </art-button>
+            <template v-else>
+              <label for="budget" class="wish-label">{{ t('budget.label') }}</label>
+              <div class="budget-line">
+                <div class="budget-field">
+                  <span class="budget-sign" aria-hidden="true">{{ currencySign(currency, locale) }}</span>
+                  <input
+                    id="budget"
+                    ref="budgetField"
+                    v-model="budgetText"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                    maxlength="20"
+                    :aria-invalid="budgetInvalid ? 'true' : undefined"
+                    :aria-describedby="budgetInvalid ? 'budget-error' : undefined"
+                    @keydown.escape="closeBudget"
+                  >
+                </div>
+                <button type="button" class="icon-button" :aria-label="t('budget.clear')" @click="closeBudget">
+                  <AppIcon name="close" />
+                </button>
+              </div>
+            </template>
+            <p v-if="budgetInvalid" id="budget-error" class="inline-field-error" role="alert">{{ t('fields.invalid_price') }}</p>
+            <p class="visually-hidden" role="status">{{ budgetStatus }}</p>
+          </div>
         </div>
         <div class="section-body">
           <p v-if="gone && !list.old" class="form-message" role="alert">
@@ -1218,7 +1323,7 @@ async function addSection() {
           <p v-if="editing" id="section-help" class="visually-hidden">{{ t('listEdit.moveSectionHelp') }}</p>
           <div ref="wishArea" class="wish-lists">
             <WishGroup
-              v-for="block in shownBlocks"
+              v-for="block in pageBlocks"
               :key="block.section ? changes.keyOf(block.section.id) : 'none'"
               :ref="control => sectionRef(block.section, control)"
               :section="block.section"
@@ -1260,6 +1365,8 @@ async function addSection() {
                   v-for="wish in block.wishes"
                   :key="changes.keyOf(wish.id)"
                   :ref="row => rowRef(wish.id, row)"
+                  :class="{ 'unpriced-first': block.unpricedFrom === wish.id }"
+                  :data-divider="block.unpricedFrom === wish.id ? t('budget.unpriced') : undefined"
                   :data-order-key="`wish-${wish.id}`"
                   :wish="wish"
                   :token="list.token"

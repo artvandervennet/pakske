@@ -44,6 +44,7 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       picture: picture(me.imageFile),
       googleLinked: me.googleSub !== null,
       givesAnonymouslyByDefault: me.anonymousDefault,
+      currency: me.currency,
       madeAt: iso(me.createdAt),
     },
     lists: mine.map(list => ({

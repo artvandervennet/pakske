@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
     displayName: user.displayName,
     picture: user.imageFile ? `/uploads/${user.imageFile}` : null,
     anonymousDefault: user.anonymousDefault,
+    currency: user.currency,
     ...account,
   }
 })

@@ -236,6 +236,7 @@
     "unlimited": "Onbeperkt",
     "wanted": "{n} gevraagd",
     "price": "Prijs:",
+    "priceOriginal": "({price})",
     "removed": "Van de lijst gehaald",
     "with": "met {names}",
     "alsoYours": "ook van jou",
@@ -250,6 +251,13 @@
     "deleteBody": "Hij verdwijnt van je lijst. Dat kun je niet ongedaan maken.",
     "deleteBodyElsewhere": "Hij staat ook op een andere lijst en verdwijnt alleen van deze.",
     "deleted": "“{title}” is van je lijst gehaald."
+  },
+  "budget": {
+    "open": "Budget instellen",
+    "clear": "Budget wissen",
+    "label": "Mijn budget",
+    "fits": "Geen van de {total} wensen past binnen {amount}. | {n} van de {total} wensen past binnen {amount}. | {n} van de {total} wensen passen binnen {amount}.",
+    "unpriced": "Zonder prijs"
   },
   "joint": {
     "sharedWith": "Samen met",
@@ -713,6 +721,9 @@
     "anonymousDefaultHint": "Anderen zien “Iemand anders” in plaats van je naam. Per wens kun je nog anders kiezen.",
     "anonymousOn": "Wat je vanaf nu aanvinkt, geef je anoniem.",
     "anonymousOff": "Wat je vanaf nu aanvinkt, geef je met je naam.",
+    "currencyTitle": "Munt",
+    "currencyIntro": "Prijzen op elke lijst zie je in deze munt, en je budget vul je erin in. Een prijs in een andere munt wordt omgerekend tegen de koers van de dag.",
+    "currencySaved": "Je ziet prijzen nu in {currency}.",
     "appearanceTitle": "Weergave",
     "appearanceIntro": "Systeem volgt de instelling van je toestel. Je keuze geldt alleen in deze browser.",
     "schemeAuto": "Systeem",
@@ -789,6 +800,8 @@
     "give": {
       "title": "Geven",
       "tick": "Je vinkt aan wat je geeft. Bij een wens die meer dan één keer gevraagd wordt, kies je hoeveel.",
+      "budget": "Op de lijst van iemand anders kun je een budget instellen. De lijst toont dan de wensen die niet meer kosten, met daaronder de wensen zonder prijs.",
+      "currency": "Elke prijs zie je in je eigen munt: euro, of de munt die je in je instellingen kiest. Een prijs in een andere munt wordt omgerekend tegen de koers van de dag van de Europese Centrale Bank; in de geopende wens staat ook de prijs zoals de eigenaar hem zette.",
       "anonymous": "Met “Anoniem geven” zien de anderen niet dat jij het bent. In je instellingen maak je dat de standaard.",
       "notes": "Bij een wens schrijf je een notitie voor de andere gevers, om bijvoorbeeld samen te leggen. De eigenaars van de lijst zien die niet.",
       "message": "Een vraag voor de eigenaars schrijf je onderaan hun lijst. Zij zien niet van wie het bericht komt.",

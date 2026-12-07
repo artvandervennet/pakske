@@ -9,7 +9,7 @@ export const aboutOutline: LegalSection[] = [
   section('about', 'what', ['site', 'surprise', 'free', 'code', { kind: 'link', key: 'about.what.source', to: SOURCE_URL }]),
   section('about', 'list', ['wish', 'price', 'paste', 'amount', 'import', 'note', 'groups', 'more']),
   section('about', 'share', ['link', 'remembered', 'relink']),
-  section('about', 'give', ['tick', 'anonymous', 'notes', 'message', 'overview']),
+  section('about', 'give', ['tick', 'budget', 'currency', 'anonymous', 'notes', 'message', 'overview']),
   section('about', 'together', ['owners', 'take', 'wishes']),
   section('about', 'friends', ['lists', 'become']),
   section('about', 'santa', ['draw', 'group', 'anonymous']),

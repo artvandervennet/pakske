@@ -127,11 +127,11 @@ export async function firebaseRefreshToken(event: H3Event): Promise<string | und
   return (await getUserSession(event)).secure?.firebaseRefreshToken
 }
 
-type SessionAccount = { id: number, displayName: string, anonymousDefault: boolean, createdAt: Date }
+type SessionAccount = { id: number, displayName: string, anonymousDefault: boolean, currency: string, createdAt: Date }
 
 /** What the login cookie holds about an account. */
 export function sessionUserOf(user: SessionAccount) {
-  return { id: user.id, displayName: user.displayName, anonymousDefault: user.anonymousDefault, createdAt: user.createdAt.getTime() }
+  return { id: user.id, displayName: user.displayName, anonymousDefault: user.anonymousDefault, currency: user.currency, createdAt: user.createdAt.getTime() }
 }
 
 /**

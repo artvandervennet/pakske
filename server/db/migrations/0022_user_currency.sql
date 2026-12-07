@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `currency` text DEFAULT 'EUR' NOT NULL;

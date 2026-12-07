@@ -92,7 +92,7 @@ describe('accounts', () => {
   it('puts the account in the login cookie with what the pages need of it', () => {
     const db = makeDb()
     const user = updateProfile(db, addUser(db, 'art').id, { anonymousDefault: true })
-    expect(sessionUserOf(user)).toEqual({ id: user.id, displayName: 'Art', anonymousDefault: true, createdAt: user.createdAt.getTime() })
+    expect(sessionUserOf(user)).toEqual({ id: user.id, displayName: 'Art', anonymousDefault: true, currency: 'EUR', createdAt: user.createdAt.getTime() })
   })
 })
 

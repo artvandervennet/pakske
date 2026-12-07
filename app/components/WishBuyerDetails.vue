@@ -20,6 +20,9 @@ const route = useRoute()
 const localePath = useLocalePath()
 
 const linkHosts = computed(() => linkNames(props.wish.urls))
+// In the viewer's currency, and beside it as the wish has it when that is another.
+const shownPriceOf = useShownPrice()
+const price = computed(() => (props.wish.price ? shownPriceOf(props.wish.price) : null))
 
 // Giving without your name. The switch is the one place where that is chosen for this wish.
 // With a purchase, changing it saves at once; without one, the tick that follows takes it along
@@ -72,7 +75,7 @@ function enlarge(event: MouseEvent) {
         {{ owners.length ? t('wish.removedIntro', { names: names(owners), days: KEPT_FOR_BUYERS_DAYS }, owners.length) : t('wish.removedIntroNobody', { days: KEPT_FOR_BUYERS_DAYS }) }}
       </p>
       <p v-if="wish.description" class="wish-text">{{ wish.description }}</p>
-      <p v-if="wish.price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ formatPrice(wish.price, locale) }}</p>
+      <p v-if="wish.price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price?.text }}<template v-if="price?.original">{{ ' ' }}<span class="wish-price-original">{{ t('wish.priceOriginal', { price: price.original }) }}</span></template></p>
       <ul v-if="wish.urls.length" class="wish-links">
         <li v-for="(url, index) in wish.urls" :key="url">
           <art-button variant="secondary" size="s">

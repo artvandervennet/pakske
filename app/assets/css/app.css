@@ -555,6 +555,8 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 /* What the wish costs: plain words with the tags, and on a line of its own in an opened card. */
 .wish-price { margin: 0; font-weight: var(--weight-medium); white-space: nowrap; }
 .wish-tags > .wish-price { font-size: var(--step--1); color: var(--ink-muted); }
+/* In an opened card, beside a price in the viewer's currency: the price as the wish has it. */
+.wish-price-original { font-weight: normal; color: var(--ink-muted); }
 /* Taken off the list: quieter, unless it is one you give. */
 .wish-row.removed:not(.mine) .wish-title { color: var(--ink-muted); }
 
@@ -1050,6 +1052,42 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .list-note-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 @media (width >= 60rem) {
   .list-note { margin-block-end: 0; }
+}
+/* A visitor's budget, under the title of the wishes like the list's note: one quiet button,
+   and once it is asked for the card's small label over a short field with the euro sign in it
+   and a button that takes the budget away. */
+.budget { display: grid; gap: var(--space-2); justify-items: start; margin-block-end: var(--space-6); }
+.list-note + .budget { margin-block-start: var(--space-4); }
+/* The field is as wide as the page on a narrow screen, and short in the column beside the wishes. */
+.budget-line { display: flex; align-items: center; gap: var(--space-2); inline-size: 100%; }
+.budget-field { position: relative; flex: 1 1 auto; min-inline-size: 0; }
+.budget-field > input { inline-size: 100%; padding-inline-start: calc(var(--space-4) + 1ch + var(--space-2)); }
+.budget-sign {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-4);
+  translate: 0 -50%;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.budget > .inline-field-error { margin: 0; }
+/* With a budget, the first wish of a group that has no price to compare: room above it, a rule
+   of its own, and in that room what the wishes from here on are (the row's data-divider). */
+.wish-list > .unpriced-first { position: relative; margin-block-start: var(--space-12); border-block-start: 1px solid var(--rule); }
+.wish-list > .unpriced-first::before {
+  content: attr(data-divider);
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  padding-block-end: var(--space-2);
+  font: var(--weight-bold) var(--step--1)/1.3 var(--font-body);
+  color: var(--ink-muted);
+}
+/* The row above it ends the wishes that fit: its own rule closes them. */
+.wish-list > li:has(+ .unpriced-first.open) { border-block-end-color: var(--rule); }
+@media (width >= 60rem) {
+  .budget { margin-block-end: 0; }
+  .budget-field { flex: 0 1 9rem; }
 }
 .wish-text { white-space: pre-line; overflow-wrap: anywhere; }
 .wish-picture {

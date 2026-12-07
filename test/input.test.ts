@@ -290,6 +290,8 @@ describe('a change to the profile someone submits', () => {
   it('holds only what was sent', () => {
     expect(profileInput.parse({ displayName: ' Art ' })).toEqual({ displayName: 'Art' })
     expect(profileInput.parse({ anonymousDefault: true })).toEqual({ anonymousDefault: true })
+    expect(profileInput.parse({ currency: 'USD' })).toEqual({ currency: 'USD' })
+    expect(fieldErrors(profileInput.safeParse({ currency: 'XYZ' }).error!)).toEqual({ currency: 'invalid' })
     expect(profileInput.parse({ displayName: 'Art', anonymousDefault: false })).toEqual({ displayName: 'Art', anonymousDefault: false })
   })
 

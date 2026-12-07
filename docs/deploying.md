@@ -30,6 +30,8 @@ The site listens on port 3000. Data lives in the Docker volume `pakske-data`.
 | `NUXT_PUBLIC_OPERATOR_BACKUPS` | empty | The company that stores the nightly backups `deploy/backup.sh` makes, such as `Cloudflare`. The privacy page then names it and says a backup is kept 30 days. |
 | `PORT` | `3000` | The port on the host. |
 
+Showing prices in each person's own currency needs no setting. The server fetches the European Central Bank's reference rates itself, from `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`, a few times a day and without a key. Where the server can't reach that address, a price in another currency than the viewer's is shown as it is, and counts as a wish without a price for a budget.
+
 ## Logging in: Firebase
 
 Firebase Authentication (Google's) holds the passwords and the Google logins, and sends the mails: a forgotten password, a password for someone who only used Google, and the link that confirms a new email address. The site talks to Firebase from the server; the browser only ever talks to the site, and the login cookie stays the site's own.

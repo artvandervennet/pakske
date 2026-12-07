@@ -5,6 +5,9 @@ declare module '#auth-utils' {
     // "Standaard anoniem geven" from Settings, so a tick knows how to start. Missing in cookies
     // from before it was added, which reads as off.
     anonymousDefault?: boolean
+    // "Munt" from Settings: the currency prices are shown in. Missing in cookies from before it
+    // was added, which reads as euro.
+    currency?: string
     // When the account was made, in epoch milliseconds: with the id, it tells a cookie for this
     // account from one for an account that had the same id before (sessionBelongsTo). Missing
     // in cookies from before it was added.
