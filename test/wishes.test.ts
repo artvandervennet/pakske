@@ -7,7 +7,7 @@ import { ownedListId } from '../server/domain/lists'
 import { putOnList } from '../server/domain/placement'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
 import { livePublicWishes } from '../server/domain/public-wishes'
-import { addWish, addWishes, deleteWish, deleteWishes, ownedWishOnList, setWishCover, setWishImage, setWishPrice, updateWish } from '../server/domain/wishes'
+import { addWish, addWishes, deleteWish, deleteWishes, ownedWishOnList, setWishCover, setWishImage, setWishPrice, setWishTitle, updateWish } from '../server/domain/wishes'
 import { wishInput, wishPatchInput } from '../shared/schemas/input'
 import { publicWishSchema } from '../shared/schemas/list'
 import { addList, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, ownerIds } from './helpers'
@@ -24,6 +24,40 @@ const input = (title: string, extra: object = {}) => wishInput.parse({ title, ..
 
 /** The wishes on a list now, in its order, without their groups. */
 const liveWishes = (db: Db, listId: number) => livePublicWishes(db, listId).map(({ wish }) => wish)
+
+describe('the title a link\'s page gives a wish', () => {
+  const shop = 'https://www.shop.example/lamp'
+
+  it('replaces the shop\'s name the wish was added under', () => {
+    const { db, art, token, listId } = setup()
+    const { id } = addWish(db, art.id, token, input('shop.example', { urls: [shop] }))
+    expect(setWishTitle(db, art.id, token, id, shop, 'Leeslamp in messing')!.title).toBe('Leeslamp in messing')
+    expect(liveWishes(db, listId)[0]!.title).toBe('Leeslamp in messing')
+  })
+
+  it('leaves a title its owner typed, or changed meanwhile', () => {
+    const { db, art, token, listId } = setup()
+    const typed = addWish(db, art.id, token, input('Lamp', { urls: [shop] }))
+    expect(setWishTitle(db, art.id, token, typed.id, shop, 'Leeslamp in messing')).toBeNull()
+    const named = addWish(db, art.id, token, input('shop.example', { urls: [shop] }))
+    updateWish(db, art.id, token, named.id, wishPatchInput.parse({ title: 'Voor naast het bed' }))
+    expect(setWishTitle(db, art.id, token, named.id, shop, 'Leeslamp in messing')).toBeNull()
+    expect(liveWishes(db, listId).map(wish => wish.title)).toEqual(['Lamp', 'Voor naast het bed'])
+  })
+
+  it('leaves the wish when its first link is another by then', () => {
+    const { db, art, token } = setup()
+    const { id } = addWish(db, art.id, token, input('shop.example', { urls: [shop] }))
+    updateWish(db, art.id, token, id, wishPatchInput.parse({ urls: ['https://www.shop.example/stoel'] }))
+    expect(setWishTitle(db, art.id, token, id, shop, 'Leeslamp in messing')).toBeNull()
+  })
+
+  it('is not for someone else\'s wish', () => {
+    const { db, art, mom, token } = setup()
+    const { id } = addWish(db, art.id, token, input('shop.example', { urls: [shop] }))
+    expect(codeOf(() => setWishTitle(db, mom.id, token, id, shop, 'Kwaad'))).toBe('not_found')
+  })
+})
 
 describe('wishes', () => {
   it('adds a wish from a title alone', () => {

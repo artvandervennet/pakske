@@ -1,20 +1,26 @@
 import type { PublicWish } from '../../shared/schemas/list'
 import type { Price } from '../../shared/utils/price'
 import type { Db } from '../db/client'
-import { setWishPrice } from '../domain/wishes'
+import { setWishPrice, setWishTitle } from '../domain/wishes'
 import { type Cover, type FetchOptions, guardedGet, pictureAt, withinTime } from './guarded-fetch'
 import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, coverAddress, keepCover } from './link-cover'
 import { pagePrice } from './link-price'
 import { countHit, isLimited } from './rate-limit'
+import { productTitle } from './shop-import'
 
-// What the first link of a wish gives it: the picture its page names as its cover, and what the
-// page says its product costs. The page is fetched once for both, so a shop is asked once and a
-// link counts once against what an account may have fetched.
+// What the first link of a wish gives it: the picture its page names as its cover, what the
+// page says its product costs, and, for a wish that was added as a link alone, the product's
+// name. The page is fetched once for all of it, so a shop is asked once and a link counts once
+// against what an account may have fetched.
 
-/** Which of the two a wish still needs: a cover only without a photo of its owner's, a price only without a typed one. */
-export interface LinkWant { cover: boolean, price: boolean }
+/**
+ * What a wish still needs of its link: a cover only without a photo of its owner's, a price only
+ * without a typed one, a title only when it was added under its shop's name.
+ */
+export interface LinkWant { cover: boolean, price: boolean, title?: boolean }
 
-export interface LinkRead { cover: Cover | null, price: Price | null }
+/** `title` is there only when one was asked for. */
+export interface LinkRead { cover: Cover | null, price: Price | null, title?: string | null }
 
 /** A price sits in the page's data, which shops put in the body: further on than the head a cover is named in. */
 const PRICED_PAGE_BYTES = 2 * 1024 * 1024
@@ -32,7 +38,7 @@ export async function loadLink(address: string, want: LinkWant, options: Partial
     const price = want.price ? pagePrice(html) : null
     const named = want.cover ? coverAddress(html, page.url.href) : null
     const cover = named ? await pictureAt(named, fetching).catch(() => null) : null
-    return { cover, price }
+    return want.title ? { cover, price, title: productTitle(html, page.url.hostname) } : { cover, price }
   })
 }
 
@@ -43,7 +49,8 @@ export async function fetchLink(address: string, want: LinkWant, options: Partia
 
 /**
  * Fetches the page of `address`, the wish's first link, and puts what it gives on the wish: its
- * cover as the picture, its price as the price, each only when wanted. Answers with the wish as
+ * cover as the picture, its price as the price, its product's name as the title, each only when
+ * wanted. Answers with the wish as
  * it is then, or with null when nothing changed: nothing found, too many fetches by this account
  * lately, or the wish moved on meanwhile. It never throws and never says why, and it answers
  * within `budgetMs` whatever the shop does; what still comes in after that is kept for the next
@@ -59,7 +66,7 @@ export async function refreshLink(
   fetcher: (address: string, want: LinkWant) => Promise<LinkRead> = fetchLink,
   budgetMs = COVER_BUDGET_MS,
 ): Promise<PublicWish | null> {
-  if (!want.cover && !want.price) return null
+  if (!want.cover && !want.price && !want.title) return null
   const key = `cover:${userId}`
   if (isLimited(key, COVER_FETCHES)) return null
   countHit(key, COVER_WINDOW_MS)
@@ -67,9 +74,15 @@ export async function refreshLink(
   const step = async (): Promise<PublicWish | null> => {
     const read = await fetcher(address, want)
     let wish: PublicWish | null = null
+    if (want.title && read.title) {
+      try {
+        wish = setWishTitle(db, userId, token, wishId, address, read.title)
+      }
+      catch { /* the wish is gone or no longer theirs */ }
+    }
     if (want.price && read.price) {
       try {
-        wish = setWishPrice(db, userId, token, wishId, address, read.price)
+        wish = setWishPrice(db, userId, token, wishId, address, read.price) ?? wish
       }
       catch { /* the wish is gone or no longer theirs */ }
     }

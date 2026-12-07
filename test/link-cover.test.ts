@@ -754,6 +754,15 @@ describe('reading the first link of a wish', () => {
     expect((await loadLink(shop('/longer'), both, { policy: local })).price).toBeNull()
   })
 
+  it('reads the product\'s name when the title is asked for, and only then', async () => {
+    routes['/lamp'] = html(`<html><head><title>Shop | Lamp</title>${ld('49.99')}</head></html>`)
+    expect(await loadLink(shop('/lamp'), { cover: false, price: true, title: true }, { policy: local })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' }, title: 'Lamp' })
+    routes['/plain'] = html('<html><head><title> Een  stoel </title></head></html>')
+    expect(await loadLink(shop('/plain'), { cover: false, price: false, title: true }, { policy: local })).toEqual({ cover: null, price: null, title: 'Een stoel' })
+    routes['/empty'] = html('<html><head></head></html>')
+    expect(await loadLink(shop('/empty'), { cover: false, price: false, title: true }, { policy: local })).toEqual({ cover: null, price: null, title: null })
+  })
+
   it('says why when the page itself can\'t be had, and the site\'s own way never does', async () => {
     expect(await reasonOf(loadLink(shop('/nothing'), both, { policy: local }))).toBe('status')
     expect(await reasonOf(loadLink('http://10.0.0.1/lamp', both))).toBe('private')
@@ -887,6 +896,24 @@ describe('putting what the first link gives on a wish', () => {
     const bare = addWish(db, art.id, token, wishInput.parse({ title: 'Stoel', urls: [shopLink] }))
     expect(await refreshLink(db, art.id, token, bare.id, shopLink, { cover: true, price: true }, async () => ({ cover: null, price })))
       .toMatchObject({ id: bare.id, image: null, price: { ...price, fromLink: true } })
+  })
+
+  it('gives a wish added under its shop\'s name the name its page has, with the price and the cover', async () => {
+    const { db, art, token } = setup()
+    const price = { cents: 4999, currency: 'EUR' }
+    const named = addWish(db, art.id, token, wishInput.parse({ title: 'shop.example', urls: [shopLink] }))
+    const result = await refreshLink(db, art.id, token, named.id, shopLink, { cover: true, price: true, title: true }, async () => ({ cover: await found(), price, title: 'Leeslamp' }))
+    expect(result).toMatchObject({ title: 'Leeslamp', image: `/uploads/${files()[0]}`, price: { ...price, fromLink: true } })
+
+    const only = addWish(db, art.id, token, wishInput.parse({ title: 'shop.example', urls: [shopLink] }))
+    expect(await refreshLink(db, art.id, token, only.id, shopLink, { cover: true, price: true, title: true }, async () => ({ cover: null, price: null, title: 'Leeslamp' })))
+      .toMatchObject({ id: only.id, title: 'Leeslamp', image: null, price: null })
+  })
+
+  it('leaves the title alone when it wasn\'t asked for', async () => {
+    const { db, art, token } = setup()
+    const named = addWish(db, art.id, token, wishInput.parse({ title: 'shop.example', urls: [shopLink] }))
+    expect(await refreshLink(db, art.id, token, named.id, shopLink, { cover: true, price: true }, async () => ({ cover: null, price: null, title: 'Leeslamp' }))).toBeNull()
   })
 
   it('keeps the cover when the price came too late, and the price when the cover did', async () => {

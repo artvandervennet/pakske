@@ -7,7 +7,7 @@ import { SOURCE_URL } from './source'
 
 export const aboutOutline: LegalSection[] = [
   section('about', 'what', ['site', 'surprise', 'free', 'code', { kind: 'link', key: 'about.what.source', to: SOURCE_URL }]),
-  section('about', 'list', ['wish', 'price', 'amount', 'import', 'note', 'groups', 'more']),
+  section('about', 'list', ['wish', 'price', 'paste', 'amount', 'import', 'note', 'groups', 'more']),
   section('about', 'share', ['link', 'remembered', 'relink']),
   section('about', 'give', ['tick', 'anonymous', 'notes', 'message', 'overview']),
   section('about', 'together', ['owners', 'take', 'wishes']),

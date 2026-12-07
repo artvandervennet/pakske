@@ -145,6 +145,9 @@ describe('a group someone submits', () => {
 describe('the group a new wish goes into', () => {
   it('is a group’s id, or left out for none', () => {
     expect(wishInput.parse({ title: 'Boek', section: 7 }).section).toBe(7)
+    // A title that stands in for the page's own, which the first link's page may replace.
+    expect(wishInput.parse({ title: 'shop.example', urls: ['https://shop.example/lamp'], titleFromLink: true }).titleFromLink).toBe(true)
+    expect(wishInput.safeParse({ title: 'Boek', titleFromLink: 'yes' }).success).toBe(false)
     expect(wishInput.parse({ title: 'Boek' })).not.toHaveProperty('section')
   })
 

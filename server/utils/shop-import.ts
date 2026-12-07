@@ -395,11 +395,16 @@ async function readList(list: ShopList, fetching: Fetching, perFetchMs: number):
   return { items: items.slice(0, IMPORT_MAX), total: first.total, complete: next === null && items.length <= IMPORT_MAX }
 }
 
+/** The name of the product the page at `host` is about. Amazon's pages name it in a place of their own. Null when the page names nothing. */
+export function productTitle(html: string, host: string): string | null {
+  return (AMAZON_HOST.test(host) ? amazonTitle(html) : null) ?? pageTitle(html)
+}
+
 /** The product a page is about, as a wish with that page as its link and the price the page gives. Null when the page names nothing. */
 async function readProduct(link: string, fetching: Fetching): Promise<ImportItem | null> {
   const page = await guardedGet(link, undefined, 'page', fetching)
   const html = page.data.toString('utf8')
-  const title = (AMAZON_HOST.test(page.url.hostname) ? amazonTitle(html) : null) ?? pageTitle(html)
+  const title = productTitle(html, page.url.hostname)
   if (!title) return null
   const price = pagePrice(html)
   return price ? { title, url: link, price } : { title, url: link }

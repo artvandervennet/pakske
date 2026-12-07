@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import type { WishInput, WishPatchInput } from '../../shared/schemas/input'
 import type { PublicWish } from '../../shared/schemas/list'
 import type { Price } from '../../shared/utils/price'
+import { hostOf } from '../../shared/utils/wish-line'
 import type { Db } from '../db/client'
 import { listWishes, wishes } from '../db/schema'
 import { DomainError } from './errors'
@@ -21,7 +22,7 @@ export { ownedWishOnList }
  * A new wish at the bottom of the list, or of the group `sectionId` when that is given. A group
  * that is gone meanwhile, or isn't this list's, means none, so the wish is added all the same.
  */
-export function addWish(db: Db, userId: number, token: string, input: WishInput, sectionId?: number): PublicWish {
+export function addWish(db: Db, userId: number, token: string, { section: _section, titleFromLink: _named, ...input }: WishInput, sectionId?: number): PublicWish {
   return db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
     assertRoom(tx, listId)
@@ -216,6 +217,19 @@ export function setWishCover(db: Db, userId: number, token: string, wishId: numb
     const forgotten = recordChanges(tx, wishId, userId, current, { imageFile, imageFromLink: true })
     const wish = tx.update(wishes).set({ imageFile, imageFromLink: true, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get()
     return { wish: toPublicWish(wish), unused: unusedImages(tx, [current.imageFile, ...forgotten]) }
+  }, { behavior: 'immediate' })
+}
+
+/**
+ * Gives a wish the name the page of `address` has for its product. Only a wish that still goes
+ * by the shop's name it was added under, with `address` still its first link: a title its owner
+ * typed, then or meanwhile, is never replaced. Null when nothing changed.
+ */
+export function setWishTitle(db: Db, userId: number, token: string, wishId: number, address: string, title: string): PublicWish | null {
+  return db.transaction((tx) => {
+    const current = ownedWishOnList(tx, userId, token, wishId)
+    if (linksOf(current)[0] !== address || current.title !== hostOf(address)) return null
+    return toPublicWish(tx.update(wishes).set({ title, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get())
   }, { behavior: 'immediate' })
 }
 

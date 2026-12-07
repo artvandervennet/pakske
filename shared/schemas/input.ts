@@ -258,7 +258,9 @@ const wishFields = {
 
 /**
  * A new wish. Only the title is needed; an absent amount means one. `section` is the group it
- * goes into on the list; left out, it goes into none.
+ * goes into on the list; left out, it goes into none. `titleFromLink` says the title is the
+ * shop's name of a link that was pasted alone (shared/utils/wish-text.ts): the page of the first
+ * link may put the product's name in its place.
  */
 export const wishInput = z.object({
   title: wishFields.title,
@@ -266,6 +268,7 @@ export const wishInput = z.object({
   urls: wishFields.urls.default([]),
   quantity: wishFields.quantity.default(1),
   section: z.number('invalid').int('invalid').positive('invalid').optional(),
+  titleFromLink: z.boolean('invalid').optional(),
 })
 
 /**

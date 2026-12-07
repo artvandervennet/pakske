@@ -401,16 +401,21 @@ export function useListChanges(options: {
   }
 
   /**
-   * Adds a wish at the bottom of the list, or of the group `sectionId`, at the press. Answers its
+   * Adds a wish at the bottom of the list, or of the group `sectionId`, at the press, from what was
+ * typed for it: a title, a link, or both (shared/utils/wish-text.ts). Answers its
    * local id, and once the server answered null or what went wrong. Its request goes in line with
    * the order's saves, so wishes added one after another arrive in that order.
    */
-  function addWish(title: string, sectionId: number | null): { id: number, done: Promise<ChangeFailure | null> } {
+  function addWish(text: string, sectionId: number | null): { id: number, done: Promise<ChangeFailure | null> } {
     const id = temp.number()
     const at = new Date().toISOString()
+    // A link in what was typed is the wish's link, and a link alone goes under its shop's name
+    // until the server has read the product's from its page.
+    const { title, urls, titleFromLink } = wishFromText(text)
+    const typed = urls.length ? { title, urls, ...(titleFromLink ? { titleFromLink } : {}) } : { title }
     // An owner's wish carries nothing of what anyone bought: nothing here can show early.
     const row: OwnerWish = {
-      id, title, description: null, urls: [], image: null, imageFromLink: false, quantity: 1, price: null, createdAt: at, updatedAt: at,
+      id, title, description: null, urls, image: null, imageFromLink: false, quantity: 1, price: null, createdAt: at, updatedAt: at,
       role: 'owner', mine: 0, sharedWith: [], coOwners: [], alsoElsewhere: false, section: sectionId,
     }
     const done = change<WishView | null>(`added:${id}`, row,
@@ -418,7 +423,7 @@ export function useListChanges(options: {
         // A group that was refused meanwhile is none: the wish is added all the same, as the
         // server does for a group that is gone.
         const section = sectionId === null ? null : await temp.real(sectionId)
-        return $fetch<PublicWish>(`${listUrl()}/wishes`, { method: 'POST', body: section === null ? { title } : { title, section } })
+        return $fetch<PublicWish>(`${listUrl()}/wishes`, { method: 'POST', body: section === null ? typed : { ...typed, section } })
       })),
       (draft, value) => {
         const shown = value && rowNow(value)
