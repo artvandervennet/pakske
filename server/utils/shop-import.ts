@@ -1,8 +1,9 @@
+import { priceCents, type Price } from '../../shared/utils/price'
 import { WISH_TITLE_MAX } from '../../shared/utils/wish-edit'
 import { IMPORT_MAX, type ImportItem, type ImportRead } from '../../shared/utils/wish-import'
 import { type Fetching, type FetchOptions, guardedGet, remembering, sooner, strictPolicy, withinTime } from './guarded-fetch'
 import { type BolReader, bolProductOf, siteBolReader } from './bol-product'
-import { attributesAt, decodeEntities, ownMarkup } from './link-cover'
+import { attributesAt, coverAddress, decodeEntities, ownMarkup } from './link-cover'
 import { pagePrice, productsIn } from './link-price'
 
 // Reading wishes from a shop, for someone who pastes links on their own list: a wishlist they
@@ -71,7 +72,7 @@ export type ShopList
     | { shop: 'amazon', page: string }
 
 const BOL_LIST = /^\/(nl|be)\/nl\/(?:lijstjes\/)?verlanglijstje\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/?$/i
-const AMAZON_HOST = /^(?:www\.)?amazon\.(?:nl|com\.be|de|fr|co\.uk|com|es|it)$/
+const AMAZON_HOST = /^(?:www\.)?amazon\.(nl|com\.be|de|fr|co\.uk|com|es|it)$/
 const AMAZON_LIST = /\/hz\/wishlist\/ls\/([A-Z0-9]{6,20})(?:\/|$)/
 
 /**
@@ -244,7 +245,7 @@ function amazonProduct(href: unknown, base: string): string | null {
 }
 
 /** The list's small picture of a product, asked for larger: Amazon sizes a picture by the code before its extension. */
-function amazonPicture(src: unknown, base: string): string | null {
+function amazonListPicture(src: unknown, base: string): string | null {
   const url = asLink(src, base)
   if (!url || !/(^|\.)media-amazon\.com$/.test(url.hostname) || !url.pathname.startsWith('/images/I/')) return null
   return url.href.replace(/\._[^./]+_\.(jpe?g|png|webp)$/i, '._SL500_.$1')
@@ -274,7 +275,7 @@ export function amazonList(html: string, base: string): ShopPage {
         if (id.startsWith('itemImage_')) picturing = id.slice('itemImage_'.length)
         break
       case 'img': {
-        const picture = picturing && !pictures.has(picturing) ? amazonPicture(attributes.get('src'), base) : null
+        const picture = picturing && !pictures.has(picturing) ? amazonListPicture(attributes.get('src'), base) : null
         if (picture) pictures.set(picturing!, picture)
         break
       }
@@ -398,6 +399,82 @@ async function readList(list: ShopList, fetching: Fetching, perFetchMs: number):
   return { items: items.slice(0, IMPORT_MAX), total: first.total, complete: next === null && items.length <= IMPORT_MAX }
 }
 
+/** A picture at one of Amazon's own picture hosts, over https. Null for anything else. */
+function amazonOwnPicture(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' && /(^|\.)(media-amazon|ssl-images-amazon)\.com$/.test(url.hostname) ? url.href : null
+  }
+  catch {
+    return null
+  }
+}
+
+/**
+ * The picture Amazon's page shows of its product. Amazon names no cover (`og:image`) on a
+ * product's page: the picture is the `<img id="landingImage">`, with its large version in
+ * `data-old-hires`, or in `data-a-dynamic-image` as addresses with their sizes.
+ */
+export function amazonPicture(html: string): string | null {
+  const markup = ownMarkup(html)
+  const tag = /<img(?=[\s/>])/gi
+  for (let match = tag.exec(markup); match; match = tag.exec(markup)) {
+    const parsed = attributesAt(markup, tag.lastIndex)
+    if (!parsed) break
+    tag.lastIndex = parsed.end
+    if (parsed.attributes.get('id') !== 'landingImage') continue
+    const large = amazonOwnPicture(parsed.attributes.get('data-old-hires'))
+    if (large) return large
+    let widest: { url: string, width: number } | null = null
+    try {
+      const sizes: unknown = JSON.parse(parsed.attributes.get('data-a-dynamic-image') ?? '')
+      for (const [address, size] of Object.entries(sizes && typeof sizes === 'object' ? sizes : {})) {
+        const url = amazonOwnPicture(address)
+        const width = Array.isArray(size) && typeof size[0] === 'number' ? size[0] : 0
+        if (url && (!widest || width > widest.width)) widest = { url, width }
+      }
+    }
+    catch { /* no sizes then */ }
+    return widest?.url ?? amazonOwnPicture(parsed.attributes.get('src'))
+  }
+  return null
+}
+
+/** The currency each of Amazon's shops sells in, and the sign its prices carry. */
+const AMAZON_CURRENCY: Record<string, { currency: string, sign: string }> = {
+  'nl': { currency: 'EUR', sign: '€' }, 'com.be': { currency: 'EUR', sign: '€' }, 'de': { currency: 'EUR', sign: '€' },
+  'fr': { currency: 'EUR', sign: '€' }, 'es': { currency: 'EUR', sign: '€' }, 'it': { currency: 'EUR', sign: '€' },
+  'co.uk': { currency: 'GBP', sign: '£' }, 'com': { currency: 'USD', sign: '$' },
+}
+
+/**
+ * What Amazon's page says its product costs: the amount it marks as the price to pay. Amazon
+ * puts no product data (JSON-LD, price tags) on the page and writes the amount with a sign
+ * only, so the currency is the one that shop of Amazon's sells in, and only when the amount
+ * carries that currency's sign: amazon.com shows some visitors another currency.
+ */
+export function amazonPrice(html: string, host: string): Price | null {
+  const shop = AMAZON_CURRENCY[AMAZON_HOST.exec(host.toLowerCase())?.[1] ?? '']
+  if (!shop) return null
+  const found = /class="[^"]{0,200}\bapex-pricetopay-value\b[^"]{0,200}"[^>]{0,400}>\s*<span[^>]{0,200}\bclass="a-offscreen"[^>]{0,200}>([^<]{1,40})</.exec(ownMarkup(html))
+  // The signs by name too: the entities a page's text is decoded from don't include them.
+  const text = found && decodeEntities(found[1]!.replace(/&euro;/gi, '€').replace(/&pound;/gi, '£').replace(/&dollar;/gi, '$').replace(/&nbsp;/gi, ' ')).replace(/\u00A0/g, ' ').trim()
+  if (!text || !text.includes(shop.sign)) return null
+  const cents = priceCents(text, shop.currency)
+  return cents === null || cents <= 0 ? null : { cents, currency: shop.currency }
+}
+
+/** What the page at `host` says its product costs: its product data, and on Amazon the price it shows. */
+export function productPrice(html: string, host: string): Price | null {
+  return pagePrice(html) ?? amazonPrice(html, host)
+}
+
+/** The address of the picture the page at `address` gives of itself: its cover, and on Amazon the product's picture. */
+export function productCover(html: string, address: URL): string | null {
+  return coverAddress(html, address.href) ?? (AMAZON_HOST.test(address.hostname) ? amazonPicture(html) : null)
+}
+
 /** The name of the product the page at `host` is about. Amazon's pages name it in a place of their own. Null when the page names nothing. */
 export function productTitle(html: string, host: string): string | null {
   return (AMAZON_HOST.test(host) ? amazonTitle(html) : null) ?? pageTitle(html)
@@ -416,8 +493,10 @@ async function readProduct(link: string, fetching: Fetching, bol?: BolReader | n
   const html = page.data.toString('utf8')
   const title = productTitle(html, page.url.hostname)
   if (!title) return null
-  const price = pagePrice(html)
-  return price ? { title, url: link, price } : { title, url: link }
+  const price = productPrice(html, page.url.hostname)
+  // Amazon's page names no cover, so the picture it shows goes along, for the wish's picture.
+  const image = AMAZON_HOST.test(page.url.hostname) ? amazonPicture(html) : null
+  return { title, url: link, ...(image ? { image } : {}), ...(price ? { price } : {}) }
 }
 
 /**

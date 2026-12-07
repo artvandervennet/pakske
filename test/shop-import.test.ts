@@ -8,7 +8,7 @@ import { getListView } from '../server/domain/list-view'
 import { addWishes, setWishImage } from '../server/domain/wishes'
 import type { FetchPolicy } from '../server/utils/guarded-fetch'
 import { coverImported } from '../server/utils/link-cover'
-import { amazonList, bolList, bolMore, bolMoreRequest, linksIn, pageTitle, readImport, shopListOf, type ShopList } from '../server/utils/shop-import'
+import { amazonList, amazonPicture, amazonPrice, productCover, productPrice, bolList, bolMore, bolMoreRequest, linksIn, pageTitle, readImport, shopListOf, type ShopList } from '../server/utils/shop-import'
 import { importInput, importReadInput } from '../shared/schemas/input'
 import { alreadyListed, IMPORT_MAX } from '../shared/utils/wish-import'
 import { addList, addUser, makeDb, wishIn } from './helpers'
@@ -279,6 +279,53 @@ describe('a wishlist someone shares at Amazon', () => {
 
   it('finds nothing on a page that is no list', () => {
     expect(amazonList('<html><body><form action="/errors/validateCaptcha"><input name="amzn"></form></body></html>', base)).toEqual({ items: [], total: null, next: null })
+  })
+})
+
+describe('what Amazon\'s page shows of a product', () => {
+  // As amazon.com.be sent it on 2026-12-07, shortened.
+  const img = (attributes: string) => `<html><body><img alt="JBL GO" ${attributes} onload="x()"></body></html>`
+  const large = 'https://m.media-amazon.com/images/I/71kqbr7uMaL._AC_SL1500_.jpg'
+  const small = 'https://m.media-amazon.com/images/I/71kqbr7uMaL._AC_SY300_SX300_QL70_ML2_.jpg'
+  const price = (text: string) => `<html><body><span class="a-price aok-align-center apex-pricetopay-value" data-a-size="xl" data-a-color="base"><span class="a-offscreen">${text}</span><span aria-hidden="true">x</span></span><span class="a-price" data-a-size="m"><span class="a-offscreen">€ 99,00</span></span></body></html>`
+
+  it('takes the large version of the product\'s picture', () => {
+    expect(amazonPicture(img(`src="${small}" data-old-hires="${large}" id="landingImage"`))).toBe(large)
+  })
+
+  it('takes the widest of the sizes, or the picture as shown, when no large one is named', () => {
+    const sizes = JSON.stringify({ [small]: [300, 300], [large]: [1500, 1500] }).replace(/"/g, '&quot;')
+    expect(amazonPicture(img(`id="landingImage" src="data:image/gif;base64,R0lGOD" data-old-hires="" data-a-dynamic-image="${sizes}"`))).toBe(large)
+    expect(amazonPicture(img(`id="landingImage" src="${small}" data-old-hires=""`))).toBe(small)
+  })
+
+  it('takes no picture from elsewhere, and none from another image', () => {
+    expect(amazonPicture(img('id="landingImage" src="https://shop.example/a.jpg" data-old-hires="http://m.media-amazon.com/a.jpg"'))).toBeNull()
+    expect(amazonPicture(img(`id="other" src="${small}"`))).toBeNull()
+    expect(amazonPicture('<html></html>')).toBeNull()
+  })
+
+  it('reads the price to pay, in the currency that shop of Amazon\'s sells in', () => {
+    expect(amazonPrice(price('€29,90'), 'www.amazon.com.be')).toEqual({ cents: 2990, currency: 'EUR' })
+    expect(amazonPrice(price('&euro;&nbsp;1.299,00'), 'amazon.nl')).toEqual({ cents: 129900, currency: 'EUR' })
+    expect(amazonPrice(price('£29.90'), 'www.amazon.co.uk')).toEqual({ cents: 2990, currency: 'GBP' })
+    expect(amazonPrice(price('$1,299.00'), 'www.amazon.com')).toEqual({ cents: 129900, currency: 'USD' })
+  })
+
+  it('reads none when the amount carries another sign than that shop\'s, or none', () => {
+    expect(amazonPrice(price('€29,90'), 'www.amazon.com')).toBeNull()
+    expect(amazonPrice(price('29,90'), 'www.amazon.nl')).toBeNull()
+    expect(amazonPrice(price('€29,90'), 'shop.example')).toBeNull()
+    expect(amazonPrice('<span class="a-price"><span class="a-offscreen">€ 99,00</span></span>', 'www.amazon.nl')).toBeNull()
+  })
+
+  it('is used for a page of Amazon\'s only, after what any page may say of itself', () => {
+    const page = `${img(`id="landingImage" src="${small}"`)}${price('€29,90')}`
+    expect(productCover(page, new URL('https://www.amazon.nl/dp/B0DSG1NYJJ'))).toBe(small)
+    expect(productCover(page, new URL('https://shop.example/dp/B0DSG1NYJJ'))).toBeNull()
+    expect(productCover(`<html><head><meta property="og:image" content="/cover.jpg"></head>${page}</html>`, new URL('https://www.amazon.nl/dp/B0'))).toBe('https://www.amazon.nl/cover.jpg')
+    expect(productPrice(page, 'www.amazon.nl')).toEqual({ cents: 2990, currency: 'EUR' })
+    expect(productPrice(page, 'shop.example')).toBeNull()
   })
 })
 

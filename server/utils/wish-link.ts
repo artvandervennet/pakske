@@ -4,10 +4,9 @@ import type { Db } from '../db/client'
 import { setWishPrice, setWishTitle } from '../domain/wishes'
 import { type BolReader, bolProductOf, siteBolReader } from './bol-product'
 import { type Cover, type FetchOptions, type Fetching, guardedGet, pictureAt, withinTime } from './guarded-fetch'
-import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, coverAddress, keepCover } from './link-cover'
-import { pagePrice } from './link-price'
+import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, keepCover } from './link-cover'
 import { countHit, isLimited } from './rate-limit'
-import { productTitle } from './shop-import'
+import { productCover, productPrice, productTitle } from './shop-import'
 
 // What the first link of a wish gives it: the picture its page names as its cover, what the
 // page says its product costs, and, for a wish that was added as a link alone, the product's
@@ -38,8 +37,8 @@ export async function loadLink(address: string, want: LinkWant, options: LinkOpt
     if (bol) return bol
     const page = await guardedGet(address, undefined, 'page', fetching)
     const html = page.data.toString('utf8')
-    const price = want.price ? pagePrice(html) : null
-    const named = want.cover ? coverAddress(html, page.url.href) : null
+    const price = want.price ? productPrice(html, page.url.hostname) : null
+    const named = want.cover ? productCover(html, page.url) : null
     const cover = named ? await pictureAt(named, fetching).catch(() => null) : null
     return want.title ? { cover, price, title: productTitle(html, page.url.hostname) } : { cover, price }
   })
