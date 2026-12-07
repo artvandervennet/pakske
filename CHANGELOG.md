@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0
+
+### Minor Changes
+
+- d8abe0d: Give a wish with a link to a bol.com product its name, picture and price, on a site that has the keys of a bol.com partner account (`NUXT_BOL_CLIENT_ID` and `NUXT_BOL_CLIENT_SECRET`).
+- 4db2e7d: Choose, when you delete a group, whether its wishes stay on the list or are deleted with it.
+- 4db2e7d: Drag a group by its handle in a list's edit mode to move it with its wishes to another place among the groups.
+- 4db2e7d: See where a dragged wish or group will land: the others slide out of its way while you drag, and it settles into the gap when you let go.
+- d8abe0d: Paste a link where you type a new wish and it becomes the wish's link. A link alone also gets its name from the shop's page, next to the picture and the price.
+- d8abe0d: Give a wish a price: the page of its first link fills it in where the shop says what the product costs, and you can correct it, take it off or type one yourself. Everyone who sees the wish sees its price, and a product link you import brings its price along. A link to a product at Amazon gets its picture and its price too. You choose the currency of a price beside its amount.
+
+### Patch Changes
+
+- a63c026: Hand the bol.com keys to the server when the site runs under Docker: `compose.yaml` left them out, so a link to bol.com gave a wish nothing there.
+- 4db2e7d: Keep the text of a note or wish the server refuses, also when its card was folded or edit mode had started, and say why a group, a fold or a delete was refused after you pressed “Klaar”.
+
 ## 1.3.0
 
 ### Minor Changes
