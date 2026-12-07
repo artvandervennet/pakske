@@ -68,10 +68,12 @@ async function openBudget() {
   budgetField.value?.focus()
 }
 async function closeBudget() {
+  // Asked before the field and its button go: whether the keyboard put the budget away.
+  const byKeyboard = keyboardFocus()
   budgetText.value = ''
   budgetOpen.value = false
   await nextTick()
-  budgetButton.value?.focus()
+  handFocus(budgetButton.value, byKeyboard)
 }
 // An address that names a wish (`#wish-12`) is written past the router: it scrolls to that wish
 // at every change of an address that names one, and the field would leave the screen at each key.
