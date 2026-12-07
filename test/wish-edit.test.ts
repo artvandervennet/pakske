@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountChange, cleanText, commitAction, fieldChange, followsSaved, linkChange, linkRemoval, MAX_LINKS, oneLine, savedText, stepAmount, type WishTextField } from '../shared/utils/wish-edit'
+import { amountChange, cleanText, commitAction, fieldChange, followsSaved, linkChange, linkRemoval, MAX_LINKS, oneLine, priceChange, savedText, stepAmount, type WishTextField } from '../shared/utils/wish-edit'
 
 const wish = {
   title: 'Slimme stekkers',
@@ -188,5 +188,28 @@ describe('the change the field of one link sends', () => {
 
   it('allows as many links as the server does', () => {
     expect(MAX_LINKS).toBe(5)
+  })
+})
+
+describe('the change the price field sends', () => {
+  it('sends what was typed as cents in the wish\'s currency', () => {
+    expect(priceChange('49,99', '', 'EUR')).toEqual({ price: { cents: 4999, currency: 'EUR' } })
+    expect(priceChange(' 19.5 ', '49,99', 'EUR')).toEqual({ price: { cents: 1950, currency: 'EUR' } })
+    expect(priceChange('\u20AC 20', '', 'EUR')).toEqual({ price: { cents: 2000, currency: 'EUR' } })
+    expect(priceChange('1500', '', 'JPY')).toEqual({ price: { cents: 1500, currency: 'JPY' } })
+  })
+
+  it('sends nothing when the field says what is saved already', () => {
+    expect(priceChange('49,99', '49,99', 'EUR')).toBeNull()
+    expect(priceChange(' 49,99 ', '49,99', 'EUR')).toBeNull()
+    expect(priceChange('  ', '', 'EUR')).toBeNull()
+  })
+
+  it('takes the price off when the field was emptied', () => {
+    expect(priceChange(' ', '49,99', 'EUR')).toEqual({ price: null })
+  })
+
+  it('says so, and sends nothing, when what was typed is no amount', () => {
+    for (const text of ['veel', '-5', '4,9,9', '10000000']) expect(priceChange(text, '', 'EUR'), text).toBe('invalid')
   })
 })

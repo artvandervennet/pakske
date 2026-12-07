@@ -1,11 +1,13 @@
 import type { PublicWish } from '../schemas/list'
+import { type Price, priceCents } from './price'
 
 // What an owner's row sends when a field of the wish is edited in place. Each field saves on
 // its own, with only that field in the PATCH, so a save never overwrites another field with
 // what the row happened to hold.
 
 export type WishTextField = 'title' | 'description'
-export type WishChange = Partial<Pick<PublicWish, WishTextField | 'quantity' | 'urls'>>
+/** A price goes out as the amount and its currency alone: whether it came from a link is the server's to say. */
+export type WishChange = Partial<Pick<PublicWish, WishTextField | 'quantity' | 'urls'>> & { price?: Price | null }
 
 /** How many links a wish can have. */
 export const MAX_LINKS = 5
@@ -85,6 +87,19 @@ export function linkRemoval(saved: readonly string[], index: number): { urls: st
 /** The PATCH body for an amount (null: no limit), or null when it is the saved one. */
 export function amountChange(saved: number | null, wanted: number | null): WishChange | null {
   return wanted === saved ? null : { quantity: wanted }
+}
+
+/**
+ * The PATCH body for what the price field holds, or null when it says what is saved already.
+ * `saved` is the field's saved text and `currency` the one the amount is in. An emptied field
+ * takes the price off. 'invalid' when what was typed is no amount: nothing is sent then.
+ */
+export function priceChange(text: string, saved: string, currency: string): WishChange | 'invalid' | null {
+  const value = cleanText(text, 'line')
+  if (value === saved) return null
+  if (!value) return { price: null }
+  const cents = priceCents(value, currency)
+  return cents === null ? 'invalid' : { price: { cents, currency } }
 }
 
 /** One step of the stepper, within what the server accepts. */

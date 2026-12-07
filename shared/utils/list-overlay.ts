@@ -15,6 +15,8 @@ export interface WishPending {
   description?: string | null
   urls?: string[]
   quantity?: number | null
+  /** A price the viewer typed, or null for one they took off. */
+  price?: WishView['price']
   /** Being deleted from the list. */
   gone?: boolean
   /** Other owners of the wish being unlinked, by id. */
@@ -87,6 +89,7 @@ function overlayWish(wish: WishView, pending: WishPending): WishView {
   if (has(pending, 'description')) shown.description = pending.description!
   if (has(pending, 'urls')) shown.urls = pending.urls!
   if (has(pending, 'quantity')) shown.quantity = pending.quantity!
+  if (has(pending, 'price')) shown.price = pending.price!
   if (shown.role === 'owner' && pending.unlinked?.length) {
     let sharedWith = shown.sharedWith
     for (const id of pending.unlinked) {

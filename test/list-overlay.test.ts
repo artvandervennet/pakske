@@ -10,6 +10,7 @@ const base = {
   image: null,
   imageFromLink: false,
   quantity: 1,
+  price: null,
   createdAt: '2026-11-17T10:00:00.000Z',
   updatedAt: '2026-11-17T10:00:00.000Z',
 }
@@ -75,6 +76,16 @@ describe('a list as it shows while changes are on their way', () => {
     expect(shown.wishes[0]).toBe(served.wishes[0])
     // What the server fetches from a link, its cover, comes with the next list.
     expect(shown.wishes[1]!.image).toBeNull()
+  })
+
+  it('shows a price that was typed as a typed one, and a price that was taken off as none', () => {
+    const fromLink = { cents: 2499, currency: 'EUR', fromLink: true }
+    const served = { ...view(), wishes: [owner(1, null, { price: fromLink }), owner(2)] }
+    const typed = { cents: 1999, currency: 'EUR', fromLink: false }
+    expect(overlayList(served, { wishes: new Map([[1, { price: typed }]]) }).wishes[0]!.price).toEqual(typed)
+    expect(overlayList(served, { wishes: new Map([[1, { price: null }]]) }).wishes[0]!.price).toBeNull()
+    // What the server reads from a new link, its price, comes with the next list.
+    expect(overlayList(served, { wishes: new Map([[1, { urls: ['https://a.be'] }]]) }).wishes[0]!.price).toEqual(fromLink)
   })
 
   it('leaves out a wish that is being deleted, and has it back in its place when that is undone', () => {

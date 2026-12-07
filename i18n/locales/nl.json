@@ -235,6 +235,7 @@
     "removedIntroNobody": "Dit is van de lijst gehaald nadat je het kocht. Alleen wie het kocht, ziet het nog, tot {days} dagen daarna, zodat jullie het kunnen afspreken.",
     "unlimited": "Onbeperkt",
     "wanted": "{n} gevraagd",
+    "price": "Prijs:",
     "removed": "Van de lijst gehaald",
     "with": "met {names}",
     "alsoYours": "ook van jou",
@@ -458,6 +459,9 @@
     "amountLess": "Eén minder vragen",
     "amountMore": "Eén meer vragen",
     "unlimited": "Onbeperkt",
+    "price": "Prijs ({sign})",
+    "priceEmpty": "Voeg een prijs toe",
+    "priceFromLink": "van {host}",
     "pictureAdd": "Foto toevoegen",
     "pictureChange": "Andere foto kiezen",
     "pictureRemove": "Foto weghalen",
@@ -1057,6 +1061,7 @@
     "too_many_links": "Een wens kan vijf links hebben. Haal er eerst een weg.",
     "duplicate_link": "Deze link staat er al.",
     "invalid_amount": "Kies een heel getal van 1 of meer.",
+    "invalid_price": "Vul een bedrag in, zoals 49,99.",
     "invalid": "Dat klopt niet."
   }
 }

@@ -552,6 +552,9 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   color: var(--ink-muted);
 }
 .wish-tags { flex: none; display: flex; flex-direction: column; align-items: end; gap: var(--space-1); }
+/* What the wish costs: plain words with the tags, and on a line of its own in an opened card. */
+.wish-price { margin: 0; font-weight: var(--weight-medium); white-space: nowrap; }
+.wish-tags > .wish-price { font-size: var(--step--1); color: var(--ink-muted); }
 /* Taken off the list: quieter, unless it is one you give. */
 .wish-row.removed:not(.mine) .wish-title { color: var(--ink-muted); }
 
@@ -1316,6 +1319,11 @@ textarea.inline-edit { overflow: hidden; }
 .amount-edit > :is(.wish-label, .inline-field-error) { flex: 1 0 100%; }
 /* The stepper's first button has a transparent edge: this lines its wash up with the label. */
 .amount-edit > .stepper { margin-inline-start: -0.25rem; }
+
+/* The price under its label, a field like the description, and under it the shop it came from. */
+.price-edit { display: grid; gap: var(--space-1); }
+.price-edit > .inline-field { gap: var(--space-2); }
+.price-edit-source { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 
 /* Candidate for Gesso: a switch. A real checkbox with the role of a switch, drawn as a track
    with a knob that slides to the end when it is on. Its words are its label; what it means

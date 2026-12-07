@@ -23,6 +23,8 @@ const props = withDefaults(defineProps<{
   kind?: 'line' | 'text' | 'url'
   placeholder?: string
   maxlength?: number
+  /** The keyboard a phone shows for a line that holds a number, such as a price. */
+  inputmode?: 'decimal'
   /**
    * What to say about a text longer than `maxlength`. With it the field takes more than that,
    * says this while the text is too long, and saves nothing until it fits. Without it the
@@ -40,7 +42,7 @@ const props = withDefaults(defineProps<{
    * its button at the press): the field opens with this text and its reason, as a failed save.
    */
   failure?: { text: string, reason: string } | null
-}>(), { kind: 'line', showLabel: false, placeholder: undefined, maxlength: undefined, overLimit: undefined, instant: false, failure: null })
+}>(), { kind: 'line', showLabel: false, placeholder: undefined, maxlength: undefined, inputmode: undefined, overLimit: undefined, instant: false, failure: null })
 
 // After a save that worked or changed nothing, and after Escape; not after a failed save. With
 // `instant`, at the press.
@@ -263,6 +265,7 @@ defineExpose({
         rows="1"
         autocomplete="off"
         :enterkeyhint="kind === 'line' ? 'done' : 'enter'"
+        :inputmode="inputmode"
         :placeholder="placeholder"
         :maxlength="hardLimit"
         :aria-invalid="shownError ? 'true' : undefined"

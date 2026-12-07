@@ -5,7 +5,8 @@ import type { WishView } from '#shared/schemas/list'
 // keeps which rows are open, so several can be open at once and they stay open when the list
 // refreshes.
 //
-// Folded, it is the tick, the small picture, the title with a line of detail, the tags, and at
+// Folded, it is the tick, the small picture, the title with a line of detail, the tags with the
+// price under them, and at
 // the far end a chevron, which stands where the opened card's own chevron does. A
 // wish the viewer gives is marked as theirs: an edge in the accent at the row's start and
 // their part of the line on a yellow tape; it is never greyed. A wish that others took fully
@@ -49,7 +50,7 @@ const emit = defineEmits<{
   delete: [clearForBuyers: boolean]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { line: lineOf, amountTag } = useWishStatus()
 const names = useNames()
 
@@ -71,6 +72,7 @@ const detailsId = computed(() => `wish-${props.wish.id}-details`)
 const addId = computed(() => `wish-${props.wish.id}-add`)
 const line = computed(() => lineOf(shownWish.value))
 const amount = computed(() => amountTag(props.wish))
+const price = computed(() => (props.wish.price ? formatPrice(props.wish.price, locale.value) : null))
 // On an old link's page every row is "removed" so nothing more can be given; the tag would be untrue.
 const removed = computed(() => props.wish.role === 'buyer' && props.wish.removed && !props.bare)
 const mine = computed(() => givenByMe(shownWish.value))
@@ -208,10 +210,11 @@ defineExpose({ settle })
         <span class="wish-title">{{ wish.title }}</span>
         <span v-if="line" class="wish-line">{{ line }}</span>
       </button>
-      <div v-if="amount || removed || ownerTag" class="wish-tags">
+      <div v-if="amount || removed || ownerTag || price" class="wish-tags">
         <art-tape v-if="removed" pigment="complement" :seed="`removed-${wish.id}`">{{ t('wish.removed') }}</art-tape>
         <art-tape v-if="ownerTag" class="wish-owner-tag" :seed="`owners-${wish.id}`">{{ ownerTag }}</art-tape>
         <art-tape v-if="amount" :seed="`wish-${wish.id}`">{{ amount }}</art-tape>
+        <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }} </span>{{ price }}</span>
       </div>
       <!-- Says the row opens, at the far end where the opened card has the chevron that folds
            it. Not in edit mode, where the row doesn't open and the handle stands there. -->

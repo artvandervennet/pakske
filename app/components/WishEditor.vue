@@ -5,7 +5,7 @@ import type { WishTickState } from '~/composables/useWishTick'
 
 // The body of an owner's opened card: the wish itself, each part editable where it is read and
 // saving by itself (the title is in the card's head, in WishRow). There is nothing to submit or
-// cancel. Three columns on a wide screen: the photo, the description with the amount, and the
+// cancel. Three columns on a wide screen: the photo, the description with the amount and the price, and the
 // links; one under the other on a phone. Under them, what the owner has of it themselves, and
 // who else the wish belongs to.
 // Sharing is the button in the card's head. Deleting is a quiet button at the card's end, which
@@ -96,6 +96,7 @@ function onDeleteClose() {
         :maxlength="2000"
       />
       <WishAmountEdit :wish="wish" :saving="saving" />
+      <WishPriceEdit :wish="wish" :saving="saving" />
     </div>
     <div class="wish-card-column">
       <WishLinkEdit :wish="wish" :saving="saving" />
