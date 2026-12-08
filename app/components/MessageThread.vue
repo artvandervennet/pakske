@@ -94,17 +94,14 @@ async function remove(id: string) {
             <AppIcon name="close" />
           </button>
         </header>
-        <EditableText
+        <CommentEdit
           v-if="message.mine && edits.isOpen(message.id)"
-          class="note-edit"
           :data-edit="changes.keyOf(message.id)"
-          kind="text"
           :value="message.body"
           :label="t('messages.editLabel')"
+          :save-label="t('messages.save')"
           :save="(text, saved) => edits.save(message.id, text, saved)"
           :failure="edits.failureOf(message.id)"
-          :maxlength="1000"
-          instant
           @done="edits.done(message.id, $event)"
         />
         <p v-else>{{ message.body }}</p>

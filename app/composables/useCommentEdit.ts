@@ -10,10 +10,12 @@ export function useCommentEdit(root: () => HTMLElement | null, send: (id: string
   const isOpen = (id: string) => open.value === changes.keyOf(id) || changes.refusedEdits.has(changes.keyOf(id))
   const failureOf = (id: string) => changes.refusedEdits.get(changes.keyOf(id)) ?? null
 
+  const fieldOf = (key: RowId) => root()?.querySelector<HTMLElement>(`[data-edit="${CSS.escape(String(key))}"] .inline-edit`)
+
   async function start(id: string) {
     open.value = changes.keyOf(id)
     await nextTick()
-    root()?.querySelector<HTMLElement>(`[data-edit="${CSS.escape(String(open.value))}"] .inline-edit`)?.focus()
+    fieldOf(open.value)?.focus()
   }
 
   // The field closes at the press, before the server answers: a refusal opens it again with what was typed.
@@ -25,6 +27,8 @@ export function useCommentEdit(root: () => HTMLElement | null, send: (id: string
     const parsed = parse(failure)
     const reason = parsed.fields.body ?? parsed.message
     changes.refusedEdits.set(key, { text, reason })
+    await nextTick()
+    if (!document.activeElement || document.activeElement === document.body) fieldOf(key)?.focus()
     return reason
   }
 
@@ -32,8 +36,9 @@ export function useCommentEdit(root: () => HTMLElement | null, send: (id: string
     const key = changes.keyOf(id)
     if (open.value === key) open.value = null
     changes.refusedEdits.delete(key)
-    if (how === 'blur') return
     await nextTick()
+    // Leaving by Tab lands on the save button, which goes with the field: the focus would be nowhere.
+    if (how === 'blur' && document.activeElement && document.activeElement !== document.body) return
     root()?.querySelector<HTMLElement>(`[data-edits="${CSS.escape(String(key))}"]`)?.focus()
   }
 

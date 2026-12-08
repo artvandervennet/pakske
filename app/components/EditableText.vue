@@ -171,6 +171,7 @@ defineExpose({
     field.value?.focus()
     if (select) field.value?.select()
   },
+  save: () => commit('enter'),
 })
 </script>
 
