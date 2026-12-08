@@ -24,12 +24,10 @@ import { KEPT_FOR_BUYERS_DAYS } from '../shared/utils/kept-for-buyers'
 import { addList, addOwner, addUser, addWishTo, expectOwnersSettled, makeDb, titles } from './helpers'
 
 const DAY = 24 * 60 * 60 * 1000
-/** A moment this many days from now: what the purge takes for "now". */
 const inDays = (days: number) => new Date(Date.now() + days * DAY)
 const SOON = inDays(KEPT_FOR_BUYERS_DAYS - 1)
 const LATER = inDays(KEPT_FOR_BUYERS_DAYS + 1)
 
-/** Art's list with two wishes; Mom is getting the socks and wrote about them, and wrote to Art. */
 function setup() {
   const db = makeDb()
   const art = addUser(db, 'art')
@@ -46,7 +44,6 @@ function setup() {
   return { db, art, lotte, mom, token, sokken, trui }
 }
 
-/** How many rows a table holds. */
 const count = (db: Db, table: SQLiteTable) => db.select().from(table).all().length
 
 describe('erasing what was deleted', () => {
@@ -64,12 +61,10 @@ describe('erasing what was deleted', () => {
     expect(purge(db, SOON)).toEqual({ unused: [] })
     expect(getListView(db, token, mom.id)!.wishes).toMatchObject([{ title: 'Sokken', removed: true, mine: 1 }])
 
-    // The picture comes back to be removed from disk, and nothing of the list is left.
     expect(purge(db, LATER)).toEqual({ unused: ['socks.png'] })
     expect(getListView(db, token, mom.id)).toBeUndefined()
     expect(listGiven(db, mom.id)).toEqual([])
     for (const table of [lists, wishes, purchases, notes, listMessages, listVisits]) expect(count(db, table)).toBe(0)
-    // The people stay.
     expect(count(db, users)).toBe(3)
   })
 
@@ -93,8 +88,6 @@ describe('erasing what was deleted', () => {
     copyWish(db, mom.id, token, sokken.id, { list: mine })
     deleteList(db, art.id, token)
 
-    // Art's list goes, with the sweater only it had. The socks are Lotte's now, and Mom's copy
-    // has the same picture.
     expect(purge(db, LATER)).toEqual({ unused: [] })
     expect(db.select({ title: wishes.title }).from(wishes).orderBy(wishes.id).all().map(wish => wish.title)).toEqual(['Sokken', 'Sokken'])
     expect(titles(getListView(db, hers, mom.id))).toEqual(['Sokken'])
@@ -118,7 +111,6 @@ describe('erasing what was deleted', () => {
 
     expect(db.select({ title: lists.title }).from(lists).orderBy(lists.id).all().map(list => list.title)).toEqual(['Samen', 'Mom'])
     expect(db.select({ title: wishes.title }).from(wishes).orderBy(wishes.id).all().map(wish => wish.title)).toEqual(['Picknickmand', 'Boek'])
-    // His note on Mom's wish stays, written by nobody; hers on his wish went with the wish.
     expect(db.select({ body: notes.body, userId: notes.userId }).from(notes).all()).toEqual([{ body: 'Ik haal het in de stad.', userId: null }])
     expect(count(db, purchases)).toBe(0)
     expect(count(db, listMessages)).toBe(0)
@@ -127,7 +119,6 @@ describe('erasing what was deleted', () => {
 
   it('deletes a live list nobody owns, and erases it once its buyers stopped seeing it', () => {
     const { db, art, mom, token } = setup()
-    // An account deleted before its lists went with it: only its row was taken out.
     db.delete(users).where(eq(users.id, art.id)).run()
     expect(getListView(db, token, null)).toMatchObject({ deleted: false, owners: [] })
 
@@ -148,7 +139,6 @@ describe('erasing what was deleted', () => {
     makeFriendLink(db, art.id)
     expect(db.select({ mode: invites.mode }).from(invites).orderBy(invites.id).all().map(row => row.mode)).toEqual(['copy', 'linked'])
 
-    // The copy link works for 30 days, the friend link too; the linked one has no end.
     purge(db, inDays(59))
     expect(count(db, invites)).toBe(2)
     expect(count(db, friendLinks)).toBe(1)
@@ -156,7 +146,6 @@ describe('erasing what was deleted', () => {
     expect(db.select({ mode: invites.mode }).from(invites).all()).toEqual([{ mode: 'linked' }])
     expect(count(db, friendLinks)).toBe(0)
 
-    // Once used, the linked one is spent, and goes after the same while.
     db.update(invites).set({ usedAt: new Date() }).run()
     purge(db, inDays(29))
     expect(count(db, invites)).toBe(1)
@@ -193,7 +182,6 @@ describe('sweeping the uploads folder', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pakske-sweep-'))
     for (const name of [OLD, USED, FRESH, 'notes.txt']) writeFileSync(join(dir, name), 'x')
     const twoDaysAgo = new Date(Date.now() - 2 * DAY)
-    // A file just uploaded has no row yet; a file this site didn't name isn't its to remove.
     for (const name of [OLD, USED, 'notes.txt']) utimesSync(join(dir, name), twoDaysAgo, twoDaysAgo)
 
     expect(await sweepUploads(new Set([USED]), dir)).toBe(1)
@@ -212,7 +200,6 @@ describe('the counters of wrong passwords and new accounts', () => {
     countHit(key, 60 * 1000)
     expect(sweepHits()).toBe(before + 1)
     expect(isLimited(key, 1)).toBe(true)
-    // An hour on, the address is no longer in the server's memory.
     expect(sweepHits(Date.now() + 60 * 60 * 1000)).toBe(0)
     expect(isLimited(key, 1)).toBe(false)
   })

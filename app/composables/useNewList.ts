@@ -1,6 +1,3 @@
-// Making a list from the + row under your own lists, on the home page and the lists page. A new
-// list opens at once, so its first wish can be typed there. `creating` and `createError` are
-// what <QuickAdd> wants as `pending` and `error`.
 export function useNewList() {
   const localePath = useLocalePath()
   const { parse } = useApiError()

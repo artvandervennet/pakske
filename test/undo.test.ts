@@ -32,7 +32,7 @@ describe('undoing a link', () => {
     const { db, art, lot, A, game, L } = setup()
     linkWish(db, lot.id, A, game.id, { list: L })
     updateWish(db, lot.id, L, game.id, change({ title: 'Ander spel', quantity: 2 }))
-    expect(setWishImage(db, lot.id, L, game.id, 'new.png')).toMatchObject({ unused: [] }) // old.png is kept for the undo
+    expect(setWishImage(db, lot.id, L, game.id, 'new.png')).toMatchObject({ unused: [] })
     expect(undoLink(db, art.id, A, game.id, lot.id)).toMatchObject({ unused: ['new.png'] })
 
     expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ title: 'Bordspel', quantity: 1, image: '/uploads/old.png' })
@@ -102,7 +102,6 @@ describe('undoing a link', () => {
     const { db, art, lot, A, game, L } = setup()
     const shop = 'https://example.test/spel'
     linkWish(db, lot.id, A, game.id, { list: L })
-    // The wish was made without links, so its column may hold nothing at all.
     db.update(wishes).set({ urls: null }).where(eq(wishes.id, game.id)).run()
     updateWish(db, lot.id, L, game.id, change({ urls: [] }))
     expect(rememberedRows(db)).toBe(0)
@@ -126,17 +125,15 @@ describe('undoing a link', () => {
   it('puts a cover back as a cover, and a photo as a photo', () => {
     const { db, art, lot, A, game, L } = setup()
     const shop = 'https://example.test/spel'
-    // Art's wish has a link with its cover; the linker puts up a photo of their own.
     const lamp = addWishTo(db, art.id, A, 'Lamp')
     updateWish(db, art.id, A, lamp.id, change({ urls: [shop] }))
     setWishCover(db, art.id, A, lamp.id, shop, 'cover.jpg')
     linkWish(db, lot.id, A, lamp.id, { list: L })
-    expect(setWishImage(db, lot.id, L, lamp.id, 'photo.jpg')).toMatchObject({ unused: [] }) // the cover is kept for the undo
+    expect(setWishImage(db, lot.id, L, lamp.id, 'photo.jpg')).toMatchObject({ unused: [] })
     expect(wishRow(db, lamp.id)).toMatchObject({ imageFile: 'photo.jpg', imageFromLink: false })
     expect(undoLink(db, art.id, A, lamp.id, lot.id)).toMatchObject({ unused: ['photo.jpg'] })
     expect(wishRow(db, lamp.id)).toMatchObject({ imageFile: 'cover.jpg', imageFromLink: true })
 
-    // The other way round: the linker takes Art's photo off the game, and their link gives it a cover.
     linkWish(db, lot.id, A, game.id, { list: L })
     setWishImage(db, lot.id, L, game.id, null)
     updateWish(db, lot.id, L, game.id, change({ urls: [shop] }))
@@ -153,13 +150,11 @@ describe('undoing a link', () => {
     const lamp = addWishTo(db, art.id, A, 'Lamp')
     setWishImage(db, art.id, A, lamp.id, 'photo.jpg')
     linkWish(db, lot.id, A, lamp.id, { list: L })
-    // The linker swaps Art's photo for the cover of a link; Art then changes the link himself.
     setWishImage(db, lot.id, L, lamp.id, null)
     updateWish(db, lot.id, L, lamp.id, change({ urls: [first] }))
     setWishCover(db, lot.id, L, lamp.id, first, 'first.jpg')
     updateWish(db, art.id, A, lamp.id, change({ urls: [second] }))
     setWishCover(db, art.id, A, lamp.id, second, 'second.jpg')
-    // Art's link and its cover are newer than anything the linker did, so undo keeps both.
     undoLink(db, art.id, A, lamp.id, lot.id)
     expect(wishRow(db, lamp.id)).toMatchObject({ urls: [second], imageFile: 'second.jpg', imageFromLink: true })
   })
@@ -168,7 +163,6 @@ describe('undoing a link', () => {
     const { db, art, lot, A, game, L } = setup()
     const shop = 'https://example.test/spel'
     const euro = (cents: number) => ({ cents, currency: 'EUR' })
-    // The game had no price; the linker types one.
     linkWish(db, lot.id, A, game.id, { list: L })
     updateWish(db, lot.id, L, game.id, change({ price: euro(3000) }))
     updateWish(db, lot.id, L, game.id, change({ price: euro(3500) }))
@@ -176,7 +170,6 @@ describe('undoing a link', () => {
     undoLink(db, art.id, A, game.id, lot.id)
     expect(wishRow(db, game.id)).toMatchObject({ priceCents: null, priceCurrency: null, priceFromLink: false })
 
-    // Art's lamp has a typed price; the linker takes it off, and their link gives it one.
     const lamp = addWishTo(db, art.id, A, 'Lamp')
     updateWish(db, art.id, A, lamp.id, change({ price: euro(4999) }))
     linkWish(db, lot.id, A, lamp.id, { list: L })
@@ -186,7 +179,6 @@ describe('undoing a link', () => {
     undoLink(db, art.id, A, lamp.id, lot.id)
     expect(wishRow(db, lamp.id)).toMatchObject({ urls: [], priceCents: 4999, priceCurrency: 'EUR', priceFromLink: false })
 
-    // A price from Art's link, which the linker corrects by hand.
     const book = addWishTo(db, art.id, A, 'Boek')
     updateWish(db, art.id, A, book.id, change({ urls: [shop] }))
     setWishPrice(db, art.id, A, book.id, shop, euro(2499))
@@ -212,7 +204,6 @@ describe('undoing a link', () => {
     setWishImage(db, lot.id, L, game.id, null)
     updateWish(db, lot.id, L, game.id, change({ urls: [shop] }))
     setWishCover(db, lot.id, L, game.id, shop, 'cover.jpg')
-    // As an older version of the site left it: the picture's file, and not where it came from.
     db.delete(linkChanges).where(eq(linkChanges.field, 'imageFromLink')).run()
     undoLink(db, art.id, A, game.id, lot.id)
     expect(wishRow(db, game.id)).toMatchObject({ imageFile: 'old.png', imageFromLink: false })
@@ -263,14 +254,12 @@ describe('undoing a link', () => {
   it('lets only someone who holds the notice undo, and only once', () => {
     const { db, art, lot, mom, A, game, L } = setup()
     linkWish(db, lot.id, A, game.id, { list: L })
-    // Joined A after the link was made, so she has no notice to undo.
     const sis = addUser(db, 'sis')
     addOwner(db, A, sis.id)
     for (const who of [lot, mom, sis]) {
       expect(codeOf(() => undoLink(db, who.id, A, game.id, lot.id))).toBe('not_found')
     }
     expect(codeOf(() => undoLink(db, lot.id, L, game.id, lot.id))).toBe('not_found')
-    // Through a list that doesn't show the wish, or naming someone who didn't link it.
     expect(codeOf(() => undoLink(db, art.id, addList(db, art.id, 'Verjaardag'), game.id, lot.id))).toBe('not_found')
     expect(codeOf(() => undoLink(db, art.id, A, game.id, mom.id))).toBe('not_found')
     expect(ownerIds(db, game.id)).toEqual([art.id, lot.id, sis.id])
@@ -387,7 +376,6 @@ describe('pictures', () => {
     const { db, art, lot, A, game, L } = setup()
     linkWish(db, lot.id, A, game.id, { list: L })
     expect(setWishImage(db, lot.id, L, game.id, 'new.png')).toMatchObject({ unused: [] })
-    // Art's own picture wins; the one from before the link is no longer needed for an undo.
     expect(setWishImage(db, art.id, A, game.id, 'art.png')).toMatchObject({ unused: ['new.png', 'old.png'] })
     expect(undoLink(db, art.id, A, game.id, lot.id)).toMatchObject({ unused: [] })
     expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ image: '/uploads/art.png' })

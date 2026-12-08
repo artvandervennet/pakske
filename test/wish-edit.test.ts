@@ -6,7 +6,6 @@ const wish = {
   description: 'Twee, voor de lampen\nin de woonkamer',
 }
 const bare = { title: 'Sokken', description: null }
-// The change a field of this wish sends, measured against the wish as the list has it.
 const change = (from: typeof wish | typeof bare, field: WishTextField, text: string) => fieldChange(field, text, savedText(from, field))
 
 describe('what a field shows of the saved wish, and what Escape puts back', () => {
@@ -116,7 +115,6 @@ describe('what leaving a field, or Enter, does with what it holds', () => {
   })
 
   it("sends nothing for a text left as it was, and takes the list's value instead", () => {
-    // Someone else may have changed it meanwhile; the unchanged, older text must not overwrite that.
     expect(commitAction(field('Rood', 'Rood'), 'blur')).toBe('adopt')
     expect(commitAction(field('Rood', 'Rood'), 'enter')).toBe('adopt')
   })
@@ -133,7 +131,6 @@ describe('what leaving a field, or Enter, does with what it holds', () => {
 })
 
 describe("the change a field sends, measured against the field's own saved text", () => {
-  // After a save whose refresh failed, the field knows what was saved and the list doesn't yet.
   it('sends the text when it differs from what the field last saved', () => {
     expect(fieldChange('description', 'Oud', 'Nieuw')).toEqual({ description: 'Oud' })
     expect(fieldChange('title', 'Sokken', 'Wollen sokken')).toEqual({ title: 'Sokken' })

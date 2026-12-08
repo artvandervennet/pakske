@@ -3,8 +3,6 @@ import type { NoticeKind, NoticeView } from '../shared/schemas/list'
 import { noticeLine } from '../shared/utils/notice-line'
 import type { Translate } from '../shared/utils/wish-line'
 
-// Writes out the key and everything passed with it instead of a sentence, so a test can see
-// which string a notice uses and with what, without depending on the locale files.
 const t = ((key: string, arg: number | Record<string, unknown>, plural?: number) =>
   typeof arg === 'number'
     ? `[${key} ${arg}]`

@@ -2,13 +2,6 @@
 import type { ListSection } from '#shared/schemas/list'
 import { MAX_SECTIONS } from '#shared/utils/list-layout'
 
-// "In een groep zetten", for the wishes ticked in an owner's edit mode: which group they go to.
-// Every group of the list is a choice on view, then "Geen groep" and "Nieuwe groep", which
-// opens a field for the new group's name (as ListChooser does for lists). ask() opens it and
-// resolves when it closes: the group's id, null for none, a name for a new group, or nothing
-// when it was cancelled. The first group is chosen to begin with, else a new one. A list that has
-// as many groups as it can have offers no new one, and says why: the server would refuse it after
-// the dialog closed, and the name typed would be lost.
 type SectionChoice = { section: number | null } | { title: string }
 
 const { t } = useI18n()
@@ -34,23 +27,19 @@ async function ask(listSections: ListSection[], n: number): Promise<SectionChoic
   choice.value = listSections[0] ? String(listSections[0].id) : NEW
   name.value = ''
   nameError.value = ''
-  // The choices are the list's groups; let them render first.
   await nextTick()
   dialog.value.showModal()
-  // The focus goes where the choice is made: the chosen group, or the new group's name.
   ;(field.value ?? dialog.value.querySelector<HTMLInputElement>('input:checked'))?.focus()
   return new Promise((resolve) => {
     answer = resolve
   })
 }
 
-// Choosing a new group takes the focus on to the name it needs.
 async function pickNew() {
   await nextTick()
   field.value?.focus()
 }
 
-/** The choice as an answer, or null while a new group has no name. */
 function chosen(): SectionChoice | null {
   if (choice.value === NONE) return { section: null }
   if (choice.value !== NEW) return { section: Number(choice.value) }
@@ -58,7 +47,6 @@ function chosen(): SectionChoice | null {
   return title ? { title } : null
 }
 
-// A new group without a name keeps the dialog open, and says so beside the field.
 function onSubmit(event: SubmitEvent) {
   if ((event.submitter as HTMLButtonElement | null)?.value !== 'put' || chosen()) return
   event.preventDefault()

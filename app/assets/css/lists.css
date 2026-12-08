@@ -1,9 +1,3 @@
-/* The lists page, and the list sections of the home page. Written against Gesso's role tokens, like app.css. */
-
-/* ── Search ───────────────────────────────────────────────────────────────
-   A search bar above the tabs: round ends, a magnifying glass at its start and a word in it,
-   so it reads as search at a glance and needs no label beside it. Its name for a screen reader
-   is on the field. */
 .lists-search { position: relative; max-inline-size: 30rem; margin-block-end: var(--space-8); }
 .lists-search > input {
   min-block-size: 3rem;
@@ -26,47 +20,31 @@
 }
 .lists-search:focus-within > .lists-search-icon { stroke: var(--accent); }
 
-/* ── Tabs and their panels ────────────────────────────────────────────────
-   A hidden panel is hidden "until found" and keeps its box, so the spacing is on what is
+/* A hidden panel is hidden "until found" and keeps its box, so the spacing is on what is
    inside it and never on the panel itself. */
 .lists-panel { display: grid; }
-/* Right under the tabs their rule is the list's top rule; a second one would double it. */
 .tabs + [role="tabpanel"] > .lists-panel > .rows:first-child { border-block-start: 0; }
 .lists-none { margin-block: var(--space-4); color: var(--ink-muted); }
 .lists-panel > .form-message { margin-block: var(--space-4); }
 [role="tabpanel"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 
-/* The way on, under a list on the home page: a button to the page that has them all. It is a
-   button and not a line of text, so nobody takes the few rows above it for everything there is. */
 .lists-all { margin-block-start: var(--space-4); }
 
-/* Logging in, under the lists of a visitor on the lists page: a quiet line. The link is a block
-   of its own with some height, so a thumb finds it. */
 .lists-login { margin-block-start: var(--space-2); font-weight: var(--weight-medium); }
 .lists-login > a { display: inline-block; padding-block: var(--space-2); }
 
-/* ── What you give ────────────────────────────────────────────────────────
-   On the home page: a list per person, each under that person's name. The name is what the eye
-   looks for, so it is in the ink of the page and not in the grey of a label. */
 .given-for {
   margin-block: var(--space-8) var(--space-2);
   font: var(--weight-bold) var(--step-0)/1.3 var(--font-body);
   letter-spacing: 0;
 }
 .given-for:first-child { margin-block-start: 0; }
-/* The picture and the words stay on one line; only the tape may go under them, and there it
-   keeps to the row's far end, where it is on a wide screen. */
 .given-row > .row-text { flex-basis: 8rem; }
 .given-row > art-tape { margin-inline-start: auto; }
 
-/* ── Edit mode ────────────────────────────────────────────────────────────
-   A row is the label of its box, so tapping its name ticks it. The box's target is as big as a
-   finger and would make the row taller; the margins take that room back. A ticked row is
-   tinted, like a ticked wish. */
 .row.picking > .tick-box { margin: calc(var(--space-2) * -1); margin-inline-end: calc(var(--space-3) * -1); }
 .row.picking label { cursor: pointer; }
 .row-pick { display: flex; flex: 1 1 12rem; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); min-inline-size: 0; }
 .row-pick > .row-title { flex: 1 1 12rem; }
 .row.picking:has(.tick-box input:checked) { background: color-mix(in oklch, var(--accent) 10%, transparent); }
-/* The names of the lists a question is about, under it; a long choice scrolls inside the dialog. */
 .dialog-lists { max-block-size: 30vh; overflow: auto; margin-block: var(--space-3); padding-inline-start: 1.25em; }

@@ -2,9 +2,6 @@
 import type { MyLists } from '#shared/schemas/list'
 import type { SantaGroupRow } from '#shared/schemas/santa'
 
-// Secret Santa stands beside the lists, as something extra: the groups the person is in, and a
-// form for a new one. A group is joined through its link, so nobody finds one here that they
-// aren't in.
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
@@ -17,17 +14,13 @@ const [{ data, error }, { data: mine }] = await Promise.all([
   useFetch<SantaGroupRow[]>('/api/santa'),
   useFetch<MyLists>('/api/me/lists'),
 ])
-// A group that is being left or ended from its own page is gone from here already; a refusal
-// brings it back, with why (useLeaving).
 const leaving = useLeaving()
 onBeforeUnmount(leaving.seen)
 const groups = computed(() => (data.value ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
-// Without it a failed load would look like being in no group at all.
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
 
 const title = ref('')
 const list = ref(startingList(mine.value))
-// A new group opens at once: its link is there to send on.
 const { form, pending, message, errors, run } = useForm(async () => {
   const made = await $fetch<{ token: string }>('/api/santa', { method: 'POST', body: { title: title.value, list: list.value } })
   await navigateTo(localePath(`/s/${made.token}`))

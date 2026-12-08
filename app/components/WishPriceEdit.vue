@@ -2,12 +2,6 @@
 import type { OwnerWish } from '#shared/schemas/list'
 import type { WishSave } from '~/composables/useWishSave'
 
-// What the wish costs, under the label "Prijs": a field that saves by itself, like the
-// description, and beside it the currency the amount is in. The first link's page fills both in
-// where the shop says a price, and the line under it then names that shop. What an owner types
-// replaces it and stays, whatever the links do; emptying a typed price brings the link's price
-// back with the next list. Another currency keeps the amount as it is: nothing is converted. On
-// a wish without a price the currency is euro until another is chosen, and waits for an amount.
 const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
 
 const { t, locale } = useI18n()
@@ -15,7 +9,6 @@ const id = useId()
 
 const savedCurrency = () => props.wish.price?.currency ?? DEFAULT_CURRENCY
 const currency = ref(savedCurrency())
-// A price that arrives or changes (the link's, or one saved elsewhere) brings its currency.
 watch(() => props.wish.price?.currency, (now) => {
   if (now) currency.value = now
 })
@@ -24,9 +17,7 @@ const choices = computed(() => currencyChoices(currency.value).map((code) => {
   return { code, name: sign === code ? code : `${code} (${sign})` }
 }))
 const shown = computed(() => (props.wish.price ? priceText(props.wish.price, locale.value) : ''))
-// The shop the price was read from: the first link's, while the price is the link's own.
 const source = computed(() => (props.wish.price?.fromLink && props.wish.urls[0] ? linkNames(props.wish.urls)[0] : null))
-// Why the last choice of a currency wasn't saved.
 const error = ref('')
 
 function save(text: string, saved: string): Promise<string | null> {

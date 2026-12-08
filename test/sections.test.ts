@@ -15,8 +15,6 @@ import { sectionDeleteInput, wishInput } from '../shared/schemas/input'
 import type { ListView } from '../shared/schemas/list'
 import { addList, addOwner, addUser, addWishTo, codeOf, makeDb, titles, wishIn } from './helpers'
 
-// A clock that only moves when a test moves it, so the order wishes were made in never depends
-// on two of them falling in the same millisecond.
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
@@ -34,22 +32,14 @@ function setup() {
   return { db, art, lot, mom, A, L, listId: ownedListId(db, art.id, A) }
 }
 
-/** The names of a view's groups, in its order. */
 const sectionTitles = (view: ListView | undefined) => view!.sections.map(section => section.title)
 
-/** The section a view gives a wish. */
 const sectionIn = (view: ListView | undefined, id: number) => wishIn(view, id)!.section
 
-/** Each row of a view as its title and the name of its group, or null. */
 function rows(view: ListView | undefined) {
   return view!.wishes.map(wish => [wish.title, view!.sections.find(section => section.id === wish.section)?.title ?? null])
 }
 
-/**
- * A list with two wishes outside any group, and "Games" and "Boeken" with two wishes each. The
- * wishes and the groups are made in another order than the one they are put in, so a test only
- * passes when the order comes from their places and not from when they were made.
- */
 function sectioned() {
   const s = setup()
   const { db, art, A } = s
@@ -187,7 +177,6 @@ describe('a wish that arrives on a list', () => {
     const [imported] = addWishes(db, lot.id, L, [{ title: 'Uit de winkel', url: 'https://shop.example/1' }])
     const linked = addWishTo(db, art.id, A, 'Gelinkt')
     const copied = addWishTo(db, art.id, A, 'Gekopieerd')
-    // In a group on Art's list, so none of that can follow them to Lotte's.
     const games = addSection(db, art.id, A, { title: 'Games' })
     reorderWishes(db, art.id, A, { wishIds: [], sections: [{ id: games.id, wishIds: [linked.id, copied.id] }] })
     linkWish(db, lot.id, A, linked.id, { list: L })
@@ -215,7 +204,6 @@ describe('a wish that arrives on a list', () => {
 
   it('has no group when it comes back to a list where it was in one', () => {
     const { db, art, A, listId, g1 } = sectioned()
-    // Also on a second list, so taking it off this one doesn't delete it.
     putOnList(db, ownedListId(db, art.id, addList(db, art.id, 'Verjaardag')), g1)
     deleteWish(db, art.id, A, g1)
     putOnList(db, listId, g1)
@@ -305,7 +293,6 @@ describe('deleting a group', () => {
     deleteSection(db, art.id, A, games.id, { withWishes: true })
     expect(wishIn(getListView(db, A, mom.id), g1)).toMatchObject({ removed: true, section: null })
     expect(wishIn(getListView(db, A, art.id), g1)).toBeUndefined()
-    // The same answer whatever was bought: a group without buyers goes the same way.
     expect(codeOf(() => deleteSection(db, art.id, A, books.id, { withWishes: true, clearForBuyers: true }))).toBeUndefined()
 
     const again = sectioned()

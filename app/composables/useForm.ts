@@ -1,8 +1,5 @@
-// The state every form here needs: is it busy, what went wrong, and which fields.
-// `submit` does the request and whatever follows a success; a thrown error ends up in
-// `message` and `errors`, and focus moves to the first field that needs fixing.
 // A form's button is aria-disabled while `pending`, not disabled: a disabled button drops the
-// focus of whoever pressed it. `run` itself ignores a second press.
+// focus of whoever pressed it.
 export function useForm(submit: () => Promise<void>) {
   const { parse } = useApiError()
   const form = ref<HTMLFormElement>()

@@ -11,7 +11,6 @@ const localePath = useLocalePath()
 <template>
   <footer class="band page-footer" data-paint="deep">
     <div class="inner">
-      <!-- Gesso's footer note: where a fault is reported, the same words on every site. -->
       <i18n-t keypath="footer.issue" tag="p" class="footer-note" scope="global">
         <template #link>
           <a :href="NEW_ISSUE_URL">{{ t('footer.issueLink') }}</a>

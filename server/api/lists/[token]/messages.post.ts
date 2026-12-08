@@ -3,8 +3,6 @@ import { sendMessage } from '../../../domain/messages'
 
 const QUARTER = 15 * 60 * 1000
 
-// A message on a list: to its owners from someone who opened it, or an owner's answer in the
-// conversation it names. The owners are never sent who wrote.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const token = tokenParam(event)

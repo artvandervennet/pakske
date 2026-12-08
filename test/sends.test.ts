@@ -12,9 +12,6 @@ import { deleteWish } from '../server/domain/wishes'
 import { inviteInput, listFriendInput } from '../shared/schemas/input'
 import { addList, addOwner, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, ownerIds, titles } from './helpers'
 
-// Sending to a friend: what a share link gives, delivered as a notice to one friend instead of
-// as an address to pass on. A clock that only moves when a test moves it keeps "oldest" from
-// depending on two sends falling in the same millisecond.
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
@@ -26,7 +23,6 @@ type TestDb = ReturnType<typeof makeDb>
 const friends = (db: TestDb, a: number, b: number) => acceptFriendLink(db, b, makeFriendLink(db, a).token)
 const inviteRows = (db: TestDb) => db.select({ n: count() }).from(invites).get()!.n
 const noticeRows = (db: TestDb) => db.select({ n: count() }).from(notices).get()!.n
-/** The notices about something sent, without the ones about becoming friends. */
 const sent = (db: TestDb, userId: number) => listNotices(db, userId).filter(notice => notice.kind.startsWith('sent_'))
 
 function setup() {
@@ -41,7 +37,6 @@ function setup() {
   const L = addList(db, lot.id, 'Lijst van Lotte')
   friends(db, art.id, lot.id)
   friends(db, art.id, mom.id)
-  // Becoming friends leaves notices of its own; the tests below start without any.
   db.delete(notices).run()
   return { db, art, lot, mom, sis, A, game, book, L }
 }
@@ -51,18 +46,15 @@ describe('sending wishes to a friend', () => {
     const { db, art, lot, A, game, book, L } = setup()
     expect(sendInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [book.id, game.id] }, [lot.id])).toEqual({ sent: 1 })
     const [notice] = listNotices(db, lot.id)
-    // Named after the first wish in the list's order, whatever order they were ticked in.
     expect(notice).toMatchObject({ kind: 'sent_linked', actor: 'Art', actorId: art.id, title: 'Bordspel', more: 1, token: null, canUndo: false, fresh: true })
     expect(countUnseen(db, lot.id)).toBe(1)
     expect(getInviteView(db, notice!.invite!, lot.id)).toMatchObject({ kind: 'wishes', mode: 'linked', state: 'open', from: 'Art', yours: false })
-    // Nothing changed yet: the friend decides.
     expect(ownerIds(db, game.id)).toEqual([art.id])
 
     later()
     expect(acceptInvite(db, lot.id, notice!.invite!, { list: L })).toEqual({ token: L })
     expect(ownerIds(db, game.id)).toEqual([art.id, lot.id])
     expect(titles(getListView(db, L, lot.id))).toEqual(['Bordspel', 'Boek'])
-    // Answered, so nothing of it waits any more; the sender is told it was a yes.
     expect(listNotices(db, lot.id)).toEqual([])
     expect(inviteRows(db)).toBe(0)
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'share_accepted', actor: 'Lot', title: 'Bordspel', more: 1, wishId: game.id, token: A }])
@@ -80,7 +72,6 @@ describe('sending wishes to a friend', () => {
     acceptInvite(db, lot.id, toLot.invite!, { list: L })
     expect(titles(getListView(db, L, lot.id))).toEqual(['Bordspel'])
     expect(sent(db, lot.id)).toEqual([])
-    // Mom's is still hers to take, and a copy tells its sender nothing.
     expect(getInviteView(db, toMom.invite!, mom.id)).toMatchObject({ state: 'open' })
     expect(listNotices(db, art.id)).toEqual([])
     expect(ownerIds(db, game.id)).toEqual([art.id])
@@ -122,7 +113,6 @@ describe('sending wishes to a friend', () => {
     sendInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [book.id, game.id] }, [lot.id])
     expect(sent(db, lot.id)).toHaveLength(1)
     expect(getInviteView(db, first, lot.id)).toBeUndefined()
-    // Other wishes, or the same ones another way, are another send.
     sendInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id] }, [lot.id])
     sendInvite(db, art.id, A, { kind: 'wishes', mode: 'copy', wishIds: [book.id, game.id] }, [lot.id])
     expect(sent(db, lot.id)).toHaveLength(3)
@@ -140,7 +130,6 @@ describe('sending wishes to a friend', () => {
     }
     expect(sent(db, lot.id)).toHaveLength(MAX_WAITING_SENDS)
     expect(getInviteView(db, first, lot.id)).toBeUndefined()
-    // What waits for another friend is counted apart.
     expect(sent(db, mom.id)).toHaveLength(1)
   })
 
@@ -185,7 +174,6 @@ describe('sending a list to manage together', () => {
     acceptInvite(db, lot.id, listInviteLink(db, art.id, A).invite, null)
     expect(sent(db, lot.id)).toEqual([])
     expect(getInviteView(db, token, lot.id)).toBeUndefined()
-    // Only the link is left.
     expect(inviteRows(db)).toBe(1)
   })
 
@@ -216,7 +204,6 @@ describe('what was sent and can no longer be taken', () => {
     leaveList(db, art.id, A)
     expect(sent(db, lot.id)).toEqual([])
     expect(countUnseen(db, lot.id)).toBe(0)
-    // Deleted with the sender's leaving, so it stays gone if they join the list again.
     expect(codeOf(() => acceptInvite(db, lot.id, token, null))).toBe('not_found')
     expect(inviteRows(db)).toBe(0)
   })
@@ -282,12 +269,10 @@ describe('an invitation to a list that a friend closed', () => {
     expect(invitedTo(db, art.id, A)).toEqual(['Lot', 'Mom'])
     const notice = sent(db, lot.id)[0]!
     dismissNotice(db, lot.id, notice.id)
-    // Lot is rid of it, and it gives her nothing any more.
     expect(sent(db, lot.id)).toEqual([])
     expect(countUnseen(db, lot.id)).toBe(0)
     expect(getInviteView(db, notice.invite!, lot.id)).toBeUndefined()
     expect(codeOf(() => acceptInvite(db, lot.id, notice.invite!, null))).toBe('not_found')
-    // Art sees no difference between her and Mom, who said nothing.
     expect(invitedTo(db, art.id, A)).toEqual(['Lot', 'Mom'])
     expect(listNotices(db, art.id)).toEqual([])
   })
@@ -311,7 +296,6 @@ describe('an invitation to a list that a friend closed', () => {
     expect(invitedTo(db, art.id, A)).toEqual(['Lot', 'Mom'])
     expect(sent(db, mom.id)).toHaveLength(1)
     later(5000)
-    // Both are back among the people to invite at the same moment.
     expect(invitedTo(db, art.id, A)).toEqual([])
     expect(sent(db, mom.id)).toEqual([])
     sendInvite(db, art.id, A, { kind: 'list' }, [lot.id])
@@ -338,7 +322,6 @@ describe('what a send may ask', () => {
   it('switches one friend one way at a time', () => {
     expect(listFriendInput.safeParse({ shown: true }).success).toBe(true)
     expect(listFriendInput.safeParse({ invited: true }).success).toBe(true)
-    // An invitation is not taken back here: it ends by itself.
     expect(listFriendInput.safeParse({ invited: false }).success).toBe(false)
     expect(listFriendInput.safeParse({}).success).toBe(false)
     expect(listFriendInput.safeParse({ shown: true, invited: true }).success).toBe(false)
@@ -352,7 +335,6 @@ describe('what a send may ask', () => {
     expect(inviteInput.safeParse({ ...wishes, friends: [] }).success).toBe(false)
     expect(inviteInput.safeParse({ ...wishes, friends: [0] }).success).toBe(false)
     expect(inviteInput.safeParse({ ...wishes, friends: Array.from({ length: 21 }, (_, n) => n + 1) }).success).toBe(false)
-    // Without friends it is a link, as before.
     expect(inviteInput.safeParse(wishes).success).toBe(true)
   })
 })

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// In every question that deletes wishes or a list: what whoever ticked something there still
-// sees, why, and the choice to skip that wait. It says the same whether or not anyone ticked
-// anything, so the owner learns nothing from it.
+// It says the same whether or not anyone ticked anything, so the owner learns nothing from it.
 const clear = defineModel<boolean>({ required: true })
 defineProps<{ several?: boolean }>()
 

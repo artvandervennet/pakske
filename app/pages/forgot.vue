@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// "Wachtwoord vergeten": Firebase mails a link to choose a new one. The page says the same
-// whether the address has an account or not.
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()

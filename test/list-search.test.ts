@@ -36,7 +36,6 @@ describe('searching lists', () => {
     expect(found('creme brulee')).toEqual(['Crème brûlée en ander lekkers'])
     expect(found('Kérst')).toEqual(['Kerst 2026'])
     expect(found('andre')).toEqual(['Sinterklaas'])
-    // The same letter written as a letter plus a combining mark.
     expect(found('zoë')).toEqual(['Verjaardag Zoë'])
   })
 

@@ -36,12 +36,10 @@ describe('who may raise their number', () => {
   it("doesn't let a buyer raise when nothing is left", () => {
     expect(canRaise(buyer(1, 1, 0), 0)).toBe(false)
     expect(canRaise(buyer(3, 3, 1), 1)).toBe(false)
-    // Someone else bought more than was asked; still nothing to take.
     expect(canRaise(buyer(2, 4, 0), 0)).toBe(false)
   })
 
   it('counts what the buyer just asked for before the list catches up', () => {
-    // Bought 2 of 3, one of them theirs; they asked for a second, so nothing is left.
     expect(canRaise(buyer(3, 2, 1), 1)).toBe(true)
     expect(canRaise(buyer(3, 2, 1), 2)).toBe(false)
   })
@@ -230,7 +228,6 @@ describe('what a tick sends about giving without your name', () => {
   })
 
   it('leaves an existing purchase as the server has it when nothing is chosen', () => {
-    // The server keeps a purchase's own value when the field is left out.
     expect(tickBody(mineAnonymous, 2, undefined)).toStrictEqual({ quantity: 2 })
     expect(tickBody(mineNamed, 2, undefined)).toStrictEqual({ quantity: 2 })
   })
@@ -264,7 +261,6 @@ describe('what the switch to give without your name shows', () => {
   it("is the account's setting when there is no purchase of their own and no choice", () => {
     expect(anonymousShown(buyer(3, 0, 0), undefined, true)).toBe(true)
     expect(anonymousShown(buyer(3, 0, 0), undefined, false)).toBe(false)
-    // Someone else's anonymous purchase says nothing about this person.
     expect(anonymousShown(othersOnly, undefined, false)).toBe(false)
   })
 
@@ -293,7 +289,6 @@ describe('a buyer’s row while their tick is ahead of the list', () => {
     expect(shown).toMatchObject({ mine: 0, bought: 1, purchases: [moeke] })
     expect(isCrossedOut(shown)).toBe(false)
     const full = buyer(2, 2, 1, { purchases: [{ ...moeke, quantity: 1 }, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
-    // Moeke gives one of two and Art took theirs back: one left, so not crossed out.
     expect(isCrossedOut(withMine(full, 0, art))).toBe(false)
     const othersTookAll = buyer(1, 2, 1, { purchases: [moeke, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
     expect(isCrossedOut(withMine(othersTookAll, 0, art))).toBe(true)
@@ -314,7 +309,6 @@ describe('a buyer’s row while their tick is ahead of the list', () => {
     const own = owner(3, 1)
     const shown = withMine(own, 3, art)
     expect(shown).toEqual({ ...own, mine: 3 })
-    // Nothing about what others bought reaches an owner's row this way.
     expect(shown).not.toHaveProperty('bought')
     expect(shown).not.toHaveProperty('purchases')
     expect(isCheckedOff(shown)).toBe(true)

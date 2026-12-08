@@ -1,7 +1,5 @@
 import { mkdirSync } from 'node:fs'
 
-// Runs once when the server starts: refuse to run without a real secret, then open the
-// database, which also applies any new migrations, and make sure the uploads folder exists.
 export default defineNitroPlugin(() => {
   const secret = useRuntimeConfig().appSecret
   if (!import.meta.dev && (typeof secret !== 'string' || secret.length < 32)) {

@@ -1,7 +1,4 @@
-// Light, dark or what the device says, kept the way Gesso's <art-scheme remember> keeps it, so
-// every switch on the page stays in step: the choice goes on <html data-scheme>, is kept in
-// this browser under 'gesso-scheme' (which the script in nuxt.config.ts reads before the
-// stylesheets apply), and a `gesso:schemechange` event tells whoever else shows it.
+// Kept under 'gesso-scheme', which the script in nuxt.config.ts reads before the stylesheets apply.
 // The server can't know what this browser holds, so `current` is null until the page is alive.
 const KEY = 'gesso-scheme'
 export const SCHEMES = ['auto', 'light', 'dark'] as const
@@ -11,7 +8,6 @@ export const SCHEME_LABEL: Record<Scheme, string> = { auto: 'settings.schemeAuto
 export function useScheme() {
   const current = ref<Scheme | null>(null)
 
-  /** What the page shows now. A page that says nothing is light, as in Gesso. */
   function sync() {
     const scheme = document.documentElement.dataset.scheme
     current.value = SCHEMES.find(known => known === scheme) ?? 'light'

@@ -2,15 +2,6 @@
 import type { ListTarget } from '#shared/schemas/input'
 import type { BuyerWish, MyLists } from '#shared/schemas/list'
 
-// "Op mijn lijst" on a wish someone else owns: the choice the card's button unfolds, at the top
-// of the card. Which list (ListChooser), and the two ways, each a button that does it at once
-// with what it means beside it. Samen makes the person an owner of this wish; Kopie gives them
-// a wish of their own. The row shows this only while it is unfolded, so the person's lists are
-// fetched each time it opens: an add can make a new list.
-// `added` says where the wish went; the row folds this again and the page says so and
-// refreshes. `removed` means the wish left this list meanwhile.
-// `canLink` is false for a wish nobody owns any more (its owner's account is gone): there is
-// nobody to share it with, so only the copy is offered.
 const props = defineProps<{ wish: BuyerWish, token: string, canLink: boolean }>()
 const emit = defineEmits<{ added: [list: { token: string, title: string }], removed: [] }>()
 
@@ -34,7 +25,6 @@ onMounted(async () => {
   }
 })
 
-// A name typed for a new list clears what was said about the empty one.
 watch(target, () => (nameError.value = ''))
 
 async function add(way: 'link' | 'copy') {

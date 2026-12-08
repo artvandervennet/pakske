@@ -5,7 +5,7 @@ const COOKIE = 'opened-lists'
 const MAX = 50
 const ONE_YEAR = 60 * 60 * 24 * 365
 
-/** Tokens in the cookie, newest first. Anything that isn't a well-formed token is dropped: the cookie is client input. */
+/** Anything that isn't a well-formed token is dropped: the cookie is client input. */
 export function parseOpened(value: string | undefined): string[] {
   if (!value) return []
   const seen = new Set<string>()
@@ -16,7 +16,6 @@ export function parseOpened(value: string | undefined): string[] {
   return [...seen]
 }
 
-/** The token in front, the rest after it, at most 50. */
 export function withOpened(tokens: string[], token: string): string[] {
   return [token, ...tokens.filter(t => t !== token)].slice(0, MAX)
 }

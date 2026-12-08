@@ -1,12 +1,9 @@
 import type { InjectionKey } from 'vue'
 
-/** Asks an owner whether to go on ticking their own wish; true means go on. */
 export type AskTickWarning = (title: string) => Promise<boolean>
 
 const key: InjectionKey<AskTickWarning> = Symbol('tick-warning')
 
-// The page has one warning dialog for all its rows. The page provides how to ask, and each
-// row's tick asks through it.
 export function provideTickWarning(ask: AskTickWarning) {
   provide(key, ask)
 }

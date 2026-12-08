@@ -138,9 +138,7 @@ describe('a notice', () => {
     setPicture(db, mom.id, 'e'.repeat(32) + '.jpg')
     setPicture(db, sis.id, 'f'.repeat(32) + '.jpg')
     acceptFriendLink(db, mom.id, makeFriendLink(db, art.id).token)
-    // Art is told Mom used his link: they are friends now, so her picture comes along.
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'friend_link_used', actor: 'Mom', picture: `/uploads/${'e'.repeat(32)}.jpg` }])
-    // Sis joins his list through its invitation: no friend, so no picture.
     const token = listOwnedLists(db, art.id)[0]!.token
     acceptInvite(db, sis.id, listInviteLink(db, art.id, token).invite, null)
     expect(listNotices(db, art.id).find(notice => notice.kind === 'list_joined')).toMatchObject({ actor: 'Sis', picture: null })

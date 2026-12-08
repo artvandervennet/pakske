@@ -1,8 +1,4 @@
-// Writes down the day of the release that is being prepared. Changesets puts no date in
-// CHANGELOG.md, and the release page on GitHub is cut from that file by a heading that is the
-// version alone, so the day goes in shared/data/release-dates.json, where the changelog page and
-// its feed read it. The release workflow runs this after `changeset version`, each time it
-// rewrites the "Version Packages" pull request: the day is the one that pull request last changed.
+// The release page on GitHub is cut from CHANGELOG.md by a heading that is the version alone, so the day goes in release-dates.json.
 
 import { readFileSync, writeFileSync } from 'node:fs'
 

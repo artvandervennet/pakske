@@ -6,12 +6,8 @@ const localePath = useLocalePath()
 const { loggedIn } = useUserSession()
 const { parse } = useApiError()
 
-// The site's name first, then what it is, as a search result and a browser tab show it. Every
-// other page puts the site's name after its own title (useSiteHead); this one says it already.
 useHead({ title: () => t('preview.title'), titleTemplate: null })
 
-// For search engines: what the site is, under its own name, and that it costs nothing (as the
-// terms say). Structured data in schema.org's words, which they read beside the page.
 const origin = useSiteOrigin()
 useHead(() => ({
   script: [{
@@ -34,49 +30,31 @@ useHead(() => ({
   }],
 }))
 
-// The few lists of each kind the person had to do with last, and how many there are in all.
-// The lists page has every one of them.
 const { data: home, error: homeError, refresh } = await useFetch<HomeView>('/api/home')
-// A visited list that is being taken off the page is left out from the press (useForgetList).
 const changes = useChanges(refresh)
-// A list or a group that is being deleted or left from its own page is gone from here already;
-// a refusal brings it back, with why (useLeaving).
 const leaving = useLeaving()
 onBeforeUnmount(leaving.seen)
 const owned = computed(() => (home.value?.owned ?? []).filter(list => !leaving.hides(`list:${list.token}`)))
 const opened = computed(() => (home.value?.opened ?? []).filter(list => !changes.gone(`list:${list.token}`)))
 const ownedTotal = computed(() => (home.value?.ownedTotal ?? 0) - (home.value?.owned ?? []).filter(list => leaving.hides(`list:${list.token}`)).length)
 const openedTotal = computed(() => (home.value?.openedTotal ?? 0) - (home.value?.opened ?? []).filter(list => changes.gone(`list:${list.token}`)).length)
-// What the button under a section says. It is there whenever the section has a list, so the way
-// to the lists page doesn't come and go; it names how many only when the page leaves some out.
 const allLists = (shown: number, total: number) => (total > shown ? t('home.allListsOf', { n: total }) : t('home.allLists'))
-// Everything the person ticked on other people's lists, per person it is for. On the page only
-// for someone who gives something.
 const given = computed(() => home.value?.given ?? [])
 const names = useNames()
-// Secret Santa is something extra: it is on this page only for someone who is in a group.
 const santa = computed(() => (home.value?.santa ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
-// Without it a failed load would look like having no lists at all.
 const loadError = computed(() => (homeError.value ? parse(homeError.value).message : ''))
 
 const { creating, createError, createList } = useNewList()
 
 const openedTitle = ref<HTMLElement>()
 const pageTitle = ref<HTMLElement>()
-// After "Weghalen" the focus goes to the section's heading. Logged out, the last list takes the
-// whole section along; then it goes to the page's heading.
 const { removeError, forget } = useForgetList(changes, () => openedTitle.value ?? pageTitle.value)
 
-// Logged out, the lists opened before come under the hero, when there are any.
 const showOpened = computed(() => loggedIn.value || opened.value.length > 0 || !!loadError.value)
 
-// Logged out, the page says what Pakske is: how it works, what else it does, and a way in. It is
-// what a search engine reads of the site, so it says it in words, not only in the hero's sentence.
 const howSteps = ['make', 'share', 'tick', 'surprise'] as const
 const moreParts = ['import', 'together', 'friends', 'santa'] as const
 
-// Gesso paints a page's sections 1, 2, 3 in order, whichever of them are there. The last band
-// before the footer, logged out, is in the deep paint, as Gesso's page anatomy has it.
 const paints = computed(() => {
   let paint = 0
   return {
@@ -94,10 +72,7 @@ const paints = computed(() => {
   <div>
     <div class="band hero" data-paint="deep">
       <div class="inner">
-        <!-- The site's name, and the wordmark: <art-header> flies it up into its place as you scroll.
-             Under it a brushstroke in the yellow of the signature in the footer (Gesso's
-             <art-stroke>), painted once when the page opens. It is part of the title, so it flies
-             up with it. No white space inside the element: it would show beside the name. -->
+        <!-- No white space inside the element: it would show beside the name. -->
         <h1 ref="pageTitle" tabindex="-1" data-wordmark><art-stroke pigment="stroke" seed="pakske" animate>{{ t('site.name') }}</art-stroke></h1>
         <p class="lead">{{ t('home.lead') }}</p>
         <div v-if="!loggedIn" class="actions">
@@ -126,8 +101,6 @@ const paints = computed(() => {
               <QuickAdd :label="t('lists.newList')" :field-label="t('lists.newListName')" :pending="creating" :error="createError" @add="createList" />
             </li>
           </ul>
-          <!-- Both sections end in a button with these words; each one's heading is its
-               description, so a screen reader says which lists it leads to. -->
           <art-button v-if="owned.length" class="lists-all" variant="secondary">
             <NuxtLink :to="localePath('/lists')" aria-describedby="yours-title">{{ allLists(owned.length, ownedTotal) }}</NuxtLink>
           </art-button>
@@ -165,7 +138,6 @@ const paints = computed(() => {
           <h2 id="given-title" class="section-title">{{ t('home.given') }}</h2>
         </div>
         <div class="section-body given">
-          <!-- One list per person: its heading names it, so a screen reader says who a list is for. -->
           <template v-for="(group, index) in given" :key="index">
             <h3 :id="`given-for-${index}`" class="given-for">{{ group.names.length ? t('home.givenFor', { names: names(group.names) }) : t('home.givenForNobody') }}</h3>
             <ul class="rows" :aria-labelledby="`given-for-${index}`">

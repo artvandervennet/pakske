@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import type { ListTarget } from '#shared/schemas/input'
 
-// Which of the person's lists something goes on: every list of theirs is a choice on view, so
-// picking one is a single tap, and the last choice, "Een nieuwe lijst", opens a field for its
-// name. The one used last is chosen to begin with, else the first, else a new list.
-// The model is null while a new list has no name yet. `error` is for the new list's name.
 const props = defineProps<{
   lists: { token: string, title: string }[]
   last: string | null
@@ -30,13 +26,11 @@ watchEffect(() => {
 const group = useTemplateRef<HTMLElement>('group')
 const field = useTemplateRef<HTMLInputElement>('field')
 
-// Choosing a new list takes the focus on to the name it needs.
 async function pickNew() {
   await nextTick()
   field.value?.focus()
 }
 
-/** Puts the focus where the choice is made: the new list's name, or the chosen list. */
 function focus() {
   ;(field.value ?? group.value?.querySelector<HTMLInputElement>('input:checked'))?.focus()
 }

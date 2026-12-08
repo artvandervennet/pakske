@@ -17,8 +17,6 @@ import { listOpenedLists, listOthersLists, rememberList, takeOffPage } from '../
 import type { SantaGuestView, SantaMemberView } from '../shared/schemas/santa'
 import { addList, addOwner, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
-// A clock that only moves when a test moves it, so the order people joined in is the order the
-// test says.
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
@@ -26,7 +24,6 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 const later = () => vi.setSystemTime(new Date(Date.now() + 1000))
 
-/** Art, Lotte, Mom and Sis, each with a list of their own. Art made the group "Kerst"; nobody else is in it yet. */
 function setup() {
   const db = makeDb()
   const art = addUser(db, 'art')
@@ -38,7 +35,6 @@ function setup() {
   return { db, art, lot, mom, sis, lists, token }
 }
 
-/** The same, with all four in the group, in that order. */
 function full() {
   const world = setup()
   const { db, lot, mom, sis, lists, token } = world
@@ -53,13 +49,11 @@ const member = (db: Db, userId: number, token: string) => getGroup(db, userId, t
 const guest = (db: Db, userId: number, token: string) => getGroup(db, userId, token) as SantaGuestView
 const names = (view: SantaMemberView) => view.members.map(row => row.name)
 
-/** Who each member drew, read straight from the table: `{ giver: receiver }` by account id. */
 function draws(db: Db, token: string): Record<number, number | null> {
   const group = db.select().from(santaGroups).where(eq(santaGroups.token, token)).get()!
   return Object.fromEntries(db.select().from(santaMembers).where(eq(santaMembers.groupId, group.id)).all().map(row => [row.userId, row.givesTo]))
 }
 
-/** Writes a draw by hand, so a test knows who has whom. */
 function assign(db: Db, token: string, pairs: [number, number][]) {
   const group = db.select().from(santaGroups).where(eq(santaGroups.token, token)).get()!
   db.update(santaGroups).set({ drawnAt: new Date() }).where(eq(santaGroups.id, group.id)).run()
@@ -168,7 +162,6 @@ describe('the list a member puts in', () => {
     setGroupList(db, art.id, token, null)
     expect(member(db, art.id, token)).toMatchObject({ list: null })
     expect(codeOf(() => setGroupList(db, art.id, token, lists.lot))).toBe('not_found')
-    // Someone who isn't in the group can't tell it from one that doesn't exist.
     expect(codeOf(() => setGroupList(db, lot.id, token, lists.lot))).toBe('not_found')
   })
 
@@ -335,7 +328,6 @@ describe('taking someone out before the draw', () => {
     expect(codeOf(() => removeMember(db, lot.id, token, mom.id))).toBe('forbidden')
     removeMember(db, art.id, token, mom.id)
     expect(names(member(db, art.id, token))).toEqual(['Art', 'Lot', 'Sis'])
-    // They are no longer in it, so the notice leads nowhere.
     expect(listNotices(db, mom.id)).toMatchObject([{ kind: 'santa_removed', actor: 'Art', title: 'Kerst', santa: null }])
   })
 
@@ -392,7 +384,6 @@ describe('drawing the names', () => {
     assign(db, token, [[art.id, lot.id], [lot.id, mom.id], [mom.id, sis.id], [sis.id, art.id]])
     expect(member(db, art.id, token)).toMatchObject({ drawn: true, pick: { id: lot.id, name: 'Lot', list: { token: lists.lot, title: 'Lotte' } } })
     expect(member(db, sis.id, token).pick).toMatchObject({ id: art.id, name: 'Art', list: { token: lists.art, title: 'Art' } })
-    // A list that was taken out, or deleted since, is not handed on.
     setGroupList(db, lot.id, token, null)
     expect(member(db, art.id, token).pick).toMatchObject({ name: 'Lot', list: null })
   })
@@ -418,7 +409,6 @@ describe('drawing the names', () => {
 })
 
 describe('someone who joins after the draw', () => {
-  /** The four drew; Lars joins afterwards with a list of his own. */
   function late() {
     const world = full()
     const { db, art, lot, mom, sis, token } = world
@@ -463,7 +453,6 @@ describe('someone who joins after the draw', () => {
     expect(codeOf(() => removeMember(db, lot.id, token, lars.id))).toBe('forbidden')
     removeMember(db, art.id, token, lars.id)
     expect(names(member(db, art.id, token))).toEqual(['Art', 'Lot', 'Mom', 'Sis'])
-    // Nobody had his name and he had nobody's: the draw is as it was, and nobody else is told.
     expect(member(db, art.id, token)).toMatchObject({ lapsed: false, pick: { id: lot.id } })
     expect(listNotices(db, lot.id)).toEqual([])
   })
@@ -491,7 +480,6 @@ describe('someone who joins after the draw', () => {
       drawNames(db, art.id, token)
       seen.add(draws(db, token)[art.id]!)
     }
-    // Art had Lotte; a draw that only fitted the newcomer in would leave him with her or with Lars.
     expect(seen.size).toBe(4)
   })
 
@@ -517,7 +505,6 @@ describe('someone who joins after the draw', () => {
 })
 
 describe('someone with a name who leaves, or is taken out', () => {
-  /** The four drew: Art has Lotte, Lotte has Mom, Mom has Sis, Sis has Art. */
   function drawn() {
     const world = full()
     const { db, art, lot, mom, sis, token } = world
@@ -537,7 +524,6 @@ describe('someone with a name who leaves, or is taken out', () => {
   it('leaves everyone the same page: a draw that no longer counts, and nobody singled out', () => {
     const { db, art, lot, mom, sis, token } = drawn()
     leaveGroup(db, lot.id, token)
-    // Art had her name and Mom was hers: neither reads differently from Sis.
     for (const user of [art, mom, sis]) {
       expect(member(db, user.id, token), user.displayName).toMatchObject({ drawn: true, lapsed: true, pick: null, waits: 'lapsed' })
       expect(member(db, user.id, token).members.some(row => row.waiting)).toBe(false)
@@ -561,7 +547,6 @@ describe('someone with a name who leaves, or is taken out', () => {
     expect(draws(db, token)).toEqual({ [art.id]: null, [mom.id]: null, [sis.id]: null })
     expect(listNotices(db, lot.id)[0]).toMatchObject({ kind: 'santa_removed', actor: 'Art', santa: null })
     for (const user of [mom, sis]) expect(listNotices(db, user.id)[0]).toMatchObject({ kind: 'santa_lapsed', actor: 'Lot', santa: token })
-    // Art did it himself: his page says so, and no notice.
     expect(listNotices(db, art.id).some(notice => notice.kind === 'santa_lapsed')).toBe(false)
   })
 
@@ -591,7 +576,6 @@ describe('someone with a name who leaves, or is taken out', () => {
     leaveGroup(db, lot.id, token)
     leaveGroup(db, mom.id, token)
     expect(codeOf(() => drawNames(db, art.id, token))).toBe('santa_too_few')
-    // A draw that no longer counts is joined like a group that never drew.
     expect(guest(db, lot.id, token).state).toBe('open')
     joinGroup(db, lot.id, token, null)
     expect(listNotices(db, art.id)[0]).toMatchObject({ kind: 'santa_joined', actor: 'Lot' })
@@ -616,7 +600,6 @@ describe('someone with a name who leaves, or is taken out', () => {
 })
 
 describe('who drew whom', () => {
-  /** Art drew Lotte and Mom drew Sis in both; who Lotte and Sis drew differs. */
   function twoDraws() {
     const one = full()
     assign(one.db, one.token, [[one.art.id, one.lot.id], [one.lot.id, one.mom.id], [one.mom.id, one.sis.id], [one.sis.id, one.art.id]])
@@ -625,17 +608,14 @@ describe('who drew whom', () => {
     assign(other.db, other.token, [[other.art.id, other.lot.id], [other.lot.id, other.art.id], [other.mom.id, other.sis.id], [other.sis.id, other.mom.id]])
     return { one, other }
   }
-  /** A view without the addresses, which are random and so never the same twice. */
   const comparable = (view: unknown) => JSON.parse(JSON.stringify(view).replace(/[A-Za-z0-9_-]{22}/g, 'TOKEN'))
 
   it('is not in anything a member gets, beyond their own name: the person who runs the group included', () => {
     const { one, other } = twoDraws()
-    // Mom drew Sis in both, and runs nothing.
     expect(comparable(getGroup(one.db, one.mom.id, one.token))).toEqual(comparable(getGroup(other.db, other.mom.id, other.token)))
     expect(member(one.db, one.mom.id, one.token).pick?.name).toBe('Sis')
     expect(comparable(getGroup(one.db, one.art.id, one.token))).toEqual(comparable(getGroup(other.db, other.art.id, other.token)))
     expect(comparable(listGroups(one.db, one.art.id))).toEqual(comparable(listGroups(other.db, other.art.id)))
-    // A notice's id is random too.
     const told = (world: typeof one) => comparable(listNotices(world.db, world.art.id).map(notice => ({ ...notice, id: '' })))
     expect(told(one)).toEqual(told(other))
     expect(told(one)).toHaveLength(3)
@@ -652,7 +632,6 @@ describe('who drew whom', () => {
     const { one } = twoDraws()
     const view = JSON.stringify(getGroup(one.db, one.lot.id, one.token))
     expect(view).not.toMatch(/givesTo|gives_to/)
-    // Lotte drew Mom. Sis, whom Mom drew, is in her view as a member and nowhere as a pick.
     expect(member(one.db, one.lot.id, one.token).pick?.name).toBe('Mom')
   })
 })
@@ -712,7 +691,6 @@ describe('an account that is deleted', () => {
 })
 
 describe('giving to the person whose name you drew', () => {
-  /** Art drew Lotte; Mom is in the group too and drew someone else. Lotte's list has a wish. */
   function drawn() {
     const world = full()
     const { db, art, lot, mom, sis, lists, token } = world
@@ -728,7 +706,6 @@ describe('giving to the person whose name you drew', () => {
     setPurchase(db, lists.lot, wish.id, art.id, 1)
     setPurchase(db, lists.lot, wish.id, mom.id, 1)
     expect(anonymousOf(db, wish.id, art.id)).toBe(true)
-    // Mom didn't draw Lotte: her tick goes by her own setting.
     expect(anonymousOf(db, wish.id, mom.id)).toBe(false)
   })
 

@@ -1,12 +1,3 @@
-/**
- * Holding a row of a list: `onPress` runs after `ms` without the pointer moving more than `slop`
- * pixels. It listens on the list itself, so rows that come and go need nothing of their own.
- * A press only counts on a folded row, outside its own controls (the tick, the tags, the
- * handle), so holding those does what they always do. An opened card isn't held: its title is a
- * field, and holding text selects it. A quick swipe scrolls as usual: moving,
- * scrolling or the browser taking over the touch (`pointercancel`) cancels the press.
- * `onPress` gets the `pointerdown` that started it, so a drag can carry on with the same pointer.
- */
 export function useLongPress(target: Ref<HTMLElement | null>, options: {
   enabled: () => boolean
   onPress: (wishId: number, event: PointerEvent) => void
@@ -19,7 +10,6 @@ export function useLongPress(target: Ref<HTMLElement | null>, options: {
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let start: PointerEvent | null = null
-  // The pointer of the press that fired, until it is up again.
   let held: number | null = null
 
   function cancel() {
@@ -28,7 +18,6 @@ export function useLongPress(target: Ref<HTMLElement | null>, options: {
     start = null
   }
 
-  /** The id of the row a press on this element belongs to, or null when it doesn't count. */
   function rowOf(element: Element | null): number | null {
     const head = element?.closest('.wish-head')
     if (!head || element!.closest(controls)) return null
@@ -84,7 +73,6 @@ export function useLongPress(target: Ref<HTMLElement | null>, options: {
     if (start && event.pointerId === start.pointerId) cancel()
   }
 
-  // Holding a row would otherwise open the phone's own menu (or the browser's, on a computer).
   function onContextMenu(event: Event) {
     if (options.enabled() && rowOf(event.target as Element) !== null) event.preventDefault()
   }
@@ -114,6 +102,5 @@ export function useLongPress(target: Ref<HTMLElement | null>, options: {
     window.removeEventListener('scroll', cancel)
   })
 
-  /** Whether the pointer of a fired press is still down, so something can still follow it. */
   return { isHeld: (pointerId: number) => held === pointerId }
 }

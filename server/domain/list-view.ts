@@ -13,24 +13,16 @@ import { mayUnlink } from './sharing'
 
 type WishRow = typeof wishes.$inferSelect
 
-/** A wish with the group it is in on this list, which comes from the placement alone. */
 type Placed = { wish: WishRow, section: number | null }
 
-/** Who a wish belongs to, the earliest first, and whether a list other than this one shows it. */
 type Joint = { owners: { id: number, name: string }[], elsewhere: boolean }
 
-/**
- * Who owns each of these wishes and whether another list shows it. Read from owners and
- * placements only, never from purchases or notes, so whatever buyers or other owners did, these
- * come out the same.
- */
 function jointDetails(db: Db, listId: number, wishIds: number[]): (wishId: number) => Joint {
   if (wishIds.length === 0) return () => ({ owners: [], elsewhere: false })
   const owners = db.select({ wishId: wishOwners.wishId, id: wishOwners.userId, name: users.displayName }).from(wishOwners)
     .innerJoin(users, eq(users.id, wishOwners.userId))
     .where(inArray(wishOwners.wishId, wishIds))
     .all()
-  // Each owner's `standing` (see placement.ts), for all these wishes in one query.
   const standings = db.select({ wishId: listWishes.wishId, userId: listOwners.userId, lowest: min(listWishes.joinOrder) })
     .from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
@@ -57,28 +49,18 @@ function jointDetails(db: Db, listId: number, wishIds: number[]): (wishId: numbe
   })
 }
 
-/**
- * The names a row is tagged with: the wish's owners who don't own this list, since the list
- * already names its own, and never the viewer.
- */
 function namesBeyondList(joint: (wishId: number) => Joint, listOwnerIds: Set<number>, viewerId: number | null) {
   return (wishId: number) => joint(wishId).owners
     .filter(owner => !listOwnerIds.has(owner.id) && owner.id !== viewerId)
     .map(owner => owner.name)
 }
 
-/** For a visitor who isn't logged in: the live wishes and whose they are, nothing else. */
 function anonWishes(db: Db, listId: number, listOwnerIds: Set<number>): AnonWish[] {
   const live = livePublicWishes(db, listId)
   const sharedWith = namesBeyondList(jointDetails(db, listId, live.map(({ wish }) => wish.id)), listOwnerIds, null)
   return live.map(({ wish, section }) => ({ ...wish, role: 'anon', sharedWith: sharedWith(wish.id), section }))
 }
 
-/**
- * For an owner of these wishes, which are all on the list now: with what the viewer bought
- * themselves. The purchases table is read for the viewer's own rows only, so nothing anyone else
- * did can change the answer.
- */
 function ownerWishes(
   db: Db,
   rows: Placed[],
@@ -106,13 +88,6 @@ function ownerWishes(
   })
 }
 
-/**
- * For a logged-in visitor who owns neither these wishes nor the list: who bought how many, and
- * the notes. A wish that is no longer on the list (taken off, deleted, or on a deleted list) stays
- * for whoever bought it, so they can see it went and take back their purchase, and for nobody
- * else: someone who bought none of it has nothing to settle and no reason to see what was deleted.
- * The caller leaves out the ones that left too long ago (`keptForBuyers`).
- */
 function buyerWishes(
   db: Db,
   rows: (Placed & { removed: boolean })[],
@@ -131,7 +106,6 @@ function buyerWishes(
   const written = db
     .select({ id: notes.id, wishId: notes.wishId, userId: notes.userId, author: users.displayName, body: notes.body, createdAt: notes.createdAt })
     .from(notes)
-    // A note outlives its writer's account: it stays, and its author is null from then on.
     .leftJoin(users, eq(users.id, notes.userId))
     .where(inArray(notes.wishId, ids))
     .orderBy(asc(notes.createdAt), asc(notes.id))
@@ -164,12 +138,6 @@ function buyerWishes(
   })
 }
 
-/**
- * A list as this viewer may see it, or undefined when there is nothing for them. A deleted list
- * is undefined for its owners and for visitors who aren't logged in, the same as a token that
- * matches nothing, whatever was bought on it. A list whose only owner deleted their account is
- * not deleted: it has no owners, and everyone gets it as a visitor or a buyer.
- */
 export function getListView(db: Db, token: string, viewerId: number | null): ListView | undefined {
   const list = db.select().from(lists).where(eq(lists.token, token)).get()
   if (!list) return undefined
@@ -183,16 +151,12 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
   const deleted = list.deletedAt !== null
   if (deleted && (viewerId === null || viewerOwnsList)) return undefined
 
-  // A deleted list is only still open for what its buyers had ticked: the note and the groups were
-  // for choosing.
   const note = deleted ? null : list.note
   const sections = deleted ? [] : sectionsOf(db, list.id)
   const view = { token: list.token, title: list.title, note, owners: owners.map(owner => owner.name), viewerOwnsList, deleted, old: false, sections }
   const listOwnerIds = new Set(owners.map(owner => owner.userId))
   if (viewerId === null) return { ...view, wishes: anonWishes(db, list.id, listOwnerIds) }
 
-  // Every wish the list has ever shown, with its group there, whether it is on the list now and
-  // whether the viewer is one of its owners.
   const rows = inListOrder(db.select({ wish: wishes, section: listSections.id, removedAt: listWishes.removedAt, clearedAt: listWishes.clearedAt, ownerId: wishOwners.userId }).from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .leftJoin(wishOwners, and(eq(wishOwners.wishId, wishes.id), eq(wishOwners.userId, viewerId)))
@@ -206,11 +170,7 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
     })
   const owned = rows.filter(row => row.live && row.owns)
   // Buyer rows go only to someone who owns neither the wish nor the list, so a wish that left the
-  // list reads the same to both kinds of owner whatever buyers did: also to whoever stopped owning
-  // it by taking it off, and for wishes deleted in step one, which kept their owners. A list's
-  // owners own every wish it shows, so they lose nothing here. A wish that left the list is a
-  // buyer's for a while and then nobody's: the clock decides that, or the owner who deleted it,
-  // not what anyone bought.
+  // list reads the same to both kinds of owner whatever buyers did.
   const now = new Date()
   const forBuyers = rows
     .filter(row => !row.owns && !viewerOwnsList && (row.leftAt === null || keptForBuyers(row.leftAt, row.clearedAt, now)))
@@ -222,22 +182,9 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
   const byId = new Map<number, WishView>()
   for (const wish of ownerWishes(db, owned, viewerId, joint, sharedWith)) byId.set(wish.id, wish)
   for (const wish of buyerWishes(db, forBuyers, viewerId, sharedWith)) byId.set(wish.id, wish)
-  // Back into the list's order, which is the same for everyone.
   return { ...view, wishes: rows.flatMap(row => byId.get(row.wish.id) ?? []) }
 }
 
-/**
- * What an address answers that a list had before it got a new link (`relinkList`). It no longer
- * opens the list. An owner of the list, while it exists, is told where it is now. Anyone else
- * who is logged in and was giving something from it gets only those wishes, each with their own
- * purchase alone: no other buyers, no notes, no other wishes, and not the new address. That is
- * enough to lower or take back what they ticked. A wish that has left the list since is among
- * them for as long as it would be on the list's own page (`keptForBuyers`). Everyone else gets
- * nothing, like an address that never existed.
- *
- * Who owns the list is all that decides an owner's answer, and a visitor's is always nothing, so
- * both come out the same whatever buyers did.
- */
 export function oldLinkView(db: Db, token: string, viewerId: number | null): ListView | { movedTo: string } | undefined {
   if (viewerId === null) return undefined
   const list = db.select({ list: lists }).from(listOldTokens)
@@ -266,7 +213,6 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
   if (given.length === 0) return undefined
 
   return {
-    // The address they came by: nothing here gives the new one away.
     token,
     title: list.title,
     note: null,
@@ -274,14 +220,12 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
     viewerOwnsList: false,
     deleted: false,
     old: true,
-    // Groups were for choosing, and there is nothing left to choose here.
     sections: [],
     wishes: given.map(({ wish, name, quantity, anonymous }): BuyerWish => ({
       ...toPublicWish(wish),
       role: 'buyer',
       sharedWith: [],
       section: null,
-      // Not live here: the page offers less or nothing, never more.
       removed: true,
       bought: quantity,
       mine: quantity,

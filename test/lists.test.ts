@@ -55,7 +55,6 @@ describe('lists', () => {
     expect(getListView(db, token, art.id)?.note).toBeNull()
     expect(changeList(db, art.id, token, { note: 'Maat 128, liever geen snoep.' })).toEqual({ title: 'Kerst', note: 'Maat 128, liever geen snoep.' })
     for (const viewer of [art.id, mom.id, null]) expect(getListView(db, token, viewer)?.note).toBe('Maat 128, liever geen snoep.')
-    // A new name keeps the note, and a new note keeps the name.
     expect(changeList(db, art.id, token, { title: 'Verjaardag' })).toEqual({ title: 'Verjaardag', note: 'Maat 128, liever geen snoep.' })
     expect(changeList(db, art.id, token, { note: null })).toEqual({ title: 'Verjaardag', note: null })
     expect(getListView(db, token, null)?.note).toBeNull()
@@ -122,7 +121,6 @@ describe('lists', () => {
     const joint = addWishTo(db, art.id, mine, 'Bordspel')
     putOnList(db, ownedListId(db, lot.id, theirs), joint.id)
     deleteWish(db, art.id, mine, joint.id)
-    // The wish lives on, on Lotte's list; Art's list no longer shows it.
     expect(listOwnedLists(db, art.id)).toEqual([{ token: mine, title: 'Kerst', wishes: 0, owners: ['Art'], sharedWith: [] }])
     expect(listOwnedLists(db, lot.id)).toEqual([{ token: theirs, title: 'Verjaardag', wishes: 1, owners: ['Lotte'], sharedWith: [] }])
   })
@@ -141,7 +139,6 @@ describe('lists', () => {
       expect(listOwnedLists(db, art.id)[0]!.sharedWith).toEqual(['Mom', 'Ann'])
       expect(listOwnedLists(db, mom.id)[0]!.sharedWith).toEqual(['Art', 'Ann'])
       expect(listOwnedLists(db, ann.id)[0]!.sharedWith).toEqual(['Art', 'Mom'])
-      // Every owner by name, the person too, so a search on a name finds the list.
       for (const who of [art, mom, ann]) expect(listOwnedLists(db, who.id)[0]!.owners).toEqual(['Art', 'Mom', 'Ann'])
     }
     finally {
@@ -173,7 +170,6 @@ describe('lists', () => {
     const { db, art, mom } = setup()
     for (let i = 0; i < 200; i++) deleteList(db, art.id, addList(db, art.id, `Lijst ${i}`))
     expect(codeOf(() => createList(db, art.id, 'Nog een'))).toBe('list_limit_ever')
-    // Someone else's lists don't count.
     expect(codeOf(() => createList(db, mom.id, 'Moederdag'))).toBeUndefined()
   })
 })
@@ -184,7 +180,6 @@ describe('the order of a person\'s own lists', () => {
   let mom: number
 
   beforeEach(() => {
-    // The order is decided by timestamps, so the clock has to move between the steps.
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
     db = makeDb()
@@ -231,7 +226,6 @@ describe('the order of a person\'s own lists', () => {
     later()
     addOwner(db, kerst, art)
     expect(order(art)).toEqual(['Kerst', 'Verjaardag'])
-    // For Mom nothing moved: she made Kerst before Art made anything.
     expect(order(mom)).toEqual(['Kerst'])
   })
 
@@ -310,7 +304,6 @@ describe('a new link for a list', () => {
 })
 
 describe('removing a co-owner', () => {
-  /** Art's list, which Lot joined and then Sis, in that order. */
   function joint() {
     const db = makeDb()
     const art = addUser(db, 'art')
@@ -336,10 +329,8 @@ describe('removing a co-owner', () => {
     removeOwner(db, art.id, A, lot.id)
     expect(getListView(db, A, lot.id)).toMatchObject({ viewerOwnsList: false, owners: ['Art', 'Sis'] })
     expect(listOwnedLists(db, lot.id).map(list => list.token)).toEqual([L])
-    // She keeps only the wish that is also on a list of her own.
     expect(ownerIds(db, game.id)).toContain(lot.id)
     expect(ownerIds(db, book.id)).not.toContain(lot.id)
-    // What she showed her friend of this list was hers to show.
     expect(listShownLists(db, mom.id)).toEqual([])
     expectOwnersSettled(db)
   })
@@ -361,7 +352,6 @@ describe('removing a co-owner', () => {
     expect(codeOf(() => removeOwner(db, mom.id, A, lot.id))).toBe('not_found')
     expect(codeOf(() => removeOwner(db, art.id, 'no-such-list-token-00', lot.id))).toBe('not_found')
     expect(getListView(db, A, art.id)).toMatchObject({ owners: ['Art', 'Lot', 'Sis'] })
-    // The second owner may remove the third.
     removeOwner(db, lot.id, A, sis.id)
     expect(getListView(db, A, art.id)).toMatchObject({ owners: ['Art', 'Lot'] })
   })
@@ -379,7 +369,6 @@ describe('removing a co-owner', () => {
     }
     expect(getListView(db, A, lot.id)).toMatchObject({ viewerOwnsList: false })
 
-    // An invitation that waited for someone before they came in another way goes too.
     acceptFriendLink(db, mom.id, makeFriendLink(db, art.id).token)
     sendInvite(db, art.id, A, { kind: 'list' }, [mom.id])
     const waiting = listNotices(db, mom.id).find(notice => notice.kind === 'sent_list')!.invite!

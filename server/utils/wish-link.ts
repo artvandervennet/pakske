@@ -8,29 +8,12 @@ import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, keepCover } 
 import { countHit, isLimited } from './rate-limit'
 import { productCover, productPrice, productTitle } from './shop-import'
 
-// What the first link of a wish gives it: the picture its page names as its cover, what the
-// page says its product costs, and, for a wish that was added as a link alone, the product's
-// name. The page is fetched once for all of it, so a shop is asked once and a link counts once
-// against what an account may have fetched.
-
-/**
- * What a wish still needs of its link: a cover only without a photo of its owner's, a price only
- * without a typed one, a title only when it was added under its shop's name.
- */
 export interface LinkWant { cover: boolean, price: boolean, title?: boolean }
 
-/** `title` is there only when one was asked for. */
 export interface LinkRead { cover: Cover | null, price: Price | null, title?: string | null }
 
-/** A price sits in the page's data, which shops put in the body: further on than the head a cover is named in. */
 const PRICED_PAGE_BYTES = 2 * 1024 * 1024
 
-/**
- * What the page at `address` gives of what is wanted. The picture is fetched only when a cover
- * is wanted, and a picture that can't be had leaves the price standing. Throws a `FetchError`
- * with the reason when the page itself can't be had. The site uses `fetchLink`, which keeps the
- * reason to itself.
- */
 export async function loadLink(address: string, want: LinkWant, options: LinkOptions = {}): Promise<LinkRead> {
   return withinTime({ ...(want.price ? { maxPageBytes: PRICED_PAGE_BYTES } : {}), ...options }, async (fetching) => {
     const bol = await bolLink(address, want, options.bol, fetching)
@@ -44,14 +27,8 @@ export async function loadLink(address: string, want: LinkWant, options: LinkOpt
   })
 }
 
-/** How a link is fetched. `bol` reads a product at bol.com; left out it is the site's own reader, and null is none. */
 export type LinkOptions = Partial<FetchOptions> & { bol?: BolReader | null }
 
-/**
- * What bol.com's API gives of a link to one of its products (bol-product.ts): bol.com turns the
- * server away from those pages. Null when the link is no such page, the site has no keys for the
- * API, or the API gave nothing; the page is tried then, as for any shop.
- */
 async function bolLink(address: string, want: LinkWant, reader: BolReader | null | undefined, fetching: Fetching): Promise<LinkRead | null> {
   const link = bolProductOf(new URL(address))
   const read = link && (reader === undefined ? siteBolReader() : reader)
@@ -63,20 +40,10 @@ async function bolLink(address: string, want: LinkWant, reader: BolReader | null
   return want.title ? { cover, price, title: product.title } : { cover, price }
 }
 
-/** What the page at `address` gives, with nothing where there is nothing to be had, whatever the reason. Never throws. */
 export async function fetchLink(address: string, want: LinkWant, options: LinkOptions = {}): Promise<LinkRead> {
   return loadLink(address, want, options).catch(() => ({ cover: null, price: null }))
 }
 
-/**
- * Fetches the page of `address`, the wish's first link, and puts what it gives on the wish: its
- * cover as the picture, its price as the price, its product's name as the title, each only when
- * wanted. Answers with the wish as
- * it is then, or with null when nothing changed: nothing found, too many fetches by this account
- * lately, or the wish moved on meanwhile. It never throws and never says why, and it answers
- * within `budgetMs` whatever the shop does; what still comes in after that is kept for the next
- * time the list is opened.
- */
 export async function refreshLink(
   db: Db,
   userId: number,
@@ -99,13 +66,13 @@ export async function refreshLink(
       try {
         wish = setWishTitle(db, userId, token, wishId, address, read.title)
       }
-      catch { /* the wish is gone or no longer theirs */ }
+      catch {}
     }
     if (want.price && read.price) {
       try {
         wish = setWishPrice(db, userId, token, wishId, address, read.price) ?? wish
       }
-      catch { /* the wish is gone or no longer theirs */ }
+      catch {}
     }
     // The cover is saved last, so its answer is the wish with the price on it too.
     if (want.cover && read.cover) wish = await keepCover(db, userId, token, wishId, address, read.cover) ?? wish

@@ -1,5 +1,3 @@
-// Turns a failed API call into sentences. The server answers with a code (and a code per
-// field); the words come from the locale files, under `errors.*` and `fields.*`.
 export function useApiError() {
   const { t, te } = useI18n()
 

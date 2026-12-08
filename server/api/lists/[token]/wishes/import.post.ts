@@ -3,9 +3,6 @@ import { addWishes } from '../../../../domain/wishes'
 
 const WINDOW = 10 * 60 * 1000
 
-// The wishes chosen from what an import found, put on a list of the person's own: all of them
-// or none. Their pictures are fetched afterwards, for as long as the request may wait; the rest
-// come in later. Ten times in ten minutes, since each is up to a hundred pictures to fetch.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const token = tokenParam(event)

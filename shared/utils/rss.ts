@@ -1,28 +1,19 @@
 import { xmlEscape } from './xml'
 
-// An RSS 2.0 feed, written out by hand like the sitemap (seo.ts). A list's feed and the
-// changelog's are both made here.
-
 export type RssItem = {
   title: string
-  /** The page that shows it, as a whole address. */
   link: string
-  /** What tells a reader it has this item already. It stays the same when the item's text or the site's address changes. */
   guid: string
   date: Date
-  /** The item's text as HTML. */
   html?: string
   categories?: string[]
 }
 
 export type RssFeed = {
   title: string
-  /** The page the feed is of, as a whole address. */
   link: string
   description: string
-  /** Such as "nl-BE". */
   language: string
-  /** The feed's own address. */
   self: string
   items: RssItem[]
 }

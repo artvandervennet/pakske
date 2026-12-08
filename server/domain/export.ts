@@ -10,23 +10,15 @@ import { DomainError } from './errors'
 import { inListOrder, onListNow } from './placement'
 import { sectionsOf } from './sections'
 
-// Everything the site keeps about one person, for that person to download: the copy the privacy
-// page promises. It holds what they put here and what the site recorded about them, and nothing
-// the pages themselves keep from them: not who gives their wishes, not who wrote to their
-// lists, not whether someone declined what they sent, and nobody else's email address. Other
-// people appear by the name the person already sees on the site.
-
 const iso = (moment: Date | null) => moment?.toISOString() ?? null
 const picture = (file: string | null) => file ? `/uploads/${file}` : null
 
-/** The copy of an account's data. `at` is the moment it says it was made. */
 export function exportAccount(db: Db, userId: number, at = new Date()) {
   const me = db.select().from(users).where(eq(users.id, userId)).get()
   if (!me) throw new DomainError('not_found')
   const nameOf = (id: number | null) => id === null
     ? null
     : db.select({ name: users.displayName }).from(users).where(eq(users.id, id)).get()?.name ?? null
-  // The title of a list that still exists; a deleted one is only a moment in a row of theirs.
   const liveTitle = (title: string, deletedAt: Date | null) => deletedAt === null ? title : null
 
   const mine = db.select({ id: lists.id, title: lists.title, note: lists.note, token: lists.token, createdAt: lists.createdAt }).from(lists)
@@ -116,7 +108,6 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
         .map(row => ({ from: row.name, declined: row.status === 'declined', sentAt: iso(row.sentAt) })),
     },
     links: {
-      // What was sent to a friend says nothing about their answer, as on the site.
       made: db.select({ kind: invites.kind, mode: invites.mode, title: lists.title, deletedAt: lists.deletedAt, sentTo: invites.sentTo, madeAt: invites.createdAt, expiresAt: invites.expiresAt })
         .from(invites).innerJoin(lists, eq(lists.id, invites.listId))
         .where(eq(invites.createdBy, userId)).orderBy(asc(invites.id)).all()
@@ -138,8 +129,6 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
         list: mine.find(list => list.id === row.listId)?.title ?? null,
         drew: nameOf(row.givesTo),
       })),
-    // What happened and to what, as the row has it. Who did it is left to the site, which
-    // decides per notice whether a name may be shown.
     notices: db.select({ kind: notices.kind, title: notices.title, at: notices.createdAt, seenAt: notices.seenAt }).from(notices)
       .where(eq(notices.userId, userId)).orderBy(asc(notices.createdAt)).all()
       .map(row => ({ kind: row.kind, about: row.title, at: iso(row.at), seenAt: iso(row.seenAt) })),

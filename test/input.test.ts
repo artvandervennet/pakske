@@ -145,7 +145,6 @@ describe('a group someone submits', () => {
 describe('the group a new wish goes into', () => {
   it('is a group’s id, or left out for none', () => {
     expect(wishInput.parse({ title: 'Boek', section: 7 }).section).toBe(7)
-    // A title that stands in for the page's own, which the first link's page may replace.
     expect(wishInput.parse({ title: 'shop.example', urls: ['https://shop.example/lamp'], titleFromLink: true }).titleFromLink).toBe(true)
     expect(wishInput.safeParse({ title: 'Boek', titleFromLink: 'yes' }).success).toBe(false)
     expect(wishInput.parse({ title: 'Boek' })).not.toHaveProperty('section')
@@ -228,7 +227,6 @@ describe('a link that shares wishes or a list', () => {
       expect(inviteInput.safeParse({ kind: 'wishes', wishIds: [bad] }).success).toBe(false)
     }
     expect(inviteInput.safeParse({ kind: 'list', wishIds: [1] }).success).toBe(false)
-    // A list is only ever shared together.
     expect(inviteInput.safeParse({ kind: 'list', mode: 'copy' }).success).toBe(false)
     expect(inviteInput.safeParse({ kind: 'other' }).success).toBe(false)
   })
@@ -253,7 +251,6 @@ describe('a link that shares wishes or a list', () => {
     for (const bad of [0, -1, 1.5, '3']) {
       expect(acceptInput.safeParse({ list: 'abc', wishIds: [bad] }).success).toBe(false)
     }
-    // A link to a list takes the whole list: there is nothing to choose.
     expect(acceptInput.safeParse({ wishIds: [3] }).success).toBe(false)
   })
 })

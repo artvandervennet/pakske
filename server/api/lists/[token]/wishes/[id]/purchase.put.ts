@@ -1,7 +1,6 @@
 import { purchaseInput } from '../../../../../../shared/schemas/input'
 import { setPurchase } from '../../../../../domain/purchases'
 
-// An owner may tick their own wish too. A refusal is only a code, so it names nobody and gives no number.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const token = tokenParam(event)

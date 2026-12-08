@@ -29,7 +29,6 @@ async function rejection(promise: Promise<unknown>): Promise<string | undefined>
   }
 }
 
-/** Art, Lotte and Mom, each with an account at Firebase and here, and the list every account starts with. */
 async function setup() {
   const db = makeDb()
   const fake = fakeIdentity()
@@ -40,13 +39,11 @@ async function setup() {
   const art = await join('Art')
   const lot = await join('Lotte')
   const mom = await join('Mom')
-  // `null` leaves the password out, as a request without one does.
   const remove = (who: { id: number, refreshToken: string }, password: string | null = PASSWORD) =>
     deleteAccount(db, fake.identity, findUserById(db, who.id)!, who.refreshToken, password ?? undefined, legacyCheck)
   return { db, ...fake, art, lot, mom, remove }
 }
 
-/** Live lists nobody owns. An account takes the lists it owns alone along, so there should be none. */
 function ownerlessLists(db: Db): string[] {
   return db.select({ title: lists.title, owner: listOwners.userId }).from(lists)
     .leftJoin(listOwners, eq(listOwners.listId, lists.id))
@@ -83,12 +80,10 @@ describe('deleting an account', () => {
     addNote(db, mom.first, book.id, lot.id, 'Ik neem de derde.')
     await remove(art)
     expect(purchaseRows(db, book.id)).toEqual([{ userId: lot.id, quantity: 1 }])
-    // Both notes were written in the same moment, so they are looked up by what they say.
     expect(db.select({ body: notes.body, userId: notes.userId }).from(notes).orderBy(notes.body).all()).toEqual([
       { body: 'Ik haal ze in de stad.', userId: null },
       { body: 'Ik neem de derde.', userId: lot.id },
     ])
-    // Mom's own page is as it was, and Lotte sees room for two again.
     expect(wishIn(getListView(db, mom.first, mom.id), book.id)).toMatchObject({ role: 'owner', mine: 0 })
     const forLotte = wishIn(getListView(db, mom.first, lot.id), book.id) as BuyerWish
     expect(forLotte).toMatchObject({ bought: 1, purchases: [{ name: 'Lotte', quantity: 1 }] })
@@ -110,7 +105,6 @@ describe('deleting an account', () => {
     expect(ownerIds(db, mand.id)).toEqual([lot.id])
     expect(listOwnedLists(db, lot.id).map(list => list.title)).toEqual(['Samen', 'Verlanglijst'])
     expectOwnersSettled(db)
-    // The list Art had alone went with him: no list is left without an owner.
     expect(ownerlessLists(db)).toEqual([])
   })
 
@@ -121,13 +115,10 @@ describe('deleting an account', () => {
     setPurchase(db, art.first, sokken.id, mom.id, 1)
     addNote(db, art.first, sokken.id, mom.id, 'Maat 43.')
     await remove(art)
-    // The link shows nothing of it any more, to a visitor or to someone who ticked nothing.
     for (const viewer of [null, lot.id]) expect(getListView(db, art.first, viewer)?.wishes ?? []).toEqual([])
-    // Mom was getting the socks: she still finds them, gone from the list, with what she wrote.
     const forMom = getListView(db, art.first, mom.id)!
     expect(forMom).toMatchObject({ deleted: true, owners: [], viewerOwnsList: false })
     expect(forMom.wishes).toMatchObject([{ id: sokken.id, role: 'buyer', removed: true, mine: 1, notes: [{ author: 'Mom', body: 'Maat 43.' }] }])
-    // Both wishes are deleted with their list, and nobody owns them.
     for (const wish of [sokken, trui]) {
       expect(db.select().from(wishes).where(eq(wishes.id, wish.id)).get()!.deletedAt).not.toBeNull()
       expect(ownerIds(db, wish.id)).toEqual([])
@@ -144,7 +135,6 @@ describe('deleting an account', () => {
     linkWish(db, lot.id, art.first, spel.id, { list: lot.first })
     expect(ownerIds(db, spel.id)).toEqual([art.id, lot.id])
     await remove(art)
-    // The joint wish is Lotte's alone now, on her list; the one only Art had went with his list.
     expect(ownerIds(db, spel.id)).toEqual([lot.id])
     expect(wishIn(getListView(db, lot.first, lot.id), spel.id)).toMatchObject({ role: 'owner', title: 'Bordspel', coOwners: [] })
     expect(titles(getListView(db, lot.first, mom.id))).toEqual(['Bordspel'])
@@ -181,14 +171,11 @@ describe('deleting an account', () => {
 
     const again = await register(db, identity, { email: 'art@example.test', displayName: 'Art', password: PASSWORD })
     expect(again.user.id).not.toBe(art.id)
-    // Its own first list, and none of the old ones.
     const mine = listOwnedLists(db, again.user.id)
     expect(mine).toMatchObject([{ title: 'Verlanglijst', wishes: 0 }])
     expect(mine[0]!.token).not.toBe(art.first)
-    // The old list went with the old account: its link shows him nothing of it either.
     expect(getListView(db, art.first, again.user.id)?.wishes ?? []).toEqual([])
     expect(ownerIds(db, sokken.id)).toEqual([])
-    // The note he wrote before is nobody's, and what he ticked is not back.
     expect(wishIn(getListView(db, mom.first, again.user.id), book.id)).toMatchObject({
       mine: 0,
       bought: 0,
@@ -198,7 +185,6 @@ describe('deleting an account', () => {
   })
 
   it('hands back the pictures nothing points at any more', async () => {
-    // Lotte links Art's wish and gives it another picture; her link keeps Art's for an undo.
     const linked = async () => {
       const world = await setup()
       const { db, art, lot } = world
@@ -210,14 +196,12 @@ describe('deleting an account', () => {
     }
     const left = (db: Db) => ({ links: db.select().from(wishLinks).all().length, remembered: db.select().from(linkChanges).all().length })
 
-    // The linker goes: nobody can undo her link any more, so the picture it kept is free.
     const hers = await linked()
     expect(await hers.remove(hers.lot)).toEqual({ unused: ['old.png'] })
     expect(wishIn(getListView(hers.db, hers.art.first, hers.art.id), hers.spel.id)).toMatchObject({ image: '/uploads/new.png', coOwners: [] })
     expect(listNotices(hers.db, hers.art.id)).toEqual([])
     expect(left(hers.db)).toEqual({ links: 0, remembered: 0 })
 
-    // The earlier owner goes: his was the only notice that could undo it, so the same holds.
     const his = await linked()
     expect(await his.remove(his.art)).toEqual({ unused: ['old.png'] })
     expect(wishIn(getListView(his.db, his.lot.first, his.lot.id), his.spel.id)).toMatchObject({ image: '/uploads/new.png' })
@@ -246,7 +230,6 @@ describe('deleting an account', () => {
     expect(accounts).toHaveLength(1)
     expect(findUserById(db, lotte.user.id)).toBeDefined()
     tooOld.clear()
-    // A fresh login that Firebase still refuses.
     refusing.add(lotte.login.uid)
     expect(await rejection(remove(lotte.login.refreshToken))).toBe('reauth_needed')
     expect(findUserById(db, lotte.user.id)).toBeDefined()
@@ -256,15 +239,12 @@ describe('deleting an account', () => {
     expect(findUserById(db, lotte.user.id)).toBeUndefined()
   })
 
-  // The server stopped between the two halves, or a backup from before the deletion was put back.
   it('finishes a deletion whose Firebase half already happened, on the word of the login cookie', async () => {
     const { db, accounts, art, lot, remove } = await setup()
     accounts.splice(accounts.findIndex(account => account.email === 'art@example.test'), 1)
-    // No password can check out any more, and none is needed: the account at Firebase is gone.
     await remove(art, null)
     expect(findUserById(db, art.id)).toBeUndefined()
     expect(ownerlessLists(db)).toEqual([])
-    // Someone else's cookie finishes nothing of Art's, and their own account still needs its password.
     expect(await rejection(remove(lot, null))).toBe('wrong_password')
     expect(findUserById(db, lot.id)).toBeDefined()
   })

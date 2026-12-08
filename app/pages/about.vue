@@ -1,12 +1,8 @@
 <script setup lang="ts">
-// What Pakske is and what it does, for anyone, logged in or not. Only the footer links here.
-// A band per subject, in Gesso's paints 1 to 8 in turn, built from an outline of sentences
-// (shared/utils/about.ts).
 const { t } = useI18n()
 const localePath = useLocalePath()
 
 useHead({ title: () => t('about.title') })
-// In a search result and a chat app: what Pakske is, in the page's own first sentence.
 usePreview(() => ({ title: t('about.title'), description: t('about.what.site') }))
 </script>
 

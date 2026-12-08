@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Checks the HTTP API as four people (art owns a list; mom and sis buy from it; lot shares wishes
-# and a list with art; the four draw names in a Secret Santa) and as visitors who aren't logged
-# in. Needs a server with an empty database:
+# Needs a server with an empty database:
 #
 #   NUXT_DATA_DIR=$(mktemp -d) pnpm dev --port 3112   # in one terminal (stop any other `pnpm dev` first)
 #   test/api-check.sh http://localhost:3112           # in another
-#
-# Prints one line per check and exits 1 if any failed.
 set -u
 BASE=${1:-http://localhost:3112}
 TMP=$(mktemp -d)
@@ -14,7 +10,6 @@ FAILED=0
 BODY="$TMP/body"
 curl -s -o /dev/null "$BASE/api/health" || { echo "No server at $BASE. See the top of this file."; exit 1; }
 
-# req <who> <method> <path> [json]  → sets STATUS, leaves the response in $BODY
 req() {
   local who=$1 method=$2 path=$3 data=${4-}
   local args=(-s -o "$BODY" -w '%{http_code}' -X "$method" -b "$TMP/$who.jar" -c "$TMP/$who.jar")
@@ -22,11 +17,10 @@ req() {
   if [ -z "$data" ] && [ "$method" != GET ] && [ "$method" != DELETE ]; then args+=(-H 'Content-Length: 0'); fi
   STATUS=$(curl "${args[@]}" "$BASE$path")
 }
-# upload <who> <path> <file>  → PUTs the file as the form field "image"
 upload() { STATUS=$(curl -s -o "$BODY" -w '%{http_code}' -X PUT -b "$TMP/$1.jar" -F "image=@$3" "$BASE$2"); }
 ok()   { echo "ok    $1"; }
 bad()  { echo "FAIL  $1"; FAILED=1; }
-check() { # check <description> <expected status>
+check() {
   if [ "$STATUS" = "$2" ]; then ok "$1"; else bad "$1: expected $2, got $STATUS: $(head -c 300 "$BODY")"; fi
 }
 # The dev server pretty-prints JSON, so compare with all whitespace removed.
@@ -35,26 +29,19 @@ flat() { tr -d ' \n\t' < "$BODY"; }
 has()  { if flat | grep -qF -- "$(printf %s "$2" | tr -d ' ')"; then ok "$1"; else bad "$1: \"$2\" not in: $(flat | head -c 400)"; fi; }
 lacks() { if flat | grep -qF -- "$(printf %s "$2" | tr -d ' ')"; then bad "$1: found \"$2\""; else ok "$1"; fi; }
 json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);console.log(eval("v"+process.argv[1]))})' "$1" < "$BODY"; }
-# lines <file>: the JSON one field per line, so `diff` shows what changed whichever server sent it.
-# The production server sends JSON on one line.
 lines() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(JSON.parse(s),null,2)))' < "$1"; }
-# What an error answer says beyond the request's own address, its status and the dev server's stack.
 said() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const {url,statusCode,stack,...rest}=JSON.parse(s);console.log(JSON.stringify(rest))})' < "$BODY"; }
 jar_has() { grep -q -- "$2" "$TMP/$1.jar" 2>/dev/null; }
-same() { # same <description> <json expression> <expected>
+same() {
   local got; got=$(json "$2" 2>/dev/null)
   if [ "$got" = "$3" ]; then ok "$1"; else bad "$1: expected $3, got \"$got\""; fi
 }
-# status_of <path>: the status of a plain GET, for files
 status_of() { STATUS=$(curl -s -o "$BODY" -w '%{http_code}' "$BASE$1"); }
-# preview <path>: the page a chat app gets when someone sends that link: no login, and on to
-# wherever the site sends it.
 preview() { STATUS=$(curl -s -L -o "$BODY" -w '%{http_code}' -A WhatsApp "$BASE$1"); }
 
 register() { req "$1" POST /api/auth/register "{\"email\":\"$1@example.test\",\"displayName\":\"$2\",\"password\":\"correct horse battery\"}"; }
 login() { req "$1" POST /api/auth/login "{\"email\":\"$2@example.test\",\"password\":\"correct horse battery\"}"; }
 
-# Well-formed, but no list has it.
 UNKNOWN=AAAAAAAAAAAAAAAAAAAAAA
 printf '\x89PNG\r\n\x1a\n0000000000000000' > "$TMP/pic.png"
 
@@ -147,7 +134,6 @@ req mom PUT "/api/lists/$UNKNOWN/wishes/$PLUGS/purchase" '{"quantity":1}'; check
 req mom DELETE "/api/lists/$UNKNOWN/wishes/$PLUGS/purchase"; check "removing a purchase under an unknown token" 404
 req mom POST "/api/lists/$UNKNOWN/wishes/$PLUGS/notes" '{"body":"x"}'; check "a note under an unknown token" 404
 
-# What the owner and a visitor get before anyone bought anything. Compared again further down.
 req art GET "/api/lists/$TOKEN"; cp "$BODY" "$TMP/owner-before"
 req anon GET "/api/lists/$TOKEN"; cp "$BODY" "$TMP/anon-before"
 
@@ -207,8 +193,6 @@ curl -s -D "$TMP/headers" -o /dev/null -b "$TMP/art.jar" "$BASE/api/lists/$TOKEN
 if grep -qi 'cache-control: private, no-store' "$TMP/headers"; then ok "the list is never cached"; else bad "cache-control missing"; fi
 
 echo "── the page Nuxt renders for each viewer"
-# The page carries the API's answer in its HTML. Fetched as a page, it may hold no more than the API gave.
-# page <who> [token]: the page of art's first list unless another token is given.
 page() { STATUS=$(curl -s -o "$BODY" -w '%{http_code}' -b "$TMP/$1.jar" -c "$TMP/$1.jar" "$BASE/l/${2:-$TOKEN}"); }
 page art; check "art opens the page of his list" 200
 for secret in Moeke Zus geheimpje; do lacks "… and the HTML has no '$secret'" "$secret"; done
@@ -289,7 +273,6 @@ req sis PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1}'; check "
 req sis PUT "/api/lists/$TOKEN/wishes/$PLUGS/purchase" '{"quantity":2}'; check "sis cannot raise on the lowered wish" 409
 req mom PUT "/api/lists/$TOKEN/wishes/$PLUGS/purchase" '{"quantity":1}'; check "mom can lower on the lowered wish" 204
 
-# Deleting with "gone for everyone right away": whoever bought it doesn't keep seeing it either.
 req art POST "/api/lists/$TOKEN/wishes" '{"title":"Kaarsje"}'; CANDLE=$(json .id)
 req art POST "/api/lists/$TOKEN/wishes" '{"title":"Zeepje"}'; SOAP=$(json .id)
 req mom PUT "/api/lists/$TOKEN/wishes/$CANDLE/purchase" '{"quantity":1}'; check "mom buys the candle" 204
@@ -328,7 +311,6 @@ req art DELETE "/api/lists/$TOKEN/wishes/$PLUGS/image"; check "art removes the i
 STATUS=$(curl -s -o "$BODY" -w '%{http_code}' "$BASE$IMAGE"); check "the removed image is gone" 404
 
 echo "── an import from a shop"
-# On a list of its own, deleted afterwards, so art's lists stay as the checks below expect.
 req art POST /api/lists '{"title":"Import"}'; IMPORT=$(json .token)
 req art POST /api/import/read '{"text":"een fiets, zonder link"}'; check "a paste without a link is read, and gives nothing" 200; has "… no wishes" '"items":[]'; has "… and no unread links" '"unread":[]'
 req art POST /api/import/read '{"text":"kijk: https://example.test/lamp."}'; check "a link to a shop that doesn't exist is read" 200; has "… and comes back as unread" '"unread":["https://example.test/lamp"]'
@@ -345,7 +327,6 @@ req art GET "/api/lists/$IMPORT"; lacks "… and none of those went on" 'Onderge
 req art DELETE "/api/lists/$IMPORT"; check "art deletes the import list" 204
 
 echo "── several links, and the first link's cover"
-# On a list of its own, deleted afterwards, so art's lists stay as the checks below expect.
 req art POST /api/lists '{"title":"Links"}'; LINKS=$(json .token)
 req art POST "/api/lists/$LINKS/wishes" '{"title":"Lamp","urls":["https://example.test/lamp","https://example.org/lamp"]}'; check "art adds a wish with two links" 201; LAMPLINKS=$(json .id)
 has "… and gets them back in order" '"urls":["https://example.test/lamp","https://example.org/lamp"]'; has "… without a cover, as that shop doesn't exist" '"image":null'
@@ -354,15 +335,12 @@ req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://a.test/1"
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://a.test/1","https://a.test/1"]}'; check "the same link twice is refused" 422; has "… with the code duplicate_link" '"urls":"duplicate_link"'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://a.test/1","javascript:alert(1)"]}'; check "a javascript: link among them is refused" 422; has "… with the code invalid_url" '"urls":"invalid_url"'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":"https://a.test/1"}'; check "links that are not a list are refused" 422
-# A price: an owner types one, everyone who sees the wish gets it, and it stays when the links change.
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":{"cents":4999,"currency":"EUR"}}'; check "art types a price" 200; has "… and gets it back as a typed one" '"price":{"cents":4999,"currency":"EUR","fromLink":false}'
 req anon GET "/api/lists/$LINKS"; has "… which a visitor sees too" '"price":{"cents":4999,"currency":"EUR","fromLink":false}'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"urls":["https://example.test/lamp"]}'; has "… and which stays when the first link changes" '"price":{"cents":4999,"currency":"EUR","fromLink":false}'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":"49,99"}'; check "a price that is no amount in cents is refused" 422; has "… with the code invalid_price" '"price":"invalid_price"'
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":{"cents":4999,"currency":"EUR","fromLink":true}}'; check "… and so is one that says where it came from" 422
 req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" '{"price":null}'; check "art takes the price off" 200; has "… and the wish has none, as that shop doesn't exist" '"price":null'
-# The server never fetches from itself or the network it stands in. The link is saved all the same,
-# and the answer says nothing about why there is no picture.
 for inside in "$BASE/" "http://127.0.0.1/" "http://localhost/" "http://192.168.1.1/" "http://169.254.169.254/latest/meta-data/" "http://[::1]/" "http://2130706433/"; do
   req art PATCH "/api/lists/$LINKS/wishes/$LAMPLINKS" "{\"urls\":[\"$inside\"]}"; check "art links to $inside" 200
   has "… and it is saved" '"urls":["'; has "… without a picture" '"image":null'; has "… and nothing marked as a cover" '"imageFromLink":false'; has "… and without a price" '"price":null'
@@ -792,7 +770,6 @@ req mom POST "/api/santa/$SANTA/join" '{}'; check "joining says which list, or n
 req mom POST "/api/santa/$SANTA/join" "{\"list\":\"$SL_art\"}"; check "… and never someone else's list" 404
 req mom POST "/api/santa/$SANTA/join" "{\"list\":\"$SL_mom\"}"; check "mom joins with her list" 204
 req art GET /api/notices; has "art is told that mom joined" '"kind":"santa_joined"'; has "… with where the group is" "\"santa\":\"$SANTA\""
-# The lists the members put in are shown to every member, without anyone sending a link.
 req mom GET "/api/santa/$SANTA"; same "the group has everyone's list beside their name" ".members.map(m=>m.list&&m.list.token).join()" "$SL_art,$SL_mom"
 req mom GET /api/lists; same "mom finds art's list among those of others, with the group's name" ".opened.filter(l=>l.token==='$SL_art').map(l=>l.santa.join()).join()" Kerst
 req art GET /api/home; same "… and art finds hers on his home page" ".opened.filter(l=>l.token==='$SL_mom').length" 1
@@ -820,8 +797,6 @@ req lot POST "/api/santa/$SANTA/leave"; check "lot leaves" 204
 req lot POST "/api/santa/$SANTA/join" "{\"list\":\"$SL_lot\"}"; check "… and joins again with the link" 204
 req art POST "/api/santa/$SANTA/draw"; check "art draws the names" 204
 req art POST "/api/santa/$SANTA/draw"; check "… once" 409; has "… with the code santa_drawn" santa_drawn
-# everyone_drew <who…>: each of them reads the group, finds one name there that isn't their own
-# and nothing about anyone else's, and together the names are the members.
 everyone_drew() {
   local picks="" who me pick
   for who in "$@"; do
@@ -838,7 +813,6 @@ everyone_drew art mom sis lot
 req mom GET /api/notices; has "the members are told the names were drawn" '"kind":"santa_drawn"'
 req eng GET "/api/santa/$SANTA"; has "someone outside reads that the names are drawn" '"state":"drawn"'; lacks "… and nothing about the members" '"pick"'
 req art GET "/api/santa/$SANTA"; MOMID=$(json ".members.find(m=>m.name==='Moeke').id"); PICKLIST=$(json .pick.list.token); PICKNAME=$(json .pick.name)
-# What art ticks for the person he drew is without his name, though his account gives with it.
 req art GET "/api/lists/$PICKLIST"; check "art opens the list of the person he drew" 200; same "… which says whose name he drew" ".drewOwners.join()" "$PICKNAME"; GIFT=$(json ".wishes[0].id")
 req art PUT "/api/lists/$PICKLIST/wishes/$GIFT/purchase" '{"quantity":1}'; check "art ticks a wish there" 204
 req eng GET "/api/lists/$PICKLIST"; same "someone else reads no name on it" ".wishes[0].purchases[0].name" null; same "… and nobody's name was drawn by them" ".drewOwners.length" 0
@@ -846,7 +820,6 @@ req art PUT "/api/lists/$PICKLIST/wishes/$GIFT/purchase" '{"quantity":1,"anonymo
 req eng GET "/api/lists/$PICKLIST"; same "… and then it is there" ".wishes[0].purchases[0].name" Art
 req art DELETE "/api/lists/$PICKLIST/wishes/$GIFT/purchase"; check "art takes the tick back" 204
 req eng DELETE "/api/home/opened/$PICKLIST"; check "… and the outsider takes the list off their page again" 204
-# Someone who joins after the draw has no name until the names are drawn again, for everyone.
 req eng POST "/api/santa/$SANTA/join" '{"list":null}'; check "someone joins after the draw" 204
 req eng GET "/api/santa/$SANTA"; has "… without a name" '"waits":"late"'; same "… so nobody to buy for yet" ".pick" null
 req art GET /api/notices; has "art is told to draw again" '"kind":"santa_joined_late"'
@@ -858,7 +831,6 @@ req art POST "/api/santa/$SANTA/draw"; check "art draws the names again" 204
 everyone_drew art mom sis lot eng
 for who in mom sis lot eng; do req $who GET /api/notices; has "$who is told the names were drawn again" '"kind":"santa_redrawn"'; done
 req art POST "/api/santa/$SANTA/draw"; check "with a name for everyone the draw stands" 409; has "… with the code santa_drawn" santa_drawn
-# Anyone can leave or be taken out, also with a name. The draw then no longer counts for anyone.
 req eng POST "/api/santa/$SANTA/leave"; check "someone with a name leaves" 204
 req sis GET "/api/santa/$SANTA"; has "the draw no longer counts for those who stay" '"lapsed":true'; has "… who are all without a name" '"waits":"lapsed"'; same "… and none of them marked as the one who waits" ".members.filter(m=>m.waiting).length" 0
 for who in art mom sis lot; do req $who GET /api/notices; has "$who is told who went" '"kind":"santa_lapsed"'; done
@@ -912,7 +884,6 @@ req art DELETE /api/lists/$ASK '{}'; check "art deletes the list" 204
 req mom POST /api/lists/$ASK/messages '{"body":"Nog iets"}'; check "a deleted list takes no message" 404
 
 echo "── groups on a list"
-# On a list of its own, so art's other lists stay as the checks around this expect.
 req art POST /api/lists '{"title":"Sinterklaas"}'; check "art makes a list for it" 201; GROUPLIST=$(json .token)
 req art POST "/api/lists/$GROUPLIST/wishes" '{"title":"Chocoladeletter"}'; check "… with a wish" 201; LETTER=$(json .id)
 req art POST "/api/lists/$GROUPLIST/sections" '{"title":"Spelletjes"}'; check "art makes a group" 201; GAMES=$(json .id); has "… which opens unfolded" '"folded":false'
@@ -935,7 +906,6 @@ same "… but keeps both wishes, without a group, in the order they had" ".wishe
 req art DELETE "/api/lists/$GROUPLIST"; check "art deletes the list again" 204
 
 echo "── a new link"
-# On a list of its own, so art's other lists stay as the checks around this expect.
 req art POST /api/lists '{"title":"Nieuwjaar"}'; check "art makes a list for it" 201; RELIST=$(json .token)
 req art POST "/api/lists/$RELIST/wishes" '{"title":"Kaarsen","quantity":3}'; check "… with a wish asked for three times" 201; CANDLES=$(json .id)
 req art POST "/api/lists/$RELIST/wishes" '{"title":"Slingers"}'; check "… and another" 201; GARLAND=$(json .id)
@@ -1001,7 +971,6 @@ req weg GET /api/me; check "wendy is still there" 200
 req weg DELETE /api/me '{"currentPassword":"correct horse battery"}'; check "with her password, wendy deletes her account" 204
 req weg GET /api/me; check "her login went with it" 401
 login weg2 weg; check "… and nobody logs into it again" 401
-# Her list goes with her, as if she had deleted it herself.
 req anon GET "/api/lists/$WEGLIST"; check "a visitor no longer gets her list" 404
 req sis GET "/api/lists/$WEGLIST"; check "sis, who bought nothing from it, is told it was deleted" 200; has "… and that is all" '"deleted":true'; same "… with none of its wishes" ".wishes.length" 0
 req mom GET "/api/lists/$WEGLIST"; check "mom, who bought from it, still gets it" 200; has "… marked as deleted" '"deleted":true'; has "… with nobody's name on it" '"owners":[]'
@@ -1009,12 +978,10 @@ same "… with what she bought" ".wishes.find(w=>w.id===$BIKE).mine" 1
 req mom PATCH "/api/lists/$WEGLIST" '{"title":"Van mij"}'; check "nobody can rename it" 404
 req mom PATCH "/api/lists/$WEGLIST/wishes/$BIKE" '{"title":"Step"}'; check "… or change a wish on it" 404
 req mom DELETE "/api/lists/$WEGLIST/wishes/$BIKE/purchase"; check "mom can take back what she bought" 204
-# What she ticked goes, and what she wrote stays without her name.
 req sis GET "/api/lists/$MOMLIST"; same "what wendy was getting from mom's list is free again" ".wishes.find(w=>w.id===$TEA).bought" 0
 same "… and her note is still there" ".wishes.find(w=>w.id===$TEA).notes[0].body" "Ik haal de thee."
 same "… written by nobody" ".wishes.find(w=>w.id===$TEA).notes[0].author" null
 req mom GET "/api/lists/$MOMLIST"; same "… and mom's own page says what it said" ".wishes.find(w=>w.id===$TEA).mine" 0
-# An account made again with the same address has nothing to do with the old one.
 register weg Wendy; check "wendy registers again with the same address" 201
 req weg GET /api/me/lists; lacks "her old list is not among her lists" "$WEGLIST"; same "… she starts with one list" ".lists.length" 1
 req weg GET "/api/lists/$WEGLIST"; check "she opens the old one like anyone else" 200; has "… as a deleted list that isn't hers" '"viewerOwnsList":false'; same "… with none of its wishes" ".wishes.length" 0
@@ -1039,7 +1006,6 @@ for i in 1 2 3 4 5; do req anon POST /api/auth/login '{"email":"sis@example.test
 login anon sis; check "after five wrong passwords the account is locked for a while" 429
 login anon2 mom; check "another account can still log in" 200
 
-# The privacy page says the login cookie starts at the login.
 if jar_has anon nuxt-auth-session; then bad "a visitor who never logged in got a login cookie"; else ok "a visitor who never logged in has no login cookie"; fi
 
 rm -rf "$TMP"

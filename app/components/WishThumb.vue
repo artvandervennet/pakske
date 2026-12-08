@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// The small picture at the start of a row. Without one, a study in two of Gesso's paints.
-// The paints come from the id alone (studyOf), so the server and the browser draw the same one
-// and a wish keeps its colours when the list changes around it.
 const props = defineProps<{ wish: { id: number, image: string | null } }>()
 
 const study = computed(() => {

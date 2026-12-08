@@ -12,7 +12,6 @@ const next = computed(() => safeNextPath(route.query.next, origin))
 
 if (user.value) await navigateTo(next.value ?? localePath('/'))
 
-// Back from Google with a reason it didn't work (server/routes/auth/google.get.ts).
 const { te } = useI18n()
 const googleMessage = computed(() => {
   const code = route.query.google
@@ -26,7 +25,6 @@ const password = useFieldValue('new-password')
 const { form, pending, message, errors, run } = useForm(async () => {
   await $fetch('/api/auth/register', {
     method: 'POST',
-    // The language names the account's first list: "Verlanglijst" or "Wishlist".
     body: { displayName: displayName.value, email: email.value, password: password.value, locale: locale.value },
   })
   // A full page load: everything on screen is then rendered for the person who just registered.
@@ -71,7 +69,6 @@ const { form, pending, message, errors, run } = useForm(async () => {
             >
           </FormField>
           <PasswordField id="new-password" v-model="password" :label="t('auth.password')" :hint="t('auth.passwordHint')" autocomplete="new-password" :minlength="8" :error="errors.password" />
-          <!-- Above the button and Google's, so it is read before either makes the account. -->
           <i18n-t keypath="auth.agree" tag="p" class="form-note" scope="global">
             <template #terms>
               <NuxtLink :to="localePath('/terms')">{{ t('auth.agreeTerms') }}</NuxtLink>

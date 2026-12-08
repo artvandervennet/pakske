@@ -5,16 +5,9 @@ import type { NoticeKind, NoticeView } from '../../shared/schemas/list'
 import { waitingSend } from './invites'
 import { onListNow } from './placement'
 
-// Word for one person inside the site: what other owners did with their wishes and lists, what
-// happened in a Secret Santa group they are in, and that someone wrote to them on a list. They
-// are made by owner actions (linking, unlinking, links used, lists joined, something sent to a
-// friend), by joining, leaving and drawing in a group, and by a message someone chose to write
-// (`./messages`), so nothing a buyer ticks can ever show up here. A notice that someone wrote
-// to a list's owners names nobody.
-// (`./invites` uses `addNotice` and this file its `waitingSend`: each only calls the other's
-// functions, never at load.)
+// `./invites` uses `addNotice` and this file its `waitingSend`: each only calls the other's
+// functions, never at load.
 
-/** Leaves a notice for one person. Runs in the caller's transaction. */
 export function addNotice(db: Db, notice: {
   userId: number
   kind: NoticeKind
@@ -29,12 +22,7 @@ export function addNotice(db: Db, notice: {
   db.insert(notices).values(notice).run()
 }
 
-/**
- * The person's notices, newest first. One about something a friend sent is among them only
- * while that can still be taken.
- */
 export function listNotices(db: Db, userId: number): NoticeView[] {
-  // A profile picture goes to friends only, so the sender's is there when the two are friends.
   const rows = db.select({ notice: notices, actor: users.displayName, imageFile: users.imageFile, friend: friendships.userLow }).from(notices)
     .innerJoin(users, eq(users.id, notices.actorId))
     .leftJoin(friendships, or(
@@ -42,7 +30,6 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
       and(eq(friendships.userHigh, notices.actorId), eq(friendships.userLow, notices.userId)),
     ))
     .where(eq(notices.userId, userId))
-    // Of notices made in the same millisecond, the one inserted last comes first.
     .orderBy(desc(notices.createdAt), desc(sql`${notices}.rowid`))
     .all()
   return rows.flatMap(({ notice, actor, imageFile, friend }) => {
@@ -78,10 +65,6 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
   })
 }
 
-/**
- * Where the notice can take its recipient: a live list of theirs that shows the wish now, or the
- * notice's own list while they still own it. Null when neither is there any more.
- */
 function noticeToken(db: Db, userId: number, wishId: number | null, listId: number | null): string | null {
   if (wishId !== null) {
     const shown = db.select({ token: lists.token }).from(listWishes)
@@ -103,10 +86,6 @@ function noticeToken(db: Db, userId: number, wishId: number | null, listId: numb
   return null
 }
 
-/**
- * Where a "shows you this list" notice leads: the list, while a friend who owns it still shows
- * it to the recipient and they haven't taken it off their page.
- */
 function shownToken(db: Db, userId: number, listId: number | null): string | null {
   if (listId === null) return null
   const shown = db.select({ token: lists.token }).from(listFriends)
@@ -117,11 +96,6 @@ function shownToken(db: Db, userId: number, listId: number | null): string | nul
   return shown?.token ?? null
 }
 
-/**
- * Where a notice about an answer leads when no friend shows the list: the list the person wrote
- * on, while it is among the lists they opened. A list that got a new link since is no longer
- * among them (`relinkList`), so the notice never hands out an address they weren't given.
- */
 function openedToken(db: Db, userId: number, listId: number | null): string | null {
   if (listId === null) return null
   const opened = db.select({ token: lists.token }).from(listVisits)
@@ -131,7 +105,6 @@ function openedToken(db: Db, userId: number, listId: number | null): string | nu
   return opened?.token ?? null
 }
 
-/** Where a notice about a Secret Santa group leads: the group, while the recipient is in it. */
 function santaToken(db: Db, userId: number, groupId: number): string | null {
   const group = db.select({ token: santaGroups.token }).from(santaGroups)
     .innerJoin(santaMembers, eq(santaMembers.groupId, santaGroups.id))
@@ -140,7 +113,6 @@ function santaToken(db: Db, userId: number, groupId: number): string | null {
   return group?.token ?? null
 }
 
-/** How many of the notices `listNotices` gives haven't been seen. */
 export function countUnseen(db: Db, userId: number): number {
   const plain = db.select({ unseen: count() }).from(notices)
     .where(and(eq(notices.userId, userId), isNull(notices.seenAt), isNull(notices.inviteId))).get()!.unseen

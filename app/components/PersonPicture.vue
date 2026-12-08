@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// A person's picture, round: the one they put up, or without one a study in two of Gesso's
-// paints, as a wish without a photo has (WishThumb.vue). The paints come from the account's id
-// alone, so the server and the browser draw the same one and a person keeps their colours.
-// It is decoration beside a name that is always there, so it says nothing to a screen reader.
 const props = defineProps<{ person: { id: number, picture: string | null } }>()
 
 const study = computed(() => {

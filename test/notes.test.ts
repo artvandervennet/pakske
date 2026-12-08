@@ -75,7 +75,6 @@ describe('notes between buyers', () => {
     setPurchase(db, token, wish.id, mom.id, 1)
     deleteWish(db, art.id, token, wish.id)
     expect(codeOf(() => addNote(db, token, wish.id, sis.id, 'Wie houdt hem?'))).toBe('not_found')
-    // The owner's answer stays the one it always is.
     expect(codeOf(() => addNote(db, token, wish.id, art.id, 'Wie houdt hem?'))).toBe('forbidden')
     expect(noteRows()).toEqual([])
   })

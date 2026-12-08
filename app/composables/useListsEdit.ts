@@ -1,22 +1,9 @@
-/**
- * Edit mode on the lists page: tick lists, then delete your own or take other people's off the
- * page. A list is known here by its token, which no two lists share.
- *
- * `each` takes the lists off the page at the press (through the page's `changes`, as
- * `list:<token>`, which the page leaves out) and unticks them; a request per list follows.
- * A refusal brings back exactly the lists it was about, ticked again while edit mode is on and
- * nothing unticked everything meanwhile (another tab), and
- * says why. A list that is gone already (another tab, another owner) counts as done. Once
- * nothing is on its way the page's lists are loaded again. Edit mode stays on.
- */
 export function useListsEdit(options: { changes: PageChanges }) {
   const { parse } = useApiError()
 
   const editing = ref(false)
   const selected = reactive(new Set<string>())
   const error = ref('')
-  // Counts the times everything was unticked (another tab, edit mode left or entered again): a
-  // refusal that comes after that ticks nothing again, as those lists are no longer the choice.
   let cleared = 0
 
   function enter() {
@@ -39,17 +26,13 @@ export function useListsEdit(options: { changes: PageChanges }) {
     error.value = ''
   }
 
-  /** Unticks everything, as when the page shows other lists than the ticked ones. */
   function clear() {
     cleared++
     selected.clear()
     error.value = ''
   }
 
-  /**
-   * The lists go and are unticked at once; resolves once every request is answered. What a
-   * request needs must be read before this is called: it goes out after the press.
-   */
+  /** What a request needs must be read before this is called: it goes out after the press. */
   async function each(tokens: string[], request: (token: string) => Promise<unknown>): Promise<void> {
     if (!tokens.length) return
     error.value = ''
