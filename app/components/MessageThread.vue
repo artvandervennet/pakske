@@ -68,8 +68,10 @@ async function remove(id: string) {
       <li v-for="message in thread.messages" :key="changes.keyOf(message.id)" class="note" :class="{ mine: message.mine }">
         <header>
           <strong>{{ who(message) }}</strong>
-          <NuxtTime :datetime="message.createdAt" :locale="locale" date-style="medium" time-style="short" />
-          <span v-if="message.edited" class="note-edited">{{ t('messages.edited') }}</span>
+          <span class="note-when">
+            <NuxtTime :datetime="message.createdAt" :locale="locale" date-style="medium" time-style="short" />
+            <span v-if="message.edited">({{ t('messages.edited') }})</span>
+          </span>
           <button
             v-if="message.mine && !edits.isOpen(message.id)"
             type="button"
@@ -95,6 +97,7 @@ async function remove(id: string) {
         <EditableText
           v-if="message.mine && edits.isOpen(message.id)"
           class="note-edit"
+          :data-edit="changes.keyOf(message.id)"
           kind="text"
           :value="message.body"
           :label="t('messages.editLabel')"

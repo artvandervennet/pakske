@@ -6,15 +6,14 @@ export function useCommentEdit(root: () => HTMLElement | null, send: (id: string
   const changes = injectListChanges()
   const { parse } = useApiError()
   const open = ref<RowId | null>(null)
-  const refused = ref<{ key: RowId, text: string, reason: string } | null>(null)
 
-  const isOpen = (id: string) => open.value === changes.keyOf(id)
-  const failureOf = (id: string) => (refused.value?.key === changes.keyOf(id) ? refused.value : null)
+  const isOpen = (id: string) => open.value === changes.keyOf(id) || changes.refusedEdits.has(changes.keyOf(id))
+  const failureOf = (id: string) => changes.refusedEdits.get(changes.keyOf(id)) ?? null
 
   async function start(id: string) {
     open.value = changes.keyOf(id)
     await nextTick()
-    root()?.querySelector<HTMLElement>('.note-edit .inline-edit')?.focus()
+    root()?.querySelector<HTMLElement>(`[data-edit="${CSS.escape(String(open.value))}"] .inline-edit`)?.focus()
   }
 
   // The field closes at the press, before the server answers: a refusal opens it again with what was typed.
@@ -25,15 +24,14 @@ export function useCommentEdit(root: () => HTMLElement | null, send: (id: string
     if (failure === null) return null
     const parsed = parse(failure)
     const reason = parsed.fields.body ?? parsed.message
-    refused.value = { key, text, reason }
-    open.value = key
+    changes.refusedEdits.set(key, { text, reason })
     return reason
   }
 
   async function done(id: string, how: 'enter' | 'escape' | 'blur') {
     const key = changes.keyOf(id)
     if (open.value === key) open.value = null
-    if (refused.value?.key === key) refused.value = null
+    changes.refusedEdits.delete(key)
     if (how === 'blur') return
     await nextTick()
     root()?.querySelector<HTMLElement>(`[data-edits="${CSS.escape(String(key))}"]`)?.focus()

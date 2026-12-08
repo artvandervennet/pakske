@@ -427,11 +427,14 @@ export function useListChanges(options: {
   }
 
   const cardErrors = reactive(new Map<number, string>())
+  // Kept here, not in the component: the wish can be folded before the server answers.
+  const refusedEdits = reactive(new Map<RowId, { text: string, reason: string }>())
 
   return {
     list,
     servedAt,
     cardErrors,
+    refusedEdits,
     drafts,
     refused,
     renameList,

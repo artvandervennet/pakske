@@ -60,8 +60,10 @@ async function remove(id: string) {
       <li v-for="note in wish.notes" :key="changes.keyOf(note.id)" class="note">
         <header>
           <strong>{{ note.mine ? t('purchase.you') : note.author ?? t('purchase.someone') }}</strong>
-          <NuxtTime :datetime="note.createdAt" :locale="locale" date-style="medium" time-style="short" />
-          <span v-if="note.edited" class="note-edited">{{ t('notes.edited') }}</span>
+          <span class="note-when">
+            <NuxtTime :datetime="note.createdAt" :locale="locale" date-style="medium" time-style="short" />
+            <span v-if="note.edited">({{ t('notes.edited') }})</span>
+          </span>
           <button
             v-if="note.mine && !edits.isOpen(note.id)"
             type="button"
@@ -87,6 +89,7 @@ async function remove(id: string) {
         <EditableText
           v-if="note.mine && edits.isOpen(note.id)"
           class="note-edit"
+          :data-edit="changes.keyOf(note.id)"
           kind="text"
           :value="note.body"
           :label="t('notes.editLabel')"
