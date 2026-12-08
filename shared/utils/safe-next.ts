@@ -1,9 +1,3 @@
-/**
- * The path to go to after logging in, taken from `?next=`, or null when it isn't a path on
- * this site. The value is resolved the way a browser would resolve it and must land on our
- * own origin: `//evil.example`, `/\evil.example` and `/<tab>/evil.example` all look like
- * paths and all lead somewhere else.
- */
 export function safeNextPath(value: unknown, origin: string): string | null {
   if (typeof value !== 'string' || !value.startsWith('/')) return null
   // A browser would quietly repair these. Nothing this site links to contains them.

@@ -1,7 +1,5 @@
 # syntax=docker/dockerfile:1
-# Builds and runs Pakske as a plain Node server. Both stages use the same Debian base,
-# so the SQLite driver's prebuilt binary matches. On a Raspberry Pi this needs a 64-bit OS
-# (`uname -m` says aarch64).
+# Both stages use the same Debian base, so the SQLite driver's prebuilt binary matches.
 
 FROM node:26-bookworm-slim AS build
 WORKDIR /app
@@ -18,7 +16,6 @@ ENV NODE_ENV=production \
     NUXT_DATA_DIR=/data
 WORKDIR /app
 COPY --from=build /app/.output ./.output
-# Read from disk when the server starts, so they live beside the server, not inside it.
 COPY --from=build /app/server/db/migrations ./server/db/migrations
 COPY --from=build /app/scripts ./scripts
 RUN mkdir /data && chown node:node /data

@@ -1,8 +1,3 @@
-/* Sharing wishes: the dialog on a list, and the page a share link opens. Written against Gesso's role tokens, like app.css. */
-
-/* ── The dialog ───────────────────────────────────────────────────────────
-   Two ways of sharing, each a row with its round button, its name and one line that says what
-   it means. The chosen one takes the accent's wash, like the chosen list in the list chooser. */
 .share-modes { display: grid; gap: var(--space-2); min-inline-size: 0; margin-inline: 0; padding: 0; border: 0; }
 :is(.share-modes-legend, .invite-pick-legend) {
   padding: 0;
@@ -17,11 +12,9 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-chip);
   box-shadow: inset 0 0 0 1px var(--rule);
-  /* Only the name is in the label's weight; the line under it reads as plain text. */
   font-weight: var(--weight-regular);
   cursor: pointer;
 }
-/* The round button stands beside the name, on the name's line. */
 .share-mode input {
   inline-size: 1.1rem;
   block-size: 1.1rem;
@@ -36,33 +29,22 @@
 .share-mode:has(input:checked) { background: var(--accent-wash); box-shadow: inset 0 0 0 2px var(--accent); }
 .share-mode:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .share-mode input:focus-visible { outline: none; }
-/* The friends it can go to, under the choice of how, named like that choice. */
 .share-people { display: grid; }
 .share-people > .share-modes-legend { margin-block-start: 0; }
 
-/* ── The page a share link opens ──────────────────────────────────────────
-   What will happen, the wishes with a box each, the list they go on, and one button. */
 .invite-body { display: grid; gap: var(--space-6); justify-items: start; max-inline-size: var(--measure); }
 .invite-body > .actions { margin-block-start: 0; }
 .invite-pick { display: grid; gap: var(--space-2); justify-items: start; inline-size: 100%; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .invite-pick > .rows { inline-size: 100%; }
-/* The whole row is the label of its box. */
 .invite-wish { flex-wrap: nowrap; gap: var(--space-3); font-weight: var(--weight-regular); cursor: pointer; }
 .invite-wish:has(input:disabled) { cursor: default; }
-/* Said under the button while nothing is ticked, so the dimmed button isn't a riddle. */
 .invite-hint { font-size: var(--step--1); color: var(--ink-muted); }
 
-/* ── Importing from a shop ────────────────────────────────────────────────
-   Under an owner's list, a quiet way in. Its sheet first takes links, then shows what the
-   shops gave with a box each, like the page a share link opens. "Groep toevoegen" stands beside
-   it, with what went wrong after them. */
 .wish-import { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-block-start: var(--space-4); }
 .wish-import > .form-message { flex: 1 1 16rem; margin: 0; }
-/* Wider than the other sheets where there is room: its rows are titles of products. */
 @media (min-width: 40.01rem) { .import-sheet { inline-size: min(34rem, calc(100vw - 2 * var(--gutter))); } }
 .import-sheet textarea { inline-size: 100%; resize: vertical; overflow-wrap: anywhere; }
 .import-wait { font-size: var(--step--1); color: var(--ink-muted); }
-/* A hundred wishes scroll inside the sheet, so the button under them stays in view. */
 .import-found { max-block-size: min(22rem, 38dvh); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
 .import-note { font-size: var(--step--1); color: var(--ink-muted); }
 .import-note > p { margin: 0; }

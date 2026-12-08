@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Backup for the Raspberry Pi. A systemd timer runs this once a night.
-# It copies the database while the site keeps running, and sends that copy, the uploaded
-# pictures and the settings file to a restic repository. restic encrypts everything on the Pi
-# with the password in ~/.config/pakske-backup.env, so whoever stores the repository can't read
-# it. Backups older than 30 days are removed.
-#
-#   deploy/backup.sh               back up now
-#   deploy/backup.sh restic ...    run restic on the repository with the same settings, such as
-#                                  `deploy/backup.sh restic snapshots`. Restoring: docs/deploying.md
 set -euo pipefail
 # what this writes holds everyone's data and the site's secrets
 umask 077
@@ -16,11 +7,9 @@ ENV_FILE="${ENV_FILE:-$HOME/.config/pakske.env}"
 BACKUP_ENV_FILE="${BACKUP_ENV_FILE:-$HOME/.config/pakske-backup.env}"
 STATE_DIR="${STATE_DIR:-$HOME/.local/share/pakske}"
 KEEP_DAYS=30
-# One name for every machine the site ever runs on. restic sorts backups by host, and a new Pi
-# after a dead SD card has to go on where the old one stopped.
+# One name for every machine, so a new Pi goes on where the old one's backups stopped.
 BACKUP_HOST=pakske
 
-# healthchecks.io hears how each backup went, when ~/.config/pakske-watch.env has its key.
 # shellcheck source=deploy/report.sh
 . "$(dirname "$0")/report.sh"
 
@@ -30,8 +19,7 @@ fail() {
   report pakske-backup fail "$1"
   exit 1
 }
-# For what trying again won't mend: the settings. pakske-backup.service tries a failed backup
-# again after ten minutes, since the network may have been away, but not one that ends this way.
+# Exit 2 for wrong settings, which pakske-backup.service does not try again.
 unset_up() {
   say "BACKUP FAILED: $1"
   report pakske-backup fail "$1"
@@ -39,8 +27,7 @@ unset_up() {
 }
 
 [ -r "$BACKUP_ENV_FILE" ] || unset_up "no settings at $BACKUP_ENV_FILE; copy deploy/backup-env.example there and fill it in"
-# Each line is NAME=value and the value is taken as written, as Node takes ~/.config/pakske.env:
-# no quotes, and nothing in it is run.
+# Each line is NAME=value and the value is taken as written: no quotes, and nothing in it is run.
 while IFS= read -r line; do
   case "$line" in
     [A-Z]*=*) export "${line%%=*}=${line#*=}" ;;
@@ -53,7 +40,6 @@ case "$RESTIC_REPOSITORY" in
   s3:*) [ -n "${AWS_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SECRET_ACCESS_KEY:-}" ] || unset_up "the bucket's keys are empty in $BACKUP_ENV_FILE" ;;
 esac
 
-# restic at the version deploy/restic-version names, checked against the checksum written there too.
 read -r restic_version restic_sha < "$(dirname "$0")/restic-version"
 restic="$STATE_DIR/restic/restic-$restic_version"
 if [ ! -x "$restic" ]; then
@@ -74,7 +60,6 @@ if [ "${1:-}" = "restic" ]; then
   exec "$restic" "$@"
 fi
 
-# one backup at a time
 mkdir -p "$STATE_DIR"
 exec 9>"$STATE_DIR/backup.lock"
 flock -n 9 || fail "another backup is still running"
@@ -83,15 +68,13 @@ report pakske-backup start
 data_dir="$(sed -n 's/^NUXT_DATA_DIR=//p' "$ENV_FILE")"
 [ -f "$data_dir/pakske.db" ] || fail "no database at $data_dir/pakske.db (NUXT_DATA_DIR in $ENV_FILE)"
 
-# The copy of the database goes here first. It holds everyone's data, so only this user reads it.
+# The copy of the database holds everyone's data, so only this user reads it.
 staging="$STATE_DIR/backup"
 mkdir -p "$staging"
 chmod 700 "$staging"
 rm -f "$staging/pakske.db"
 
-# VACUUM INTO writes one complete file while the site keeps running. Copying pakske.db itself
-# would miss whatever is still in the journal beside it (pakske.db-wal), which can be all of it.
-# Pakske's own Node does it: the Pi has no sqlite3 command.
+# Copying pakske.db itself would miss whatever is still in pakske.db-wal; the Pi has no sqlite3 command.
 "$STATE_DIR/node/current/bin/node" --no-warnings - "$data_dir/pakske.db" "$staging/pakske.db" > "$staging/accounts" <<'JS' || fail "could not copy the database"
 const { DatabaseSync } = require('node:sqlite')
 const [from, to] = process.argv.slice(2)
@@ -106,8 +89,6 @@ console.log(`${copy.prepare('select count(*) as n from users').get().n} accounts
 JS
 mkdir -p "$data_dir/uploads"
 
-# A repository that doesn't exist yet is made on the first run. Anything else that goes wrong
-# here, such as a wrong password or wrong keys, stops the backup.
 status=0
 "$restic" cat config > /dev/null 2>"$staging/restic.err" || status=$?
 if [ "$status" = 10 ]; then
@@ -121,10 +102,8 @@ fi
 
 "$restic" backup --quiet --host "$BACKUP_HOST" "$staging/pakske.db" "$ENV_FILE" "$data_dir/uploads" || fail "restic backup stopped with status $?"
 
-# Something a person deleted stays in a backup until that backup is removed, as the privacy page
-# says. Thirty days is long enough to notice a mistake and short enough to keep that promise.
+# The privacy page promises that deleted data leaves the backups within thirty days.
 "$restic" forget --quiet --host "$BACKUP_HOST" --keep-within "${KEEP_DAYS}d" --prune || fail "could not remove old backups"
-# reads the repository back and compares it with its own index
 "$restic" check --quiet || fail "the repository did not pass restic's check"
 
 snapshots="$("$restic" snapshots --host "$BACKUP_HOST" --json | "$STATE_DIR/node/current/bin/node" -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).length')"

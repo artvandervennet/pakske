@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import type { BuyerWish } from '#shared/schemas/list'
 
-// The notes buyers leave each other on a wish. The server only sends them to buyers, and only
-// a buyer of this wish gets this component. `hiddenFrom` is everyone who never sees them: the
-// list's owners and the wish's other owners. The field's label says so ("Art ziet dit niet"),
-// between its name and the field (FormField), so it is read before anything is typed.
 const props = defineProps<{ wish: BuyerWish, token: string, hiddenFrom: string[] }>()
 defineEmits<{ changed: [] }>()
 
@@ -12,20 +8,11 @@ const { t, locale } = useI18n()
 const names = useNames()
 const { parse } = useApiError()
 const body = ref('')
-// Several rows can be open at once, each with its own form.
 const fieldId = computed(() => `note-${props.wish.id}`)
-// A list whose owners' accounts are gone has nobody to hide the notes from.
 const hint = computed(() => props.hiddenFrom.length
   ? t('notes.hint', { names: names(props.hiddenFrom) }, props.hiddenFrom.length)
   : undefined)
 
-// A note shows under the others at the press and the field empties for the next one; the notes
-// on one wish go out in the order they were written (useListChanges). A refusal takes the note
-// away and puts what was written back in the field, above what is typed there now, with the
-// reason above it. An empty field still asks the server, which says what is missing.
-// The refused text is kept by the list's changes, not here: the card may be folded by the time
-// the refusal comes. The field takes it back when the card opens, and gives back what it still
-// holds of it when the card folds before it was posted again (useRefusedDraft).
 const changes = injectListChanges()
 const refusal = ref<{ reason: string, onField: boolean } | null>(null)
 const { form, pending, message, errors, run } = useForm(async () => {
@@ -53,9 +40,6 @@ useRefusedDraft({
   held: () => (refusal.value && body.value.trim() ? [{ text: body.value, ...refusal.value, about: props.wish.title }] : []),
 })
 
-// A note of your own goes at the press, with the button that was pressed: the focus goes to the
-// card's fold button, where it ended up once the list had it gone. A refusal brings the note
-// back and says why above the field. The list is fetched again either way (useListChanges).
 const root = useTemplateRef<HTMLElement>('root')
 async function remove(id: string) {
   message.value = ''
@@ -74,7 +58,6 @@ async function remove(id: string) {
     <ul v-if="wish.notes.length" class="wish-notes-list" :aria-labelledby="`${fieldId}-title`">
       <li v-for="note in wish.notes" :key="changes.keyOf(note.id)" class="note">
         <header>
-          <!-- No author: the account that wrote it is deleted. -->
           <strong>{{ note.mine ? t('purchase.you') : note.author ?? t('purchase.someone') }}</strong>
           <NuxtTime :datetime="note.createdAt" :locale="locale" date-style="medium" time-style="short" />
           <button

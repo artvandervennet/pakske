@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { firebaseIdentity } from '../server/utils/firebase'
 
-// What this site sends Firebase and how it reads the answers, against canned answers instead of
-// the network. `fail` is the server's own helper (server/utils/http.ts), which Nitro hands every
+// `fail` is the server's own helper (server/utils/http.ts), which Nitro hands every
 // server file; here it throws what the API would answer.
 
 interface Call { url: string, body: Record<string, unknown>, headers: Record<string, string> }
@@ -11,7 +10,6 @@ interface Refusal { statusCode: number, code: string, fields?: Record<string, st
 function firebase(...answers: ({ error: string } | Record<string, unknown>)[]) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (url: string, init: { body: string, headers: Record<string, string> }) => {
-    // The token endpoint takes a form; everything else takes JSON.
     const body = init.body.startsWith('{') ? JSON.parse(init.body) : Object.fromEntries(new URLSearchParams(init.body))
     calls.push({ url, body, headers: init.headers })
     const answer = answers.shift() ?? {}
@@ -127,7 +125,6 @@ describe("the name in Firebase's mails", () => {
     await identity.signUp('art@example.test', 'long enough', 'Art')
     expect(calls[0]!.body).toMatchObject({ email: 'art@example.test', displayName: 'Art' })
     expect(await identity.signIn('art@example.test', 'long enough')).toMatchObject({ name: 'Art' })
-    // Firebase leaves the name out of its answer when the account has none.
     expect(await identity.signIn('art@example.test', 'long enough')).toMatchObject({ name: '' })
   })
 
@@ -140,7 +137,6 @@ describe("the name in Firebase's mails", () => {
 })
 
 describe('a login kept in the cookie', () => {
-  // A token as Firebase makes it: three parts, the middle one the claims.
   const idToken = (claims: Record<string, unknown>) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
 
   it('comes back renewed, with when the person logged in', async () => {
@@ -173,7 +169,6 @@ describe("a link from one of Firebase's mails", () => {
   it('names the address the account gets, and the one it has or loses', async () => {
     const change = firebase({ email: 'art@example.test', newEmail: 'Art@New.test', requestType: 'VERIFY_AND_CHANGE_EMAIL' })
     expect(await change.identity.checkMailLink('code')).toEqual({ kind: 'change_email', email: 'art@new.test', previous: 'art@example.test' })
-    // Firebase may leave the current address out of a link to a new one.
     const bare = firebase({ newEmail: 'art@new.test', requestType: 'VERIFY_AND_CHANGE_EMAIL' })
     expect(await bare.identity.checkMailLink('code')).toEqual({ kind: 'change_email', email: 'art@new.test' })
     const back = firebase({ email: 'art@example.test', newEmail: 'art@new.test', requestType: 'RECOVER_EMAIL' })

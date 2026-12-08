@@ -7,7 +7,6 @@ import * as schema from './schema'
 
 export type Db = BetterSQLite3Database<typeof schema>
 
-/** Opens the SQLite file (or ':memory:') and brings it up to the latest migration. */
 export function openDb(file: string, migrationsFolder = resolve('server/db/migrations')): Db {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
   const sqlite = new Database(file)

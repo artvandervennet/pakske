@@ -41,11 +41,9 @@ describe('what someone typed that the server refused', () => {
     giveBack(drafts, 'notes:12', refused('I bring the paper'))
     const taken = takeBack(drafts, 'notes:12')
     expect(unclaimed(drafts)).toEqual([])
-    // The card folds with the text still in its field.
     for (const one of taken) giveBack(drafts, 'notes:12', one)
     closeField(drafts, 'notes:12')
     expect(unclaimed(drafts)).toEqual([{ place: 'notes:12', refused: taken }])
-    // The card opens again: its field takes the text back.
     openField(drafts, 'notes:12')
     expect(takeBack(drafts, 'notes:12')).toEqual(taken)
     expect(unclaimed(drafts)).toEqual([])

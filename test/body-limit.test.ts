@@ -19,7 +19,6 @@ describe('refusing a body before it is read', () => {
     expect(bodyRefusal('POST', '/api/lists/t/wishes/import', String(256 * 1024), undefined)).toBeNull()
     expect(bodyRefusal('POST', '/api/lists/t/wishes/import', String(256 * 1024 + 1), undefined)).toBe(413)
     expect(bodyRefusal('POST', '/api/lists/t/wishes/import', undefined, undefined)).toBe(411)
-    // Reading a paste, and adding one wish, stay small.
     expect(bodyRefusal('POST', '/api/import/read', String(16 * 1024 + 1), undefined)).toBe(413)
     expect(bodyRefusal('POST', '/api/lists/t/wishes', String(16 * 1024 + 1), undefined)).toBe(413)
   })
@@ -29,7 +28,6 @@ describe('refusing a body before it is read', () => {
     expect(bodyRefusal('PUT', '/api/me/password', undefined, 'chunked')).toBe(411)
   })
 
-  // Deleting an account sends the password along, so a DELETE can carry a body too.
   it('holds a DELETE with a body to the same limit, and lets one without a body through', () => {
     expect(bodyRefusal('DELETE', '/api/me', undefined, undefined)).toBeNull()
     expect(bodyRefusal('DELETE', '/api/me', '40', undefined)).toBeNull()

@@ -4,7 +4,6 @@ import { syncStamp } from '../shared/utils/sync'
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
 
-// Requests that answer when the test says so, by the key they were sent for.
 function fakeServer() {
   const answers = new Map<string, { resolve: () => void, reject: (error: unknown) => void }[]>()
   const sent: [string, unknown][] = []
@@ -50,7 +49,6 @@ describe('changes on a page that show before the server has them', () => {
     await settle()
     await server.answer('request:a')
     expect(await done).toBeNull()
-    // No list came since: the row stays away.
     expect(changes.gone('request:a')).toBe(true)
     changes.refreshed(syncStamp())
     expect(changes.gone('request:a')).toBe(false)
@@ -132,7 +130,6 @@ describe('changes on a page that show before the server has them', () => {
     void changes.change('friend:7:lists', ['a'], server.send('lists'), same)
     await settle()
     void changes.change('friend:7:lists', ['a', 'b'], server.send('lists'), same)
-    // The first is refused: the later flip still goes, and is what shows meanwhile.
     await server.refuse('lists', new Error('offline'))
     expect(changes.shown('friend:7:lists', [] as string[])).toEqual(['a', 'b'])
     await server.answer('lists')

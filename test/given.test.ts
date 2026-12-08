@@ -9,8 +9,6 @@ import { deleteWish } from '../server/domain/wishes'
 import { KEPT_FOR_BUYERS_DAYS } from '../shared/utils/kept-for-buyers'
 import { addList, addUser, addWishTo, makeDb } from './helpers'
 
-// What the home page shows someone of what they give. The order is decided by timestamps, so
-// the clock only moves when a test moves it.
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
@@ -19,7 +17,6 @@ afterEach(() => vi.useRealTimers())
 const later = (ms = 1000) => vi.setSystemTime(new Date(Date.now() + ms))
 const DAY = 24 * 60 * 60 * 1000
 
-/** Art's list "Kerst" with two wishes and Lotte's list "Verjaardag" with one. Mom opened both. */
 function setup() {
   const db = makeDb()
   const art = addUser(db, 'art')
@@ -36,7 +33,6 @@ function setup() {
   return { db, art, lot, mom, sis, kerst, verjaardag, plugs, book, game }
 }
 
-/** Who each group is for and the titles under it, in the order the page shows them. */
 const outline = (groups: ReturnType<typeof listGiven>) => groups.map(group => [group.names, group.wishes.map(wish => wish.title)])
 
 describe('what someone gives, on their home page', () => {
@@ -100,14 +96,12 @@ describe('what someone gives, on their home page', () => {
 describe('whose it is', () => {
   it('names everyone a joint wish belongs to, the owners of the list it is opened on first', () => {
     const { db, lot, mom, kerst, verjaardag, plugs, book } = setup()
-    // Lotte shares the plugs with Art: they are on her list too.
     putOnList(db, ownedListId(db, lot.id, verjaardag), plugs.id)
     later()
     rememberList(db, mom.id, kerst)
     setPurchase(db, kerst, plugs.id, mom.id, 1)
     later()
     setPurchase(db, kerst, book.id, mom.id, 1)
-    // The book is Art's alone, so it is a group of its own.
     expect(outline(listGiven(db, mom.id))).toEqual([[['Art'], ['Boek']], [['Art', 'Lot'], ['Slimme stekkers']]])
   })
 
@@ -115,7 +109,6 @@ describe('whose it is', () => {
     const { db, art, lot, kerst, verjaardag, plugs, book } = setup()
     setPurchase(db, kerst, book.id, art.id, 1)
     expect(listGiven(db, art.id)).toEqual([])
-    // Also a joint one, ticked on the other owner's list.
     putOnList(db, ownedListId(db, lot.id, verjaardag), plugs.id)
     rememberList(db, art.id, verjaardag)
     setPurchase(db, verjaardag, plugs.id, art.id, 1)
@@ -150,7 +143,6 @@ describe('only what the lists on the person\'s page show them', () => {
   it('never links to a list the person has no link of, though it shows the wish', () => {
     const { db, lot, sis, kerst, verjaardag, plugs } = setup()
     putOnList(db, ownedListId(db, lot.id, verjaardag), plugs.id)
-    // Sis has Art's list only.
     rememberList(db, sis.id, kerst)
     setPurchase(db, kerst, plugs.id, sis.id, 1)
     expect(listGiven(db, sis.id)[0]!.wishes[0]).toMatchObject({ token: kerst, listTitle: 'Kerst' })
@@ -229,7 +221,6 @@ describe('a wish that left its list', () => {
     later()
     rememberList(db, mom.id, kerst)
     deleteWish(db, art.id, kerst, plugs.id)
-    // Art's list was opened last, but the wish is only Lotte's now.
     expect(listGiven(db, mom.id)).toMatchObject([{ names: ['Lot'], wishes: [{ token: verjaardag, removed: false }] }])
   })
 })
@@ -244,7 +235,6 @@ describe('what it says about anyone else', () => {
     setPurchase(busy.db, busy.kerst, busy.book.id, busy.sis.id, 1)
     const at = (groups: ReturnType<typeof listGiven>) => JSON.stringify(groups).replaceAll(/"token":"[^"]+"/g, '')
     expect(at(listGiven(busy.db, busy.mom.id))).toEqual(at(listGiven(quiet.db, quiet.mom.id)))
-    // An owner learns nothing from their own page.
     expect(listGiven(busy.db, busy.art.id)).toEqual([])
   })
 })

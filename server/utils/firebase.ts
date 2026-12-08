@@ -1,11 +1,6 @@
 import type { MailLink } from '../../shared/schemas/mail-link'
 import type { FirebaseLogin, GoogleLogin, Identity } from '../domain/accounts'
 
-// Firebase Authentication through its REST API, from the server only: the browser talks to this
-// site and never to Firebase, so the login cookie stays this site's own and the API key stays
-// here. NUXT_FIREBASE_API_KEY is the project's Web API key; NUXT_FIREBASE_AUTH_EMULATOR_HOST
-// (host:port) points it at the Firebase emulator instead, for trying things out locally.
-
 class FirebaseError extends Error {
   constructor(public readonly reason: string) {
     super(`Firebase: ${reason}`)
@@ -17,19 +12,13 @@ interface Session {
   email?: string
   idToken: string
   refreshToken: string
-  // Left out when the account has no name.
   displayName?: string
 }
 
-/** Firebase's answers of a person's credentials: these mean "no", not "something broke". */
 const WRONG = ['EMAIL_NOT_FOUND', 'INVALID_PASSWORD', 'INVALID_LOGIN_CREDENTIALS', 'USER_DISABLED', 'MISSING_PASSWORD']
-// Firebase's own floor of six characters, or the project's password policy (see docs/deploying.md).
 const WEAK = ['WEAK_PASSWORD', 'PASSWORD_DOES_NOT_MEET_REQUIREMENTS']
-// Firebase wants a login from the last few minutes before it changes an address or deletes an
-// account, and these are its ways of saying this one won't do.
 const REAUTH = ['CREDENTIAL_TOO_OLD_LOGIN_AGAIN', 'TOKEN_EXPIRED', 'INVALID_ID_TOKEN', 'USER_NOT_FOUND', 'USER_DISABLED']
-// A link from a mail that no longer does anything: used, expired, made up, or for an account
-// that is gone or switched off. And a new address someone else took before the link was clicked.
+// EMAIL_EXISTS: a new address someone else took before the link was clicked.
 const LINK_GONE = ['EXPIRED_OOB_CODE', 'INVALID_OOB_CODE', 'USER_DISABLED', 'USER_NOT_FOUND', 'EMAIL_NOT_FOUND', 'EMAIL_EXISTS', 'MISSING_OOB_CODE']
 const LINK_KINDS: Record<string, MailLink['kind']> = {
   PASSWORD_RESET: 'reset_password',
@@ -39,10 +28,7 @@ const LINK_KINDS: Record<string, MailLink['kind']> = {
 }
 const ENDED = ['TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND', 'INVALID_REFRESH_TOKEN', 'INVALID_GRANT_TYPE', 'MISSING_REFRESH_TOKEN']
 
-/**
- * When the person behind an id token logged in, in ms: its `auth_time`, which renewing the token
- * doesn't move. The token came straight from Firebase, so it is read, not checked.
- */
+/** The token came straight from Firebase, so it is read, not checked. */
 function signedInAt(idToken: string): number | undefined {
   try {
     const claims = JSON.parse(Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString('utf8')) as { auth_time?: unknown }
@@ -67,7 +53,6 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
     const data = await response.json().catch(() => ({})) as { error?: { message?: string } | string, error_description?: string }
     if (!response.ok) {
       const message = typeof data.error === 'string' ? data.error.toUpperCase() : data.error?.message ?? `HTTP ${response.status}`
-      // "WEAK_PASSWORD : Password should be at least 6 characters": the code is the first word.
       throw new FirebaseError(message.split(/[\s:]/)[0]!)
     }
     return data as T
@@ -88,11 +73,6 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
     }
   }
 
-  /**
-   * A new password Firebase finds too weak is the person's to fix, so it is answered like the
-   * form's own check on `field`. The forms ask for eight characters before Firebase is asked, so
-   * this only happens when the project's policy asks for more than they do.
-   */
   async function strongEnough<T>(field: string, work: () => Promise<T>): Promise<T> {
     try {
       return await work()
@@ -147,7 +127,7 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
       try {
         raw = JSON.parse(answer.rawUserInfo ?? '{}')
       }
-      catch { /* not there: the federated id has it too */ }
+      catch {}
       return {
         kind: 'ok',
         login: loginOf(answer),
@@ -235,7 +215,6 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
           if (!(error instanceof FirebaseError)) throw error
           if (error.reason === 'EMAIL_EXISTS') return 'email_exists'
           if (REAUTH.includes(error.reason)) return 'reauth_needed'
-          // An address the form let through and Firebase doesn't: the person's to fix.
           if (['INVALID_EMAIL', 'INVALID_NEW_EMAIL', 'MISSING_NEW_EMAIL'].includes(error.reason)) fail(422, 'validation', { email: 'invalid_email' })
           // The site's address isn't among Firebase's authorised domains: the mail goes without
           // the button back to the site.
@@ -294,7 +273,6 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
       }
       catch (error) {
         if (!(error instanceof FirebaseError)) throw error
-        // Already gone there: what is left is the account here.
         if (error.reason === 'USER_NOT_FOUND') return 'deleted'
         if (REAUTH.includes(error.reason)) return 'reauth_needed'
         throw error
@@ -303,7 +281,6 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
   }
 }
 
-/** Firebase as this site is set up to reach it. Without an API key nobody can log in. */
 export function useIdentity(): Identity {
   const { apiKey, authEmulatorHost } = useRuntimeConfig().firebase
   if (!apiKey) fail(503, 'firebase_missing')

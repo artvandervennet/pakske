@@ -1,17 +1,6 @@
 <script setup lang="ts">
 import type { SheetPerson } from './SheetPeople.vue'
 
-// "Delen" on wishes of a list of your own: a sheet, like the one that shares a list. First how:
-// Kopie gives whoever gets them wishes of their own, Samen makes them an owner of these. Then
-// to whom: a press on a friend's picture sends it to them in that way, as a notice they decide
-// on, and the friend leaves the row. "Link maken" makes a link to send some other way instead,
-// and the sheet shows it, with the device's share sheet straight on top where there is one.
-// The link is only made on that press: one made on every opening would push out older links
-// that were sent but not opened yet, as only so many stay open.
-// The dialog makes the link or sends itself, so any button on the page can open it for the
-// wishes that button is about. The browser gives the focus back to that button when the dialog
-// closes. `close` says whether a link was made or something sent; `failed` that it was refused,
-// which usually means the list changed meanwhile.
 const props = defineProps<{ token: string, wishIds: number[] }>()
 const emit = defineEmits<{ close: [made: boolean], failed: [], refused: [sentence: string] }>()
 
@@ -24,16 +13,13 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const heading = useTemplateRef<HTMLElement>('heading')
 const linkBox = useTemplateRef<{ focus: () => void, share: () => Promise<boolean> }>('linkBox')
 
-// The wishes this opening is about: the page may clear its ticks while the sheet is open.
 const ids = ref<number[]>([])
-// The words that go along with the link in the share sheet.
 const shareWords = computed(() => ({
   title: t('site.name'),
   text: t(mode.value === 'copy' ? 'share.copyShareText' : 'share.linkedShareText', { n: ids.value.length }, ids.value.length),
 }))
 const mode = ref<'copy' | 'linked'>('copy')
 const path = ref<string | null>(null)
-// The friends these wishes can go to, and the ones they went to in this opening.
 const friends = ref<SheetPerson[]>([])
 const sent = reactive(new Set<number>())
 const busy = reactive(new Set<number>())
@@ -41,17 +27,12 @@ const done = reactive(new Set<number>())
 const making = ref(false)
 const error = ref('')
 const status = ref('')
-// Counts the openings, so a late answer never lands in a later one.
 let opening = 0
-// The sends on their way, and how many of this opening's the server took: closing says something
-// was sent only once it is known.
 const inFlight = new Set<Promise<boolean>>()
 let delivered = 0
 
-// Who it can still go to. Someone just pressed stays until their tick has been seen.
 const people = computed(() => friends.value.filter(friend => done.has(friend.id) || !sent.has(friend.id)))
 
-/** Opens the sheet on its first step, for the wishes in `wishIds`. */
 async function open() {
   if (!dialog.value || dialog.value.open || !props.wishIds.length) return
   ids.value = [...props.wishIds]
@@ -64,15 +45,12 @@ async function open() {
   status.value = ''
   delivered = 0
   const mine = ++opening
-  // Not waited for: the sheet opens at once, and friends join it when they arrive.
   friends.value = []
   $fetch<{ friends: SheetPerson[] }>(`/api/lists/${props.token}/friends`)
     .then((answer) => { if (mine === opening) friends.value = answer.friends })
     .catch(() => {})
-  // The first step renders before the sheet shows, so it never opens on the last link.
   await nextTick()
   dialog.value.showModal()
-  // The heading rather than the first choice: a screen reader starts with what this is about.
   heading.value?.focus()
 }
 
@@ -82,9 +60,6 @@ function refused(failure: unknown) {
   emit('failed')
 }
 
-// A press shows the tick and says it went at once, and the request follows. A refusal takes the
-// tick away and puts the friend back in the row, with the reason. A friend whose request is on
-// its way can't be pressed again: that would send the wishes twice.
 async function send(friend: SheetPerson) {
   if (busy.has(friend.id) || done.has(friend.id) || sent.has(friend.id)) return
   const mine = opening
@@ -93,7 +68,6 @@ async function send(friend: SheetPerson) {
   const said = t('share.nowSent', { name: friend.name })
   sent.add(friend.id)
   status.value = said
-  // The tick is the answer a sighted person gets; then the row closes up.
   done.add(friend.id)
   const shown = new Promise(resolve => setTimeout(resolve, 1200))
   // Read at the press: the person may switch between Kopie and Samen while it is on its way.
@@ -111,7 +85,6 @@ async function send(friend: SheetPerson) {
   }
   catch (failure) {
     sent.delete(friend.id)
-    // Closed or opened again meanwhile: said on the page, with the friend's name.
     if (mine !== opening || !dialog.value?.open) {
       const parsed = parse(failure)
       emit('refused', t('list.shareRefused', { name: friend.name, reason: parsed.fields.wishIds ? t('joint.tooMany') : parsed.message }))
@@ -124,7 +97,6 @@ async function send(friend: SheetPerson) {
   }
   finally {
     inFlight.delete(answered)
-    // Only this opening's mark: a later opening has its own.
     if (mine === opening) busy.delete(friend.id)
   }
 }
@@ -139,10 +111,8 @@ async function make() {
       body: { kind: 'wishes', mode: mode.value, wishIds: ids.value },
     })
     path.value = localePath(`/j/${made.invite}`)
-    // The button that was pressed is gone with the first step: on to the address, selected.
     await nextTick()
     linkBox.value?.focus()
-    // And straight on to the share sheet, where there is one. Not waited for: the link is made.
     void linkBox.value?.share()
   }
   catch (failure) {
@@ -153,7 +123,6 @@ async function make() {
   }
 }
 
-/** A click on the backdrop lands on the dialog element itself, which has no padding of its own. */
 function onClick(event: MouseEvent) {
   if (event.target === dialog.value) dialog.value?.close()
 }
@@ -163,7 +132,6 @@ async function onClose() {
   if (dialog.value) dialog.value.returnValue = ''
   const mine = opening
   const made = path.value !== null
-  // A send still on its way counts once the server took it; a refused one doesn't.
   await Promise.all([...inFlight])
   if (mine === opening) emit('close', made || delivered > 0)
 }
@@ -214,7 +182,6 @@ defineExpose({ open })
       <OneTimeLink v-else ref="linkBox" :path="path" :text="mode === 'copy' ? t('share.copyLinkText') : t('share.linkedLinkText')" :share="shareWords" />
 
       <p v-if="error" class="form-message" role="alert">{{ error }}</p>
-      <!-- Always there, so what a press did is announced. -->
       <p class="visually-hidden" role="status">{{ status }}</p>
     </div>
   </dialog>

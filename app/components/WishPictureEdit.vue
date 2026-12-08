@@ -2,12 +2,6 @@
 import type { OwnerWish } from '#shared/schemas/list'
 import type { WishSave } from '~/composables/useWishSave'
 
-// The photo in an owner's card is its own control: a square tile that opens the file chooser,
-// and the chosen photo is made smaller in the browser and saved at once. Without a photo the
-// tile is empty and invites to add one. A photo of the owner's own has a small "remove" on its
-// corner. A picture the server took from the first link's shop says so on the tile ("van
-// bol.com"), and under it is the way to put up a photo of one's own instead; it has no remove,
-// since the cover would only come back. Under the tile, "Vergroten" shows the picture large.
 const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
 
 const { t } = useI18n()
@@ -15,12 +9,10 @@ const id = useId()
 const errorId = `${id}-error`
 const input = useTemplateRef<HTMLInputElement>('input')
 const error = ref('')
-// The chosen picture, shown while it uploads and until the refreshed list has it.
 const preview = ref<string | null>(null)
 const busy = ref(false)
 const shown = computed(() => preview.value ?? props.wish.image)
 const imageUrl = (): string => `${props.saving.url()}/image`
-// The shop the picture came from, when it is the first link's cover and not the owner's photo.
 const coverHost = computed(() => !preview.value && props.wish.image && props.wish.imageFromLink ? hostOf(props.wish.urls[0]) : null)
 
 function setPreview(blob: Blob | null) {
@@ -28,9 +20,6 @@ function setPreview(blob: Blob | null) {
   preview.value = blob ? URL.createObjectURL(blob) : null
 }
 
-// A photo on its way keeps its preview: the list may come in with the removal before it (the photo
-// waits for that removal), or with the shop's cover. Once it is saved, the next picture that
-// comes in replaces the preview.
 watch(() => props.wish.image, () => {
   if (!busy.value) setPreview(null)
 })
@@ -40,8 +29,6 @@ function choose() {
   if (!busy.value) input.value?.click()
 }
 
-// The upload counts as on its way for the list's changes (`settled`), so a new link waits for it
-// rather than leaving it to send the photo to the old address.
 function onFile() {
   void changes.track(upload())
 }
@@ -57,7 +44,6 @@ async function upload() {
       resized = await resizeImage(file)
     }
     catch {
-      // The browser could not read the file as a picture.
       error.value = t('errors.invalid_image')
       return
     }
@@ -70,8 +56,6 @@ async function upload() {
       error.value = reason
       setPreview(null)
     }
-    // A removal refused meanwhile said why; the photo that is saved now replaces what it was about.
-    // The list was fetched again before `run` answered, so it shows the saved photo now.
     else {
       error.value = ''
       if (props.wish.image) setPreview(null)
@@ -79,15 +63,10 @@ async function upload() {
   }
   finally {
     busy.value = false
-    // Choosing the same file again should still count as a choice.
     if (input.value) input.value.value = ''
   }
 }
 
-// Removing shows at the press (the list's changes): the photo and its button go, and the focus
-// goes to the picture's own control. The shop's cover of the first link may come back with the
-// next list. A refusal brings the photo back with the reason under it. A photo chosen right after
-// waits for this request, so the server gets the two in the order they were made.
 const changes = injectListChanges()
 const { parse } = useApiError()
 let removing: Promise<unknown> = Promise.resolve()
@@ -105,7 +84,6 @@ async function remove() {
 
 const picture = useTemplateRef<HTMLButtonElement>('picture')
 
-// The tile itself chooses another photo, so showing this one large is a button of its own.
 const viewPicture = usePictureViewer()
 function enlarge() {
   if (shown.value) viewPicture?.({ src: shown.value, title: props.wish.title }, picture.value?.querySelector('img'))

@@ -1,5 +1,3 @@
-# Checks the sites every minute.
-#   ~/.config/systemd/user/pakske-watch.timer
 [Unit]
 Description=Check every minute that Pakske answers
 

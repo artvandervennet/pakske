@@ -12,7 +12,6 @@ describe('opened lists in the account', () => {
   let token: string
 
   beforeEach(() => {
-    // Opening order is decided by timestamps, so the clock has to move between opens.
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T10:00:00Z'))
     db = makeDb()

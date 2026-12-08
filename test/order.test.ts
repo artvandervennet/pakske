@@ -32,7 +32,6 @@ describe('the order of a list', () => {
     const a = addWishTo(db, art.id, token, 'A')
     addWishTo(db, art.id, token, 'B')
     addWishTo(db, art.id, token, 'C')
-    // Also on a second list, so taking it off this one doesn't delete it.
     putOnList(db, ownedListId(db, art.id, addList(db, art.id, 'Verjaardag')), a.id)
     deleteWish(db, art.id, token, a.id)
     expect(titles(getListView(db, token, art.id))).toEqual(['B', 'C'])

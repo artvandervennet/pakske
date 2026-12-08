@@ -1,10 +1,7 @@
 import { setPicture } from '../../domain/users'
 
-// The person's profile picture, which their friends are shown. The address ends in /image, so
-// the body may be as large as a picture is allowed to be (see `bodyRefusal`).
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
-  // The middleware already refused a body over the limit before it was read.
   const parts = await readMultipartFormData(event)
   const file = parts?.find(part => part.name === 'image')
   if (!file || file.data.length === 0) fail(422, 'invalid_image')

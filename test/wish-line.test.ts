@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { AnonWish, BuyerWish, OwnerWish } from '../shared/schemas/list'
 import { linkNames, wishLine, wishOwnerTag, type Translate } from '../shared/utils/wish-line'
 
-// Writes out the key and its arguments instead of a sentence, so a test can see which strings
-// a line is made of without depending on the wording in the locale files.
 const t: Translate = (key: string, arg: number | Record<string, unknown>) =>
   typeof arg === 'number'
     ? `[${key} ${arg}]`
@@ -85,7 +83,6 @@ describe("a row's second line", () => {
     expect(wishLine(buyer(1, mine, { description: 'Rood' }), t)).toBe('Rood')
     expect(wishLine(buyer(3, mine, { urls: ['https://www.bol.com/y'] }), t)).toBe('bol.com')
     expect(wishLine(buyer(1, mine), t)).toBe('')
-    // The same as before anyone gave.
     expect(wishLine(buyer(1, [], { description: 'Rood' }), t)).toBe('Rood')
   })
 
@@ -111,7 +108,6 @@ describe('the tag that says whose wish it is too', () => {
     const lotte = { sharedWith: ['Lotte'] }
     expect(wishOwnerTag(buyer(1, [], lotte), false)).toEqual({ key: 'wish.with', names: ['Lotte'] })
     expect(wishOwnerTag(anon(lotte), false)).toEqual({ key: 'wish.with', names: ['Lotte'] })
-    // The owner of this list sees it on their own list.
     expect(wishOwnerTag(owner(1, 0, lotte), true)).toEqual({ key: 'wish.with', names: ['Lotte'] })
     expect(wishOwnerTag(buyer(1, [], { sharedWith: ['Lotte', 'Sam'] }), false))
       .toEqual({ key: 'wish.with', names: ['Lotte', 'Sam'] })

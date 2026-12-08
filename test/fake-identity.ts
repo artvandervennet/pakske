@@ -5,27 +5,12 @@ interface Account {
   uid: string
   email: string
   password: string | null
-  // The name Firebase greets the person by in its mails.
   name: string | null
   emailVerified: boolean
   googleSub: string | null
-  // Firebase ended the logins from before a change of address: their tokens no longer refresh.
   ended?: boolean
 }
 
-/**
- * Firebase Authentication as the accounts code meets it, in memory, with "one account per email
- * address" as Firebase does it: a Google login for the address of an account with a password
- * asks for that password first (needConfirmation), unless that address was never confirmed:
- * then Google takes the account over and the password is dropped.
- * A Google credential is written `google:<sub>:<email>`; `refreshToken` and `idToken` are `rt:<uid>`
- * and `id:<uid>`.
- * A new address waits in `changes` until `confirm` plays the person clicking the mailed link.
- * `tooOld` holds the ids of accounts that logged in long ago: their refreshed login says so.
- * `refusing` holds the ids of accounts Firebase itself refuses to change the address of or to
- * delete without a fresher login, whatever the login says.
- * `mailLink` plays Firebase mailing a link and answers the code in it. A code works once.
- */
 export function fakeIdentity() {
   const accounts: Account[] = []
   const sent: string[] = []
@@ -64,7 +49,6 @@ export function fakeIdentity() {
       }
       if (linked) {
         linked.ended = false
-        // Google's answer names the address at Google, whatever the account's own address is by now.
         return { kind: 'ok', login: { ...loginOf(linked), email }, googleSub: sub, name: 'From Google', emailVerified: true }
       }
       const same = accounts.find(a => a.email === email)
@@ -131,7 +115,6 @@ export function fakeIdentity() {
       if (!link || !account || link.kind !== 'reset_password') return null
       links.delete(code)
       account.password = password
-      // A new password ends the logins from before it.
       account.ended = true
       return { email: account.email }
     },
@@ -150,10 +133,6 @@ export function fakeIdentity() {
     },
   }
 
-  /**
-   * Firebase mails a link to the account that has `email` now: for a new password, to confirm
-   * that address, to change it to `other`, or to put `other` back.
-   */
   function mailLink(kind: MailLink['kind'], email: string, other?: string): string {
     const account = accounts.find(a => a.email === email)
     if (!account) throw new Error(`no account has ${email}`)
@@ -163,7 +142,6 @@ export function fakeIdentity() {
     return code
   }
 
-  /** The person clicks the link Firebase mailed to their new address. */
   function confirm(email: string): void {
     const change = changes.find(c => c.email === email)
     const account = accounts.find(a => a.uid === change?.uid)

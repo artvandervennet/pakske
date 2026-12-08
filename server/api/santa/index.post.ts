@@ -3,7 +3,6 @@ import { createGroup } from '../../domain/santa'
 
 const HOUR = 60 * 60 * 1000
 
-// A new Secret Santa group, with its maker as the first member.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const input = await readInput(event, santaInput)

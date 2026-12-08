@@ -10,19 +10,13 @@ const { parse } = useApiError()
 useHead({ title: () => t('settings.title') })
 
 const { data: me, refresh: refreshMe } = await useFetch('/api/me')
-// Google's section only where the site offers it, or for an account that already uses it.
 const { data: options } = await useFetch('/api/auth/options', { key: 'auth-options' })
 
-// An account made with Google has no password: Firebase mails it a link to choose one. The
-// other forms then don't ask for one either.
 const hasPassword = computed(() => me.value?.hasPassword !== false)
 
 const displayName = ref(me.value?.displayName ?? '')
 const profileSaved = ref('')
 
-// The name is saved at the press: "Opgeslagen" shows at once and the button doesn't wait. Saving
-// again before the answer sends only the latest name (createSync). A refusal takes "Opgeslagen"
-// away and says why at the field, which keeps what was typed.
 const nameChanges = useChanges(refreshMe)
 const profileForm = ref<HTMLFormElement>()
 const profileMessage = ref('')
@@ -37,7 +31,6 @@ async function saveName() {
   const failure = await nameChanges.change('displayName', displayName.value,
     value => $fetch('/api/me', { method: 'PATCH', body: { displayName: value } }))
   if (failure === null) {
-    // The session carries the name to the rest of the site.
     await refreshSession()
     return
   }
@@ -49,8 +42,6 @@ async function saveName() {
   profileForm.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 
-// Another address: Firebase mails the new one a link, and nothing changes before that link is
-// clicked. Until then this page keeps showing the address the account has.
 const newEmail = ref('')
 const emailPassword = ref('')
 const emailSent = ref('')
@@ -67,7 +58,6 @@ const emailChange = useForm(async () => {
     })
   }
   catch (error) {
-    // The sentence for a taken address tells someone registering to log in; here they are.
     emailTaken.value = parse(error).code === 'email_taken'
     throw error
   }
@@ -95,7 +85,6 @@ const passwordMail = useForm(async () => {
   mailSent.value = t('settings.passwordMailSent', { email: me.value?.email ?? '' })
 })
 
-// Back from Google after linking: that it worked, or why not (server/routes/auth/google.get.ts).
 const googleBack = route.query.google
 const googleSaved = ref(googleBack === 'linked' ? t('settings.googleLinked') : '')
 const googleMessage = ref(typeof googleBack === 'string' && googleBack !== 'linked' && te(`errors.${googleBack}`) ? t(`errors.${googleBack}`) : '')
@@ -119,8 +108,6 @@ async function unlinkGoogle() {
   }
 }
 
-// The currency every price is shown in, and a budget is in. It saves at the choice, and the
-// login cookie takes it along, so the next page writes its prices in it.
 const currency = ref(viewerCurrency(me.value?.currency))
 const currencies = computed(() => PRICE_CURRENCIES.map((code) => {
   const sign = currencySign(code, locale.value)
@@ -155,7 +142,6 @@ async function onCurrency(event: Event) {
   }
 }
 
-// Giving without your name by default. It saves at once, like the same switch on a wish.
 const anonymousDefault = ref(me.value?.anonymousDefault ?? false)
 const givingBusy = ref(false)
 const givingSaved = ref('')
@@ -174,8 +160,6 @@ async function onAnonymousDefault(event: Event) {
   try {
     await $fetch('/api/me', { method: 'PATCH', body: { anonymousDefault: anonymous } })
     anonymousDefault.value = anonymous
-    // The switch on a wish shows what the session says (useBuyAnonymously); a tick itself
-    // leaves it to the server, which reads the account.
     await refreshSession()
     givingSaved.value = t(anonymous ? 'settings.anonymousOn' : 'settings.anonymousOff')
   }
@@ -188,7 +172,6 @@ async function onAnonymousDefault(event: Event) {
   }
 }
 
-// Deleting the account, behind a dialog that says what goes and asks for the password.
 const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')
 const deletePassword = ref('')
 
@@ -248,7 +231,6 @@ function openDelete() {
                 <span class="settings-current-value">{{ me?.email }}</span>
               </p>
               <p v-if="emailChange.message.value" class="form-message" role="alert">{{ emailTaken ? t('settings.emailTaken') : emailChange.message.value }}</p>
-              <!-- Tells a password manager whose password the field below asks for. -->
               <input v-if="hasPassword" type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
               <FormField id="new-email" v-slot="field" :label="t('settings.newEmail')" :hint="t('settings.newEmailHint')" :error="emailChange.errors.value.email">
                 <input
@@ -282,7 +264,6 @@ function openDelete() {
             </div>
             <form v-if="hasPassword" :ref="password.form" class="form" method="post" novalidate aria-labelledby="password-title" @submit.prevent="password.run">
               <p v-if="password.message.value" class="form-message" role="alert">{{ password.message.value }}</p>
-              <!-- Lets a password manager tie the new password to the right account. -->
               <input type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
               <PasswordField id="current-password" v-model="currentPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="password.errors.value.currentPassword" />
               <PasswordField id="new-password" v-model="newPassword" :label="t('settings.newPassword')" :hint="t('auth.passwordHint')" autocomplete="new-password" :minlength="8" :error="password.errors.value.newPassword" />
@@ -324,7 +305,6 @@ function openDelete() {
 
           <section class="settings-section" aria-labelledby="giving-title">
             <h2 id="giving-title" class="settings-heading">{{ t('settings.givingTitle') }}</h2>
-            <!-- The same switch, in the same words, as "Anoniem geven" on a wish. -->
             <div class="switch-field">
               <label class="switch">
                 <input
@@ -377,7 +357,6 @@ function openDelete() {
             </div>
             <div class="actions">
               <art-button variant="secondary">
-                <!-- A plain link to the file: the server names it and the browser saves it. -->
                 <a href="/api/me/export" download="pakske.json" aria-describedby="export-intro">{{ t('settings.exportOpen') }}</a>
               </art-button>
             </div>
@@ -419,7 +398,6 @@ function openDelete() {
       <form :ref="removal.form" class="form" method="post" novalidate aria-labelledby="delete-dialog-title" @submit.prevent="removal.run">
         <p v-if="removal.message.value" class="form-message" role="alert">{{ removal.message.value }}</p>
         <template v-if="hasPassword">
-          <!-- Lets a password manager offer the password of the right account. -->
           <input type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
           <PasswordField id="delete-current-password" v-model="deletePassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="removal.errors.value.currentPassword" />
         </template>

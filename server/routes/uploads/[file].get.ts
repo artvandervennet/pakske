@@ -2,9 +2,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
-// Serves an uploaded image. The name is random and never reused, so a browser may keep it for
-// good. Only a browser: a cache in between (a proxy, a tunnel's edge) would go on handing out a
-// picture after it was deleted here, hence `private`.
+// `private`: a cache in between (a proxy, a tunnel's edge) would go on handing out a picture after it was deleted here.
 export default defineEventHandler(async (event) => {
   const name = String(getRouterParam(event, 'file'))
   const match = UPLOAD_NAME.exec(name)

@@ -1,27 +1,17 @@
-// What search engines may take in: the pages about the site itself, in both languages. A list,
-// a link someone was sent, an account's pages and every API answer stay out, as the privacy page
-// says. The server's X-Robots-Tag, robots.txt, the sitemap and each page's own robots tag all
-// read this one list, so they can't disagree.
-
-/** The site's languages: the path each one's pages start with, and the language they are in.
-    The same as the locales in nuxt.config.ts, which put Dutch at /… and English at /en/…. */
+/** The same as the locales in nuxt.config.ts. */
 export const SITE_LANGUAGES = [
   { code: 'nl', prefix: '', language: 'nl-BE' },
   { code: 'en', prefix: '/en', language: 'en-GB' },
 ] as const
 
-/** The pages search engines may index, as the default language has them. */
 export const INDEXED_PAGES = ['/', '/about', '/changelog', '/privacy', '/terms', '/accessibility'] as const
 
-/** A page's address in one language: "/about" in English is "/en/about", "/" is "/en". */
 export function pathIn(prefix: string, page: string): string {
   return page === '/' ? prefix || '/' : prefix + page
 }
 
-/** Every address of the pages search engines may index. */
 const INDEXED_PATHS = new Set(INDEXED_PAGES.flatMap(page => SITE_LANGUAGES.map(language => pathIn(language.prefix, page))))
 
-/** The indexed page at `path` (without its query), as the default language has it; null for any other page. */
 export function indexedPage(path: string): string | null {
   const bare = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
   if (!INDEXED_PATHS.has(bare)) return null
@@ -29,16 +19,12 @@ export function indexedPage(path: string): string | null {
   return language ? bare.slice(language.prefix.length) || '/' : bare
 }
 
-/** The changelog's feed in each language. It says what the changelog page says, so anyone may fetch and keep it. */
 export const CHANGELOG_FEEDS: string[] = SITE_LANGUAGES.map(language => `${pathIn(language.prefix, '/changelog')}/feed.xml`)
 
-/** The same page in each language, as whole addresses, for hreflang and the sitemap. */
 export function alternates(origin: string, page: string): { language: string, href: string }[] {
   return SITE_LANGUAGES.map(language => ({ language: language.language, href: origin + pathIn(language.prefix, page) }))
 }
 
-/** Chat apps and social sites that fetch a link once when someone sends it, to show its title
-    and picture with the message. They may read any page, as a visitor who isn't logged in. */
 const LINK_PREVIEWERS = [
   'facebookexternalhit',
   'Facebot',
@@ -50,8 +36,6 @@ const LINK_PREVIEWERS = [
   'WhatsApp',
 ]
 
-/** What the pages need besides their HTML: Nuxt's scripts and styles, the translations, the icons
-    and the preview picture. A search engine that may not load them can't tell what a page looks like. */
 const PAGE_ASSETS = ['/_nuxt/', '/_i18n/', '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/preview.png', '/logo']
 
 export function robotsTxt(origin: string): string {
@@ -70,9 +54,7 @@ export function robotsTxt(origin: string): string {
     // A search engine fetches the sitemap only where this file lets it, like any other address.
     'Allow: /sitemap.xml$',
     ...CHANGELOG_FEEDS.map(path => `Allow: ${path}$`),
-    // "/*" and not "/": a proxy may put a group of its own above this file, for every crawler,
-    // that allows "/" (Cloudflare's managed robots.txt does). A crawler merges the groups, and
-    // between two rules of the same length it follows the one that allows. The longer rule wins.
+    // "/*" and not "/": a proxy may put a group above this file that allows "/" (Cloudflare's managed robots.txt does), and the longer rule wins.
     'Disallow: /*',
     '',
     `Sitemap: ${origin}/sitemap.xml`,

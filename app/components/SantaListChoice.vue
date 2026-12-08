@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// Which of the person's own lists goes into a Secret Santa group, for whoever draws their name.
-// Every list is a choice on view, as where a wish is put on a list (ListChooser), and the last
-// choice is none at all. The model is the list's address, or null for none.
 defineProps<{ lists: { token: string, title: string }[], legend: string, hint?: string }>()
 const model = defineModel<string | null>({ required: true })
 

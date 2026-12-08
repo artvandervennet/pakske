@@ -1,10 +1,4 @@
 <script setup lang="ts">
-// The question before a group is deleted, in an owner's edit mode. It names the group. A group
-// with wishes asks what happens to them: they stay on the list without a group (the default), or
-// they are deleted too, the way deleting them in edit mode does, with the same choice to make them
-// gone for buyers at once (KeptForBuyers). The sentence and the button say what the choice does.
-// ask() opens it and resolves when it closes: what to do, or null to keep the group.
-// Cancel has the focus, so Enter or a stray tap changes nothing.
 interface SectionDeleteChoice { withWishes: boolean, clearForBuyers: boolean }
 
 const { t } = useI18n()
@@ -18,17 +12,14 @@ const withWishes = ref(false)
 const clearForBuyers = ref(false)
 let answer: ((choice: SectionDeleteChoice | null) => void) | null = null
 
-/** `wishes` is how many wishes are in the group; `elsewhere`, whether one is on another list too. */
 async function ask(sectionTitle: string, wishes = 0, alsoElsewhere = false): Promise<SectionDeleteChoice | null> {
   if (!dialog.value) return null
   answer?.(null)
   title.value = sectionTitle
   count.value = wishes
   elsewhere.value = alsoElsewhere
-  // Every delete starts from keeping the wishes, and from the usual wait for buyers.
   withWishes.value = false
   clearForBuyers.value = false
-  // The heading names the group; let it render first, so the dialog opens with the right name.
   await nextTick()
   dialog.value.showModal()
   return new Promise((resolve) => {

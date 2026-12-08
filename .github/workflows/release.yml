@@ -1,18 +1,4 @@
-# Releases, made with Changesets (https://changesets.dev).
-#
-# A change that belongs in the changelog comes with a changeset: `pnpm changeset` asks whether
-# it is a patch, a minor or a major change and for a sentence about it, and writes that to a
-# file in .changeset/. While main has such files, this workflow keeps a pull request named
-# "Version Packages" open. It sets the next version in package.json, moves the sentences into
-# CHANGELOG.md and deletes the files.
-#
-# Merging that pull request is the release: this workflow then tags the merge
-# vMAJOR.MINOR.PATCH and makes a release page on GitHub with the new part of the changelog.
-# The Pi deploys the newest tag within a few minutes (deploy/deploy.sh). A push to main without
-# changesets, and with the version in package.json tagged already, does nothing.
-#
-# The repository has to let Actions open pull requests: Settings → Actions → General →
-# "Allow GitHub Actions to create and approve pull requests".
+# The repository has to let Actions open pull requests: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 
 name: Release
 
@@ -38,7 +24,6 @@ jobs:
           # the whole history: the changelog names the commit that added each changeset
           fetch-depth: 0
 
-      # takes the pnpm version from "packageManager" in package.json
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v7
@@ -46,14 +31,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # only the changeset command is needed, so nothing is prepared or built
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The package is private, so "publish" sends nothing to npm: with "privatePackages" in
-      # .changeset/config.json it only makes the tag, and only when that version has none yet.
+      # The package is private: with "privatePackages" in .changeset/config.json, "publish" only makes the tag.
       - uses: changesets/action@v2.1.2
         with:
           # A package script and not the two commands: the action runs this without a shell.
-          # It also writes the day of the release down, for the changelog page (scripts/stamp-changelog.mjs).
           version-script: pnpm release:version
           publish-script: pnpm changeset publish

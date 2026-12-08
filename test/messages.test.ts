@@ -18,13 +18,11 @@ function setup() {
   const mom = addUser(db, 'mom')
   const sis = addUser(db, 'sis')
   const token = addList(db, art.id)
-  // Mom and Sis came by the link, as the list's route records it.
   rememberList(db, mom.id, token)
   rememberList(db, sis.id, token)
   return { db, art, lotte, mom, sis, token }
 }
 
-/** What a person reads on the list: per conversation, each message as who it says wrote it and its words. */
 const read = (db: ReturnType<typeof makeDb>, userId: number, token: string) =>
   threadsFor(db, userId, token).map(thread => thread.messages.map(message =>
     `${message.mine ? 'me' : message.fromOwner ? message.owner : 'someone'}: ${message.body}`))
@@ -42,7 +40,6 @@ describe('writing to the owners of a list', () => {
 
   it('sends an owner nothing that says who wrote', () => {
     const { db, art, mom, token } = setup()
-    // Friends, and Mom has a picture: it would come along if her account did.
     db.insert(friendships).values({ userLow: Math.min(art.id, mom.id), userHigh: Math.max(art.id, mom.id) }).run()
     db.update(users).set({ imageFile: 'mom.jpg' }).where(eq(users.id, mom.id)).run()
     sendMessage(db, mom.id, token, 'Welke maat draag je?')
@@ -50,7 +47,6 @@ describe('writing to the owners of a list', () => {
     expect(sent).not.toMatch(/Mom|mom\.jpg/)
     expect(sent).not.toMatch(new RegExp(`"(userId|actorId|id)":${mom.id}\\b`))
     expect(noticesOf(db, art.id)).toEqual([{ kind: 'list_message', actor: '', actorId: 0, picture: null, title: 'Kerst', token }])
-    // The notice's row doesn't hold it either.
     expect(db.select({ actorId: notices.actorId }).from(notices).where(eq(notices.userId, art.id)).all()).toEqual([{ actorId: art.id }])
   })
 
@@ -59,7 +55,6 @@ describe('writing to the owners of a list', () => {
     sendMessage(db, mom.id, token, 'Welke maat?')
     sendMessage(db, sis.id, token, 'Heb je al een fiets?')
     sendMessage(db, mom.id, token, 'En welke kleur?')
-    // An owner: every conversation, the one written in last first.
     expect(read(db, art.id, token)).toEqual([
       ['someone: Welke maat?', 'someone: En welke kleur?'],
       ['someone: Heb je al een fiets?'],
@@ -141,7 +136,6 @@ describe('writing to the owners of a list', () => {
     expect(codeOf(() => sendMessage(db, mom.id, token, 'Hallo?'))).toBe('not_found')
   })
 
-  // A list from before an account took its own lists along: live, with nobody owning it.
   it('refuses a message on a list whose owners are gone: nobody would read it', () => {
     const { db, art, mom, token } = setup()
     db.delete(users).where(eq(users.id, art.id)).run()
@@ -204,9 +198,7 @@ describe('what happens around a conversation', () => {
     sendMessage(db, sis.id, token, 'Heb je al een fiets?')
     const before = threadsFor(db, art.id, token)
     deleteUser(db, mom.id)
-    // The same to the owner as before: an account that goes takes no conversation along.
     expect(threadsFor(db, art.id, token)).toEqual(before)
-    // An answer then reaches nobody, and says so to nobody.
     sendMessage(db, art.id, token, 'Medium.', before[1]!.id)
     expect(read(db, art.id, token)[0]).toEqual(['someone: Welke maat?', 'me: Medium.'])
   })
@@ -227,7 +219,6 @@ describe('what happens around a conversation', () => {
     const fresh = relinkList(db, art.id, token).token
     sendMessage(db, art.id, fresh, 'Medium.', thread)
     expect(noticesOf(db, mom.id)).toEqual([{ kind: 'message_answered', actor: 'Art', actorId: art.id, picture: null, title: 'Kerst', token: null }])
-    // The old address no longer takes a message; with the new one the conversation goes on.
     expect(codeOf(() => sendMessage(db, mom.id, token, 'Dank je'))).toBe('not_found')
     rememberList(db, mom.id, fresh)
     expect(noticesOf(db, mom.id)[0]!.token).toBe(fresh)

@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import type { ListsView } from '#shared/schemas/list'
 
-// Every list of your own, and other people's lists: the ones a friend shows you and the ones you
-// opened by a link, as one row, with one search over all of them. Logged in they are two tabs;
-// logged out there are only the lists this browser opened.
-// "Bewerken" in the title band starts edit mode, where lists are ticked and then deleted (your
-// own) or taken off the page (other people's).
-
 const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
@@ -18,21 +12,15 @@ const names = useNames()
 useHead({ title: () => t('lists.title') })
 
 const { data, error, refresh } = await useFetch<ListsView>('/api/lists')
-// Without it a failed load would look like having no lists at all.
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
-// A list that is being deleted, left or taken off the page is left out from the press
-// (useForgetList, useListsEdit), and comes back where it was when that is refused.
 const changes = useChanges(refresh)
-// So is one being deleted or left from its own page (useLeaving).
 const leaving = useLeaving()
 onBeforeUnmount(leaving.seen)
 const owned = computed(() => (data.value?.owned ?? []).filter(list => !changes.gone(`list:${list.token}`) && !leaving.hides(`list:${list.token}`)))
 const opened = computed(() => (data.value?.opened ?? []).filter(list => !changes.gone(`list:${list.token}`)))
 
-// The search filters both tabs at once, in the browser: the page already has every list.
-// The words are kept in the address too (?q=), so they are still there after a reload, or after
-// opening a list and coming back. The field is the source; the address only follows it, so a
-// slow navigation can never overwrite what is being typed.
+// The field is the source; the address only follows it, so a slow navigation can never overwrite
+// what is being typed.
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const searching = computed(() => query.value.trim() !== '')
 const mine = computed(() => searchLists(owned.value, query.value))
@@ -43,8 +31,6 @@ watch(query, (words) => {
   router.replace({ query: { ...route.query, q: words.trim() ? words : undefined } })
 })
 
-// Tabs. The chosen one lives in the address (?tab=visited), so a reload and the back button
-// keep it. It replaces the history entry: walking through the tabs is not a trail of pages.
 type Tab = 'mine' | 'visited'
 const tab = computed<Tab>(() => (route.query.tab === 'visited' ? 'visited' : 'mine'))
 const tabs = computed(() => [
@@ -57,8 +43,6 @@ function show(next: Tab) {
   router.replace({ query: { ...route.query, tab: next === 'visited' ? 'visited' : undefined } })
 }
 
-// Left and Right walk through the tabs and wrap around; Home and End go to the first and the
-// last. The tab that gets the focus is shown at once: showing a panel costs nothing here.
 function onTabKey(event: KeyboardEvent) {
   const last = tabs.value.length - 1
   const at = tabs.value.findIndex(({ id }) => id === tab.value)
@@ -85,15 +69,9 @@ watch(tab, keepFindable, { flush: 'post' })
 
 const { creating, createError, createList } = useNewList()
 
-// After "Weghalen" the focus goes to what names the visited lists: their tab, or their heading
-// when logged out.
 const visitedTitle = useTemplateRef<HTMLElement>('visitedTitle')
 const { removeError, forget } = useForgetList(changes, () => (loggedIn.value ? tabButtons.value?.[1] : visitedTitle.value))
 
-// Edit mode: every row gets a box, and the bar above the lists acts on the ticked ones. It acts
-// on the lists in view: your own are deleted, other people's are taken off the page. Going to the
-// other tab unticks everything, so nothing is deleted that isn't on screen as a kind. A ticked
-// list that the search hides stays ticked, and the bar keeps counting it.
 const edit = useListsEdit({ changes })
 const { editing, selected } = edit
 const hasLists = computed(() => owned.value.length + opened.value.length > 0)
@@ -108,14 +86,12 @@ const editCount = useTemplateRef<HTMLElement>('editCount')
 const editBar = useTemplateRef<HTMLElement>('editBar')
 useEditBarHeight(editBar)
 
-/** Starts edit mode; the focus goes to the bar, which says what to do. */
 async function startEditing() {
   edit.enter()
   await nextTick()
   editCount.value?.focus()
 }
 
-/** Ends edit mode; the focus goes back to "Bewerken", without the page jumping up to it. */
 async function stopEditing() {
   edit.leave()
   await nextTick()
@@ -123,24 +99,18 @@ async function stopEditing() {
 }
 
 function onEscape(event: KeyboardEvent) {
-  // An open dialog takes Escape for itself.
   if (event.key !== 'Escape' || !editing.value || document.querySelector('dialog[open]')) return
   stopEditing()
 }
 onMounted(() => document.addEventListener('keydown', onEscape))
 onBeforeUnmount(() => document.removeEventListener('keydown', onEscape))
 
-// The rows went, and the boxes with them: the focus goes to the bar's count.
 async function afterRemoving() {
   await nextTick()
   editCount.value?.focus()
 }
 
-// Other people's lists go without a question, as "Weghalen" on a row does: the link keeps
-// working. Your own lists are deleted for good, so that asks first.
 const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')
-// Off every time the question is asked: skipping the wait is a choice made per delete. It is
-// only asked when something is deleted; a list that is left stays as it is for everyone else.
 const clearForBuyers = ref(false)
 const deletesSome = computed(() => chosenMine.value.some(list => !list.sharedWith.length))
 
@@ -155,9 +125,6 @@ async function removeChosen() {
   await done
 }
 
-// A list with other owners can't be deleted, only left: it stays with them. The question says
-// which of the two happens. One list is asked about by name, the way its own page asks; more
-// are counted, with their names under the question.
 const deleteWords = computed(() => {
   const lists = chosenMine.value
   const n = lists.length
@@ -177,7 +144,6 @@ async function onDeleteClose() {
   if (choice !== 'delete') return
   const lists = chosenMine.value
   const leaving = new Set(lists.filter(list => list.sharedWith.length).map(list => list.token))
-  // Read now: the requests go out after the press, and the question may be asked again by then.
   const clear = clearForBuyers.value
   const done = edit.each(lists.map(list => list.token), token =>
     leaving.has(token) ? $fetch<unknown>(`/api/lists/${token}/leave`, { method: 'POST' }) : $fetch<unknown>(`/api/lists/${token}`, { method: 'DELETE', body: { clearForBuyers: clear } }))
@@ -189,7 +155,6 @@ async function onDeleteClose() {
 <template>
   <div>
     <PageHead :title="t('lists.title')">
-      <!-- Gone while editing: the bar above the lists has "Klaar", and takes over from here. -->
       <template v-if="hasLists && !editing" #actions>
         <art-button variant="secondary">
           <button ref="editButton" type="button" @click="startEditing"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
@@ -199,9 +164,6 @@ async function onDeleteClose() {
 
     <div class="band wide" data-paint="1">
       <div class="inner">
-        <!-- One search bar for both tabs: a magnifying glass and one word say what it is, and
-             its full name is there for a screen reader. Each tab's label shows how many of its
-             lists fit; the line under the bar says the total aloud as the words are typed. -->
         <div class="lists-search" role="search">
           <svg class="lists-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle cx="10.5" cy="10.5" r="6.5" />
@@ -221,7 +183,6 @@ async function onDeleteClose() {
         </div>
 
         <div class="lists-body">
-          <!-- The bar acts on the tab in view; it sticks under the header while the lists scroll. -->
           <div v-if="editing" ref="editBar" class="joint-bar" role="group" :aria-label="t('lists.editLabel')">
             <p ref="editCount" class="joint-bar-count" role="status" tabindex="-1">
               {{ t(shown === 'mine' ? 'lists.pickedMine' : 'lists.pickedVisited', { n: chosen.length }, chosen.length) }}
@@ -238,11 +199,9 @@ async function onDeleteClose() {
             </div>
             <p v-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
           </div>
-          <!-- A refusal that comes after "Klaar": the lists it was about are back, and this says why. -->
           <p v-else-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
           <p v-if="leaving.refused('list')" class="form-message" role="alert">{{ leaving.refused('list') }}</p>
 
-          <!-- Left and Right move between the tabs, so only the chosen one is a Tab stop. -->
           <div v-if="loggedIn" class="tabs" role="tablist" :aria-label="t('lists.title')" @keydown="onTabKey">
             <button
               v-for="item in tabs"
@@ -279,9 +238,6 @@ async function onDeleteClose() {
             </div>
           </div>
 
-          <!-- Logged out there are no tabs: the visited lists stand under a heading of their
-               own. A panel without anything to focus in it is a Tab stop itself, so a keyboard
-               reaches what it says. -->
           <h2 v-if="!loggedIn" id="visited-title" ref="visitedTitle" class="section-title" tabindex="-1">{{ t('lists.visited') }}</h2>
           <div
             ref="visitedPanel"

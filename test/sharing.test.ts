@@ -14,8 +14,6 @@ import { addWish, deleteWish, setWishImage, updateWish } from '../server/domain/
 import { wishInput } from '../shared/schemas/input'
 import { addList, addOwner, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, ownerIds, purchaseRows, titles, wishIn } from './helpers'
 
-// A clock that only moves when a test moves it, so "most recent" never depends on two actions
-// falling in the same millisecond.
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
@@ -43,7 +41,6 @@ describe('the place of a copy', () => {
     later()
     linkWish(db, lot.id, A, game.id, { list: L })
     addWishTo(db, lot.id, L, 'L2')
-    // The linked wish went to the bottom, so the list is no longer in the order wishes were made.
     expect(titles(getListView(db, L, lot.id))).toEqual(['L1', 'Bordspel', 'L2'])
     unlinkOwner(db, art.id, A, game.id, lot.id)
     expect(titles(getListView(db, L, lot.id))).toEqual(['L1', 'Bordspel', 'L2'])
@@ -54,7 +51,7 @@ describe('the place of a copy', () => {
 describe('linking a wish', () => {
   it('makes the linker an owner at once, of the same wish, and tells the earlier owner', () => {
     const { db, art, lot, A, game, L } = setup()
-    setPurchase(db, A, game.id, lot.id, 1) // already bought: allowed
+    setPurchase(db, A, game.id, lot.id, 1)
     expect(linkWish(db, lot.id, A, game.id, { list: L })).toEqual({ token: L, title: 'Lijst van Lotte', wishId: game.id })
     expect(ownerIds(db, game.id)).toEqual([art.id, lot.id])
     expect(wishIn(getListView(db, L, lot.id), game.id)).toMatchObject({ role: 'owner', mine: 1 })
@@ -69,7 +66,7 @@ describe('linking a wish', () => {
     const { db, art, lot, mom, A, game, L } = setup()
     const sis = addUser(db, 'sis')
     addOwner(db, A, sis.id)
-    addOwner(db, L, mom.id) // comes with Lotte's list, so she wasn't an owner before
+    addOwner(db, L, mom.id)
     linkWish(db, lot.id, A, game.id, { list: L })
     expect(ownerIds(db, game.id)).toEqual([art.id, lot.id, mom.id, sis.id])
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'wish_linked', actorId: lot.id }])
@@ -138,7 +135,6 @@ describe('what can be linked or copied', () => {
 
   it('does not link or copy a wish that was taken off', () => {
     const { db, art, lot, mom, A, game, L } = setup()
-    // A joint wish taken off one list still lives on the other, but not through the list it left.
     const lamp = addWishTo(db, art.id, A, 'Lamp')
     const M = addList(db, mom.id, 'Moederdag')
     linkWish(db, mom.id, A, lamp.id, { list: M })
@@ -175,7 +171,6 @@ describe('what can be linked or copied', () => {
     expect(codeOf(() => linkWish(db, lot.id, A, game.id, { newList: 'Te veel' }))).toBe('list_limit')
     expect(codeOf(() => copyWish(db, lot.id, A, game.id, { newList: 'Te veel' }))).toBe('list_limit')
 
-    // Nothing of a refused attempt stays behind.
     expect(ownerIds(db, game.id)).toEqual([art.id])
     expect(listMyLists(db, lot.id).lists).toHaveLength(50)
     expect(db.select({ n: count() }).from(wishes).get()!.n).toBe(201)
@@ -217,17 +212,14 @@ describe('unlinking someone', () => {
     expect(ownerIds(db, copyId)).toEqual([lot.id])
     expect(purchaseRows(db, copyId)).toEqual([])
     expect(listNotices(db, lot.id)).toMatchObject([{ kind: 'wish_unlinked', actor: 'Art', actorId: art.id, title: 'Puzzels', token: L, wishId: copyId, canUndo: false }])
-    // Unlinking is not an undo: Art's notice about the link stays.
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'wish_linked', actorId: lot.id }])
 
-    // Sis bought through Lotte's list: she still finds the original there, taken off, and the copy.
     const forSis = getListView(db, L, sis.id)!.wishes
     expect(wishIn(getListView(db, L, sis.id), puzzles.id)).toMatchObject({ role: 'buyer', removed: true, mine: 2 })
     expect(wishIn(getListView(db, L, sis.id), copyId)).toMatchObject({ role: 'buyer', removed: false, bought: 0, notes: [] })
     expect(forSis).toHaveLength(2)
     expect(codeOf(() => setPurchase(db, L, puzzles.id, sis.id, 3))).toBe('wish_removed')
     expect(codeOf(() => removePurchase(db, L, puzzles.id, sis.id))).toBeUndefined()
-    // Lotte is a buyer of the original now, through Art's list (accepted by the spec).
     expect(wishIn(getListView(db, A, lot.id), puzzles.id)).toMatchObject({ role: 'buyer', mine: 1 })
     expectOwnersSettled(db)
   })
@@ -237,7 +229,6 @@ describe('unlinking someone', () => {
     const L2 = addList(db, lot.id, 'Verjaardag')
     addOwner(db, L, mom.id)
     linkWish(db, lot.id, A, game.id, { list: L })
-    // Linking refuses a wish she owns already, so the second list gets it straight in the tables.
     putOnList(db, ownedListId(db, lot.id, L2), game.id)
     unlinkOwner(db, art.id, A, game.id, lot.id)
 
@@ -260,7 +251,6 @@ describe('unlinking someone', () => {
     expect(codeOf(() => unlinkOwner(db, lot.id, A, game.id, art.id))).toBe('forbidden')
     expect(codeOf(() => unlinkOwner(db, art.id, A, game.id, art.id))).toBe('forbidden')
     expect(ownerIds(db, game.id)).toEqual([art.id, lot.id])
-    // What a later owner can do: take it off their own list.
     deleteWish(db, lot.id, L, game.id)
     expect(ownerIds(db, game.id)).toEqual([art.id])
     expect(listNotices(db, lot.id)).toEqual([])
@@ -285,7 +275,6 @@ describe('unlinking someone', () => {
     expect(codeOf(() => unlinkOwner(db, art.id, addList(db, art.id, 'Verjaardag'), game.id, lot.id))).toBe('not_found')
     expect(codeOf(() => unlinkOwner(db, art.id, 'no-such-list-token-00', game.id, lot.id))).toBe('not_found')
     deleteWish(db, art.id, A, game.id)
-    // Art no longer owns it, so nothing is his to unlink, through either list.
     expect(codeOf(() => unlinkOwner(db, art.id, A, game.id, lot.id))).toBe('not_found')
     expect(codeOf(() => unlinkOwner(db, art.id, L, game.id, lot.id))).toBe('not_found')
     expect(ownerIds(db, game.id)).toEqual([lot.id])
@@ -297,7 +286,6 @@ describe('unlinking someone', () => {
     for (let i = 0; i < 199; i++) addWishTo(db, lot.id, L, `Wens ${i}`)
     linkWish(db, lot.id, A, game.id, { list: L })
     const lId = ownedListId(db, lot.id, L)
-    // Up to 500 placements ever, so the copy is the 501st.
     for (let i = 0; i < 300; i++) {
       const id = db.insert(wishes).values({ title: `Weg ${i}`, deletedAt: new Date() }).returning().get().id
       db.insert(listWishes).values({ listId: lId, wishId: id, removedAt: new Date() }).run()

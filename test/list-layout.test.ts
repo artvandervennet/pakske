@@ -19,7 +19,6 @@ const buyer = (id: number, section: number | null, removed: boolean): WishView =
   ({ ...base, id, role: 'buyer', sharedWith: [], section, removed, bought: 1, mine: 0, purchases: [], notes: [] })
 const section = (id: number, title = `Groep ${id}`): ListSection => ({ id, title, folded: false })
 
-/** Each block as its group's id (null for the wishes without one) and its wishes' ids. */
 const shape = (wishes: WishView[], sections: ListSection[]) =>
   blocksOf(wishes, sections).map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])
 
@@ -55,8 +54,6 @@ describe('the blocks of a list’s page', () => {
   })
 })
 
-// A list's order on screen as one sequence of keys: three wishes without a group, then "Games"
-// (10) with two, an empty group (20), and "Books" (30) with one.
 const layout = ['wish-1', 'wish-2', 'wish-3', 'section-10', 'wish-4', 'wish-5', 'section-20', 'section-30', 'wish-6']
 const games = section(10, 'Games')
 const empty = section(20, 'Leeg')
@@ -85,7 +82,6 @@ describe('the sequence of a list’s page', () => {
     expect(blocks.map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])).toEqual([[null, [3]], [10, [2, 1]], [20, [4]]])
   })
 
-  // The wish's own `section` still names a group that is there: only the sequence puts it in none.
   it('gives a wish under the key of a group that is gone no group', () => {
     const blocks = blocksInSequence(['wish-1', 'section-99', 'wish-2', 'section-10', 'wish-3'], [owner(1), owner(2, 10), owner(3, 10)], [games])
     expect(blocks.map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])).toEqual([[null, [1, 2]], [10, [3]]])
@@ -203,8 +199,6 @@ describe('moving a group to a place among the groups', () => {
   })
 })
 
-// Games (10) is dragged; the other two groups are on screen from 100 to 200 (Leeg, 20) and from
-// 260 to 400 (Books, 30), each listed with its key and its box.
 describe('where a dragged group lands', () => {
   const stops = [{ key: 'section-20', top: 100, bottom: 200 }, { key: 'section-30', top: 260, bottom: 400 }]
 

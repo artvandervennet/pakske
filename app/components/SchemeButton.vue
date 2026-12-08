@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// Light, dark or what the device says, for the footer, so someone who isn't logged in can
-// choose too: one button that says the current choice and moves on to the next when pressed.
-// It is Gesso's <art-scheme> in the page's language: that element only has English words. It
-// looks the same (a dab of paint: hollow for light, full for dark, half for the system) and
-// keeps the choice the same way (useScheme), so the three choices in Settings follow it.
 const { t } = useI18n()
 const { current, choose } = useScheme()
 

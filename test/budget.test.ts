@@ -162,7 +162,6 @@ describe('keeping the rates', () => {
     expect(await useRates()).toEqual(rates)
     await Promise.resolve()
     expect(asked).toBe(2)
-    // Left alone for an hour after that.
     now = 7.5 * HOUR
     await useRates()
     expect(asked).toBe(2)

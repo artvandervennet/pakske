@@ -2,12 +2,6 @@
 import { hostOf } from '#shared/utils/wish-line'
 import { alreadyListed, type ImportItem, type ImportRead } from '#shared/utils/wish-import'
 
-// "Importeren" on a list of your own: a sheet in two steps. First a field to paste into: the
-// link of a wishlist kept at bol.com or Amazon, or links of products from any shop. The server
-// reads them (the shop sees the server, never this browser) and the sheet then shows what it
-// found, each wish with a box, all ticked but the ones whose link the list has already. One
-// button puts the ticked ones on the list. Nothing is on the list before that press.
-// `added` says how many went on, once they are; the page then shows them.
 const props = defineProps<{ token: string, wishes: readonly { urls: readonly string[] }[] }>()
 const emit = defineEmits<{ added: [count: number] }>()
 
@@ -21,7 +15,6 @@ const field = useTemplateRef<HTMLTextAreaElement>('field')
 
 const text = ref('')
 const found = ref<ImportRead | null>(null)
-// The places in `found.items` that are ticked, and the ones the list has already.
 const ticked = reactive(new Set<number>())
 const listed = ref(new Set<number>())
 const adding = ref(false)
@@ -39,7 +32,6 @@ const { form, pending, message, errors, run } = useForm(async () => {
     status.value = ''
   }
   if (!read.items.length) {
-    // No link in it at all, or links that gave nothing.
     if (!read.unread.length) return refuse(t('import.noLinks'))
     message.value = t('import.nothing', read.unread.length)
     return
@@ -51,12 +43,10 @@ const { form, pending, message, errors, run } = useForm(async () => {
   })
   found.value = read
   status.value = t('import.found', { n: read.items.length }, read.items.length)
-  // The field and its button are gone with the first step: on to what was found.
   await nextTick()
   heading.value?.focus()
 })
 
-/** Says what is wrong with the field and puts the cursor back in it. */
 async function refuse(sentence: string) {
   errors.value = { text: sentence }
   await nextTick()
@@ -76,7 +66,6 @@ function tickAll(on: boolean) {
   if (on) found.value?.items.forEach((_item, at) => ticked.add(at))
 }
 
-/** What a list that wasn't read to its end says about it. */
 const short = computed(() => {
   const cut = found.value?.short
   if (!cut) return ''
@@ -103,7 +92,6 @@ async function add() {
   }
 }
 
-/** Back to the field, with what was pasted still in it. */
 async function back() {
   found.value = null
   addError.value = ''
@@ -111,7 +99,6 @@ async function back() {
   field.value?.focus()
 }
 
-/** Opens the sheet on its first step, empty. */
 async function open() {
   if (!dialog.value || dialog.value.open) return
   text.value = ''
@@ -122,11 +109,9 @@ async function open() {
   status.value = ''
   await nextTick()
   dialog.value.showModal()
-  // The heading rather than the field: a screen reader starts with what this is about.
   heading.value?.focus()
 }
 
-/** A click on the backdrop lands on the dialog element itself, which has no padding of its own. */
 function onClick(event: MouseEvent) {
   if (event.target === dialog.value && !pending.value && !adding.value) dialog.value?.close()
 }
@@ -213,7 +198,6 @@ defineExpose({ open })
           </art-button>
         </div>
         <p v-if="!chosen.length" :id="`${id}-nothing`" class="invite-hint">{{ t('invite.nothing') }}</p>
-        <!-- What the shops kept back, under the button: it changes nothing about what can be added now. -->
         <p v-if="short" class="import-note">{{ short }}</p>
         <div v-if="found.unread.length" class="import-note">
           <p>{{ t('import.unread', found.unread.length) }}</p>
@@ -226,7 +210,6 @@ defineExpose({ open })
         </art-button>
       </template>
 
-      <!-- Always there, so what a press did is announced. -->
       <p class="visually-hidden" role="status">{{ status }}</p>
     </div>
   </dialog>

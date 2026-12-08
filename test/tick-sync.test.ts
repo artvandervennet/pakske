@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { syncStamp } from '../shared/utils/sync'
 import { createTickSync } from '../shared/utils/tick-sync'
 
-// A server that answers when the test says so, and remembers what it was sent.
 function fakeServer() {
   const sent: number[] = []
   const answers: { resolve: () => void, reject: (error: unknown) => void }[] = []
@@ -99,7 +98,6 @@ describe('a tick that shows before the server has it', () => {
     expect(failures).toEqual([refusal])
     expect(saves).toEqual([])
     expect(await press).toBe(false)
-    // What was waiting behind the refused request goes with it, unsent.
     expect(await later).toBe(false)
     expect(server.sent).toEqual([1])
     expect(sync.syncing).toBe(false)
@@ -122,7 +120,6 @@ describe('a tick that shows before the server has it', () => {
     sync.refreshed()
     expect(sync.shown(1)).toBe(2)
     await server.answer()
-    // Saved, and the list that follows hasn't come yet: still what the server took.
     expect(sync.shown(1)).toBe(2)
   })
 
@@ -155,10 +152,8 @@ describe('a tick that shows before the server has it', () => {
     const asked = syncStamp()
     await server.settle()
     await server.answer()
-    // A list asked for before the tick was saved still has the old number: it doesn't count.
     sync.refreshed(asked)
     expect(sync.shown(0)).toBe(1)
-    // One asked for after it does.
     sync.refreshed(syncStamp())
     expect(sync.shown(0)).toBe(0)
   })

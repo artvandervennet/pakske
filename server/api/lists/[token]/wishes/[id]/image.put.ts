@@ -5,7 +5,6 @@ export default defineEventHandler(async (event) => {
   const token = tokenParam(event)
   const id = idParam(event)
 
-  // The middleware already refused a body over the limit before it was read.
   const parts = await readMultipartFormData(event)
   const file = parts?.find(part => part.name === 'image')
   if (!file || file.data.length === 0) fail(422, 'invalid_image')
@@ -19,7 +18,6 @@ export default defineEventHandler(async (event) => {
     unused = domain(() => setWishImage(useDb(), user.id, token, id, name)).unused
   }
   catch (error) {
-    // The wish isn't theirs, isn't on this list, or is gone: don't keep the file.
     await removeUpload(name)
     throw error
   }

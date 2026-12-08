@@ -15,11 +15,6 @@ import { addWish, setWishImage, updateWish } from '../server/domain/wishes'
 import { wishInput, wishPatchInput } from '../shared/schemas/input'
 import { addList, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
-/**
- * Art's list with socks on it, and a note. Mom gets the socks without her name, wrote a note about them and
- * wrote to Art, who answered. Lotte is Art's friend and sees his list. Art asked Mom to be
- * friends and she declined. All three are in a Secret Santa whose names are drawn.
- */
 function setup() {
   const db = makeDb()
   const art = addUser(db, 'art')
@@ -105,7 +100,6 @@ describe('the copy of an account\'s data', () => {
     expect(copy.friendRequests.received).toMatchObject([{ from: 'Art', declined: true }])
   })
 
-  // The pages keep these from an owner, so the file must too.
   it('tells an owner nothing about who gives their wishes or who wrote to them', () => {
     const { db, art } = setup()
     const copy = exportAccount(db, art.id)

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { alternates, indexedPage, robotsTxt, sitemapXml } from '../shared/utils/seo'
 
-// Search engines may take in the pages about the site itself and nothing else. The server's
-// header, robots.txt, the sitemap and each page's robots tag are all built from indexedPage and
-// the list it reads, so these checks cover all four.
-
 const origin = 'https://pakske.example'
 
 describe('the pages search engines may index', () => {

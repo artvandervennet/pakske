@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// What the site and the people who use it may expect of each other. Open to everyone.
 const { operator } = useRuntimeConfig().public
 </script>
 

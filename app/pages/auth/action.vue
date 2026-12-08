@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import type { MailLink } from '#shared/schemas/mail-link'
 
-// Where the links in Firebase's mails lead, once the project's action URL points here
-// (docs/deploying.md): a new password, an address to confirm, a new address, and the old address
-// back. Firebase adds what the link is for (`mode`), its one-time code (`oobCode`) and the
-// language the mail was asked in (`lang`).
-//
 // Opening the page only reads the code. What the link is for happens on the button, so a mail
 // program that opens links to look at them changes nothing.
 const route = useRoute()
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
-// Someone who is logged in has the site's menu; only someone who isn't is shown the way in.
 const { loggedIn } = useUserSession()
 
 const param = (name: string) => {
@@ -20,14 +14,12 @@ const param = (name: string) => {
 }
 const code = param('oobCode')
 
-// Firebase has one address for every language, so the mail's language picks the page's.
 if (param('lang').toLowerCase().startsWith('en') && locale.value !== 'en') {
   await navigateTo({ path: localePath('/auth/action', 'en'), query: route.query }, { replace: true })
 }
 
 const { data } = await useAsyncData('mail-link', () => $fetch<{ link: MailLink | null }>('/api/auth/mail-link', { query: { code } }))
 const link = computed(() => data.value?.link ?? null)
-// What a link that no longer works was for, as far as its address says.
 const wasReset = param('mode') === 'resetPassword'
 
 const password = ref('')
@@ -91,7 +83,6 @@ useHead({ title })
           <form v-else ref="form" class="form" method="post" novalidate @submit.prevent="run">
             <p v-if="message" class="form-message" role="alert">{{ message }}</p>
             <template v-if="link.kind === 'reset_password'">
-              <!-- Lets a password manager save the password under the right account. -->
               <input type="email" name="email" autocomplete="username" :value="link.email" hidden readonly>
               <PasswordField
                 id="new-password"
