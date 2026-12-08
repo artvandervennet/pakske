@@ -170,7 +170,6 @@ const paints = computed(() => {
         <div class="inner">
           <div class="section-head">
             <h2 id="how-title" class="section-title">{{ t('landing.how.title') }}</h2>
-            <p class="intro">{{ t('landing.how.intro') }}</p>
           </div>
           <div class="section-body">
             <ol class="card-grid landing-cards landing-steps">

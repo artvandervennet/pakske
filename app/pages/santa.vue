@@ -55,7 +55,7 @@ const { form, pending, message, errors, run } = useForm(async () => {
         <div class="section-body">
           <form ref="form" class="form" method="post" novalidate aria-labelledby="santa-new-title" @submit.prevent="run">
             <p v-if="message" class="form-message" role="alert">{{ message }}</p>
-            <FormField id="santa-name" v-slot="field" :label="t('santa.name')" :hint="t('santa.nameHint')" :error="errors.title">
+            <FormField id="santa-name" v-slot="field" :label="t('santa.name')" :error="errors.title">
               <input
                 id="santa-name"
                 v-model="title"

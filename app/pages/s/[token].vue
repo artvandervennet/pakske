@@ -69,7 +69,8 @@ const lead = computed(() => {
   if (lapsed && !enough.value) return t('santa.leadLapsedFew', { n: SANTA_MIN_MEMBERS })
   if (lapsed) return organiser ? t('santa.leadLapsed') : t('santa.leadLapsedMember', { organiser: organiserName.value })
   if (!enough.value) return t('santa.drawNeeds', { n: SANTA_MIN_MEMBERS })
-  if (!drawn) return t('santa.organiserLead')
+  // Before the draw the organiser's buttons say what there is to do.
+  if (!drawn) return ''
   if (waits) return organiser ? t('santa.leadYouWaitOrganiser') : t('santa.leadYouWait', { organiser: organiserName.value })
   const who = { names: names(waiting.value.map(member => member.name)), organiser: organiserName.value }
   return t(organiser ? 'santa.leadWaiting' : 'santa.leadWaitingMember', who, waiting.value.length)
@@ -350,7 +351,7 @@ function onEndClose() {
       </div>
     </section>
 
-    <ShareSheet ref="inviteSheet" :title="t('santa.invite')" :note="t(standing ? 'santa.inviteNoteDrawn' : 'santa.inviteNote')" :path="route.path" :text="t('santa.inviteShareText', { title: group.title })" />
+    <ShareSheet ref="inviteSheet" :title="t('santa.invite')" :note="standing ? t('santa.inviteNoteDrawn') : undefined" :path="route.path" :text="t('santa.inviteShareText', { title: group.title })" />
 
     <dialog v-if="group.organiser && toDraw" ref="drawDialog" class="dialog" aria-labelledby="santa-draw-title" aria-describedby="santa-draw-text" @close="onDrawClose">
       <h2 id="santa-draw-title">{{ t(group.drawn ? 'santa.redrawTitle' : 'santa.drawTitle', { title: group.title }) }}</h2>

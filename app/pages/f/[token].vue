@@ -20,7 +20,7 @@ const title = computed(() => ({
   closed: t('friends.linkGoneTitle'),
 })[state.value])
 const lead = computed(() => ({
-  open: t('friends.linkLead'),
+  open: null,
   own: null,
   friends: t('friends.linkFriends', { name: from.value }),
   closed: t('friends.linkGone'),

@@ -18,7 +18,6 @@ const price = computed(() => (props.wish.price ? shownPriceOf(props.wish.price) 
 // at a time with the number, so a switch and a press made together can't reach the server the
 // wrong way round, and a choice made while a tick is on its way goes along with the next one.
 const { isAnonymous, choose } = useBuyAnonymously()
-const anonymousId = useId()
 
 async function onAnonymous(event: Event) {
   const input = event.target as HTMLInputElement
@@ -72,12 +71,10 @@ function enlarge(event: MouseEvent) {
                 type="checkbox"
                 role="switch"
                 :checked="isAnonymous(wish)"
-                :aria-describedby="`${anonymousId}-hint`"
                 @change="onAnonymous"
               >
               {{ t('purchase.anonymous') }}
             </label>
-            <p :id="`${anonymousId}-hint`" class="switch-hint">{{ t('purchase.anonymousHint') }}</p>
           </div>
         </div>
 
