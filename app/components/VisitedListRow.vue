@@ -2,12 +2,17 @@
 import type { OpenedList } from '#shared/schemas/list'
 
 const props = defineProps<{ list: OpenedList, picking?: boolean, picked?: boolean }>()
-defineEmits<{ forget: [token: string], pick: [on: boolean] }>()
+const emit = defineEmits<{ forget: [token: string], pick: [on: boolean] }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { loggedIn } = useUserSession()
 const names = useNames()
+
+const confirm = useTemplateRef('confirm')
+async function forget(from: HTMLElement) {
+  if (await confirm.value?.ask(from)) emit('forget', props.list.token)
+}
 
 const titleId = computed(() => `visited-${props.list.token}`)
 const pickId = computed(() => `pick-${props.list.token}`)
@@ -36,7 +41,14 @@ const meta = computed(() => [
     </div>
     <art-tape v-if="list.deleted" :seed="list.token">{{ t('lists.deleted') }}</art-tape>
     <art-button v-if="!picking && removable" variant="quiet" size="s">
-      <button type="button" :aria-describedby="titleId" @click="$emit('forget', list.token)">{{ t('lists.remove') }}</button>
+      <button type="button" :aria-describedby="titleId" @click="forget($event.currentTarget as HTMLElement)">{{ t('lists.remove') }}</button>
     </art-button>
+    <ConfirmDialog
+      v-if="!picking && removable"
+      ref="confirm"
+      :title="t('lists.removeTitle', { title: list.title })"
+      :body="t('lists.removeBody', 1)"
+      :confirm="t('lists.remove')"
+    />
   </li>
 </template>

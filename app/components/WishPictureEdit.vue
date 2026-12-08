@@ -71,8 +71,10 @@ const changes = injectListChanges()
 const { parse } = useApiError()
 let removing: Promise<unknown> = Promise.resolve()
 
-async function remove() {
+const confirm = useTemplateRef('confirm')
+async function remove(from: HTMLElement) {
   if (busy.value) return
+  if (!await confirm.value?.ask(from)) return
   error.value = ''
   const done = changes.removeImage(props.wish.id)
   removing = done
@@ -119,7 +121,7 @@ function enlarge() {
         :aria-label="t('edit.pictureRemove')"
         :title="t('edit.pictureRemove')"
         :aria-disabled="busy || undefined"
-        @click="remove"
+        @click="remove($event.currentTarget as HTMLElement)"
       >
         <AppIcon name="close" />
       </button>
@@ -140,5 +142,6 @@ function enlarge() {
       @change="onFile"
     >
     <p v-if="error" :id="errorId" class="inline-field-error" role="alert">{{ error }}</p>
+    <ConfirmDialog ref="confirm" :title="t('edit.pictureRemoveTitle')" :body="t('edit.pictureRemoveBody')" :confirm="t('edit.pictureRemove')" />
   </div>
 </template>

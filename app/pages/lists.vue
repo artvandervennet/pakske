@@ -111,6 +111,7 @@ async function afterRemoving() {
 }
 
 const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')
+const forgetDialog = useTemplateRef('forgetDialog')
 const clearForBuyers = ref(false)
 const deletesSome = computed(() => chosenMine.value.some(list => !list.sharedWith.length))
 
@@ -120,6 +121,7 @@ async function removeChosen() {
     clearForBuyers.value = false
     return deleteDialog.value?.showModal()
   }
+  if (!await forgetDialog.value?.ask(document.activeElement as HTMLElement | null)) return
   const done = edit.each(chosenVisited.value.map(list => list.token), token => $fetch<unknown>(`/api/home/opened/${token}`, { method: 'DELETE' }))
   await afterRemoving()
   await done
@@ -274,6 +276,12 @@ async function onDeleteClose() {
       </div>
     </div>
 
+    <ConfirmDialog
+      ref="forgetDialog"
+      :title="t('lists.removeSeveralTitle', { n: chosenVisited.length }, chosenVisited.length)"
+      :body="t('lists.removeBody', chosenVisited.length)"
+      :confirm="t('lists.remove')"
+    />
     <dialog v-if="loggedIn" ref="deleteDialog" class="dialog" aria-labelledby="lists-delete-title" aria-describedby="lists-delete-text" @close="onDeleteClose">
       <h2 id="lists-delete-title">{{ deleteWords.title }}</h2>
       <p id="lists-delete-text">{{ deleteWords.body }}</p>
