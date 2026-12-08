@@ -15,7 +15,6 @@ describe('deletes that a message written later waits for', () => {
     const log: string[] = []
     const firstPosted = deferred()
 
-    // Message 1 is written: nothing was being deleted.
     const firstWaits = removals.before()
     const firstPost = (async () => {
       await firstWaits()
@@ -23,7 +22,6 @@ describe('deletes that a message written later waits for', () => {
       await firstPosted.promise
     })()
 
-    // Message 1 is deleted while it is still being sent: the delete waits for its id.
     const deleted = deferred()
     void removals.add((async () => {
       await firstPost
@@ -31,7 +29,6 @@ describe('deletes that a message written later waits for', () => {
       await deleted.promise
     })())
 
-    // Message 2 is written after that.
     const secondWaits = removals.before()
     const secondPost = (async () => {
       await secondWaits()

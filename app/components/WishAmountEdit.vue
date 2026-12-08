@@ -2,26 +2,17 @@
 import type { OwnerWish } from '#shared/schemas/list'
 import type { WishSave } from '~/composables/useWishSave'
 
-// How many the owner asks for: the list's stepper (− number +) and an "Onbeperkt" switch, under
-// the label "Aantal". It looks like the stepper of what you have yourself, so the label says
-// that this is the amount asked for. Each step shows at once and saves behind it (the list's
-// changes): quick steps go out one after another, the last one winning. A refused step puts
-// the amount back to what the server took last, with the reason under it. Lowering always works
-// the same way, whatever buyers did.
 const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
 
 const { t } = useI18n()
 const id = useId()
 
-// The amount as the page shows it, with a step on its way already in.
 const draft = computed(() => props.wish.quantity)
-// The number to go back to when "No limit" is switched off again.
 const lastNumber = ref(props.wish.quantity ?? 1)
 watch(draft, (quantity) => {
   if (quantity !== null) lastNumber.value = quantity
 })
 const error = ref('')
-// Only the answer to the last step counts: the ones before it went out with it.
 let steps = 0
 
 async function set(quantity: number | null) {
@@ -37,7 +28,6 @@ function step(by: 1 | -1) {
   set(stepAmount(draft.value, by))
 }
 
-// The amount is back already; Escape takes the reason away.
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !error.value) return
   event.preventDefault()

@@ -15,7 +15,6 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-/** A copy of the migrations up to and including `last`, as an older version of the site had them. */
 function migrationsUpTo(last: number): string {
   const dir = mkdtempSync(join(tmpdir(), 'migrations-'))
   dirs.push(dir)
@@ -27,7 +26,6 @@ function migrationsUpTo(last: number): string {
   return dir
 }
 
-/** A database file that an older version of the site made, with migrations up to and including `last`. */
 function oldDb(last: number) {
   const file = join(mkdtempSync(join(tmpdir(), 'db-')), 'pakske.db')
   dirs.push(file.replace(/\/pakske\.db$/, ''))
@@ -59,11 +57,9 @@ function oldDb(last: number) {
     note: (wishId: number, userId: number, body: string) => {
       sql.prepare(`INSERT INTO notes (id, wish_id, user_id, body, created_at) VALUES (?, ?, ?, ?, ?)`).run(`note-${wishId}-${userId}`, wishId, userId, body, now)
     },
-    /** The wish's one link, in the column it had while a wish had one. */
     link: (wishId: number, url: string) => {
       sql.prepare(`UPDATE wishes SET url = ? WHERE id = ?`).run(url, wishId)
     },
-    /** Someone linked the wish and changed a field: what their link remembers, as JSON. */
     remembered: (wishId: number, userId: number, field: string, before: string) => {
       const linkId = id(sql.prepare(`INSERT INTO wish_links (wish_id, user_id, created_at) VALUES (?, ?, ?)`).run(wishId, userId, now))
       sql.prepare(`INSERT INTO link_changes (link_id, field, before) VALUES (?, ?, ?)`).run(linkId, field, before)
@@ -74,7 +70,6 @@ function oldDb(last: number) {
 
 describe('upgrading a database that has data in it', () => {
   it('keeps every account, list and purchase when the accounts table is rebuilt', () => {
-    // Before Google login: the accounts table as it was.
     const before = oldDb(3)
     const art = before.user('art')
     const mom = before.user('mom')
@@ -105,7 +100,6 @@ describe('upgrading a database that has data in it', () => {
     expect(more).toEqual([])
     expect(first!.title).toBe('Verlanglijst')
     expect(first!.token).toMatch(LIST_TOKEN)
-    // The list works like any other: its owner can open it.
     expect(getListView(after, first!.token, mom)).toMatchObject({ viewerOwnsList: true, wishes: [] })
   })
 
@@ -120,7 +114,6 @@ describe('upgrading a database that has data in it', () => {
     const book = before.wish(art, list, 'Boek')
     const vase = before.wish(art, list, 'Vaas')
     before.link(vase, 'https://example.test/vaas')
-    // Lotte replaced the lamp's link, mom gave the book its first one, and Lotte renamed the vase.
     const hadLink = before.remembered(lamp, lot, 'url', JSON.stringify('https://example.test/"oude" lamp'))
     const hadNone = before.remembered(book, mom, 'url', 'null')
     const renamed = before.remembered(vase, lot, 'title', JSON.stringify('Pot'))
@@ -138,14 +131,12 @@ describe('upgrading a database that has data in it', () => {
     expect(rememberedBy(hadLink)).toEqual([{ field: 'urls', before: ['https://example.test/"oude" lamp'] }])
     expect(rememberedBy(hadNone)).toEqual([{ field: 'urls', before: [] }])
     expect(rememberedBy(renamed)).toEqual([{ field: 'title', before: 'Pot' }])
-    // The wishes show their links to whoever opens the list.
     expect(getListView(after, 'A'.repeat(22), null)!.wishes.map(wish => wish.urls)).toEqual([
       ['https://example.test/lamp?kleur=rood&maat=3'], [], ['https://example.test/vaas'],
     ])
   })
 
   it('keeps every note when the notes table is rebuilt, and from then on a note outlives its writer', () => {
-    // Before a note could stay behind: deleting an account deleted its notes.
     const before = oldDb(7)
     const art = before.user('art')
     const mom = before.user('mom')

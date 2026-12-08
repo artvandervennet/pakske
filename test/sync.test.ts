@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createSync, syncStamp } from '../shared/utils/sync'
 
-// A server that answers when the test says so, and remembers what it was sent.
 function fakeServer<T>() {
   const sent: T[] = []
   const answers: { resolve: () => void, reject: (error: unknown) => void }[] = []
@@ -46,7 +45,6 @@ describe('a change that shows before the server has it', () => {
     expect(sync.held).toEqual({ value: 'Lego' })
     await server.settle()
     await server.answer()
-    // Saved, and no list has come since: still the text the server took.
     expect(sync.shown('Sokken')).toBe('Lego')
     sync.refreshed()
     expect(sync.held).toBeNull()
@@ -95,7 +93,6 @@ describe('a change that shows before the server has it', () => {
     await server.settle()
     const named = sync.want('Lego')
     await server.refuse({ data: { code: 'invalid_input' } })
-    // The refusal of the empty title doesn't show: the title typed after it is on its way.
     expect(failures).toEqual([])
     expect(sync.shown('Sokken')).toBe('Lego')
     expect(server.sent).toEqual(['', 'Lego'])
@@ -157,12 +154,10 @@ describe('a change that shows before the server has it', () => {
     const { server, sync } = setup<string>()
     sync.want('Lego')
     await server.settle()
-    // A refresh that started while the request was on its way, and arrives after its answer.
     const started = syncStamp()
     await server.answer()
     sync.refreshed(started)
     expect(sync.shown('Sokken')).toBe('Lego')
-    // A list asked for after the answer is the truth again.
     sync.refreshed(syncStamp())
     expect(sync.held).toBeNull()
     expect(sync.shown('Sokken')).toBe('Sokken')
@@ -173,7 +168,6 @@ describe('a change that shows before the server has it', () => {
     sync.want(1)
     await server.settle()
     await server.answer()
-    // A choice that goes along with the value, such as giving without a name.
     const again = sync.want(1, true)
     await server.settle()
     expect(server.sent).toEqual([1, 1])
@@ -197,7 +191,6 @@ describe('a change that shows before the server has it', () => {
     })
     const first = sync.want(['https://a.be', 'https://b.be'])
     await server.settle()
-    // A copy of the array on its way: nothing more to send.
     const second = sync.want(['https://a.be', 'https://b.be'])
     await server.answer()
     expect(server.sent).toEqual([['https://a.be', 'https://b.be']])
@@ -256,7 +249,6 @@ describe('a change that shows before the server has it', () => {
     expect(await done).toBe(true)
     expect(sync.shown(null)).toEqual({ id: 57, title: 'Lego' })
     expect(saved).toEqual([{ id: 57, title: 'Lego' }])
-    // A list asked for before the server made the row doesn't have it: the row stays.
     sync.refreshed(before)
     expect(sync.shown(null)).toEqual({ id: 57, title: 'Lego' })
     sync.refreshed(syncStamp())

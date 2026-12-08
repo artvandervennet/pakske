@@ -22,7 +22,6 @@ function setup() {
 
 const input = (title: string, extra: object = {}) => wishInput.parse({ title, ...extra })
 
-/** The wishes on a list now, in its order, without their groups. */
 const liveWishes = (db: Db, listId: number) => livePublicWishes(db, listId).map(({ wish }) => wish)
 
 describe('the title a link\'s page gives a wish', () => {
@@ -126,7 +125,6 @@ describe('wishes', () => {
     expect(liveWishes(db, listId).map(w => w.id)).toEqual([keep.id])
     expect(codeOf(() => deleteWish(db, art.id, token, id))).toBe('not_found')
     expect(codeOf(() => updateWish(db, art.id, token, id, input('X')))).toBe('not_found')
-    // The row stays.
     expect(db.select().from(wishes).where(eq(wishes.id, id)).get()?.deletedAt).toBeInstanceOf(Date)
     expect(ownerIds(db, id)).toEqual([])
     expectOwnersSettled(db)
@@ -157,7 +155,6 @@ describe('wishes', () => {
     expect(setWishImage(db, art.id, token, id, 'b.png')).toMatchObject({ unused: [] })
     expect(setWishImage(db, mom.id, copy.token, copy.wishId, null)).toMatchObject({ unused: ['a.png'] })
 
-    // The other way round, and a deleted wish still holds on to its picture.
     setWishImage(db, mom.id, copy.token, copy.wishId, 'b.png')
     deleteWish(db, mom.id, copy.token, copy.wishId)
     expect(setWishImage(db, art.id, token, id, null)).toMatchObject({ unused: [] })
@@ -229,7 +226,6 @@ describe('wishes', () => {
       const { db, art, token } = setup()
       const { id } = addWishTo(db, art.id, token, 'Boek')
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop] }))).toMatchObject({ coverOf: shop, unused: [] })
-      // The same list again, another order behind the first, or a field that isn't the links: nothing to fetch.
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop] })).coverOf).toBeNull()
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop, other] })).coverOf).toBeNull()
       expect(updateWish(db, art.id, token, id, patch({ title: 'Dik boek' })).coverOf).toBeNull()
@@ -247,7 +243,6 @@ describe('wishes', () => {
 
     it('replaces the cover of an earlier first link, and frees its file', () => {
       const { db, art, token, id } = withCover()
-      // The old cover goes with its link at once, so a failed fetch never leaves the wrong shop's picture.
       expect(updateWish(db, art.id, token, id, patch({ urls: [other, shop] }))).toMatchObject({
         coverOf: other, unused: ['cover.jpg'], wish: { image: null, imageFromLink: false },
       })
@@ -304,13 +299,11 @@ describe('wishes', () => {
 
     it('asks for the cover again when an uploaded photo is removed, and not when a cover is', () => {
       const { db, art, token, id } = withCover()
-      // Removing the cover itself is the owner saying no to it; it stays away until the first link changes.
       expect(setWishImage(db, art.id, token, id, null)).toEqual({ unused: ['cover.jpg'], coverOf: null })
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop, other, 'https://example.net/boek'] })).coverOf).toBeNull()
 
       setWishImage(db, art.id, token, id, 'photo.jpg')
       expect(setWishImage(db, art.id, token, id, null)).toEqual({ unused: ['photo.jpg'], coverOf: shop })
-      // Nothing to fetch for a wish that had no picture, or one without links.
       expect(setWishImage(db, art.id, token, id, null)).toEqual({ unused: [], coverOf: null })
       updateWish(db, art.id, token, id, patch({ urls: [] }))
       setWishImage(db, art.id, token, id, 'photo.jpg')
@@ -373,7 +366,6 @@ describe('wishes', () => {
       const { db, art, token } = setup()
       const { id } = addWishTo(db, art.id, token, 'Boek')
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop] })).priceOf).toBe(shop)
-      // The same list again, another order behind the first, or a field that isn't the links: nothing to fetch.
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop] })).priceOf).toBeNull()
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop, other] })).priceOf).toBeNull()
       expect(updateWish(db, art.id, token, id, patch({ title: 'Dik boek' })).priceOf).toBeNull()
@@ -397,7 +389,6 @@ describe('wishes', () => {
 
     it('drops the price of an earlier first link with that link, and asks for the new one\'s', () => {
       const { db, art, token, id } = withLinkPrice()
-      // The old price goes at once, so a failed fetch never leaves one shop's price beside another shop's link.
       expect(updateWish(db, art.id, token, id, patch({ urls: [other, shop] }))).toMatchObject({ priceOf: other, wish: { price: null } })
       expect(setWishPrice(db, art.id, token, id, other, euro(2199))!.price).toMatchObject({ cents: 2199, fromLink: true })
     })
@@ -450,13 +441,11 @@ describe('wishes', () => {
 
     it('asks for the link\'s price again when a typed one is taken off, and not when the link\'s own is', () => {
       const { db, art, token, id } = withLinkPrice()
-      // Taking off the link's price is the owner saying no to it; it stays away until the first link changes.
       expect(updateWish(db, art.id, token, id, patch({ price: null }))).toMatchObject({ priceOf: null, wish: { price: null } })
       expect(updateWish(db, art.id, token, id, patch({ urls: [shop, other, 'https://example.net/boek'] })).priceOf).toBeNull()
 
       updateWish(db, art.id, token, id, patch({ price: euro(1999) }))
       expect(updateWish(db, art.id, token, id, patch({ price: null }))).toMatchObject({ priceOf: shop, wish: { price: null } })
-      // Nothing to fetch for a wish that had no price, or one without links.
       expect(updateWish(db, art.id, token, id, patch({ price: null })).priceOf).toBeNull()
       updateWish(db, art.id, token, id, patch({ urls: [], price: euro(1999) }))
       expect(updateWish(db, art.id, token, id, patch({ price: null })).priceOf).toBeNull()
@@ -543,7 +532,6 @@ describe('wishes', () => {
       const id = db.insert(wishes).values({ title: `Weg ${i}`, deletedAt: new Date() }).returning().get().id
       db.insert(listWishes).values({ listId, wishId: id }).run()
     }
-    // Not wish_limit: deleting a wish wouldn't help here.
     expect(codeOf(() => addWishTo(db, art.id, token, 'Nog een'))).toBe('wish_limit_ever')
   })
 
@@ -626,7 +614,6 @@ describe('wishes', () => {
         expect(codeOf(() => updateWish(db, art.id, list, wish.id, input('X')))).toBe('not_found')
         expect(codeOf(() => setWishImage(db, art.id, list, wish.id, null))).toBe('not_found')
       }
-      // Lotte still owns it, but not through the list it left.
       expect(codeOf(() => ownedWishOnList(db, lot.id, token, wish.id))).toBe('not_found')
       expect(ownedWishOnList(db, lot.id, theirs, wish.id).id).toBe(wish.id)
     })

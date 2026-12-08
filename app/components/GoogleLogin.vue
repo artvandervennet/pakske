@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// "Doorgaan met Google": a plain link to /auth/google, which sends the browser on to Google and
-// back. Shown only when whoever runs the site set Google up. `from` is the page to come back to
-// when it doesn't work; `next` where to go after logging in; `link` asks to link Google to the
-// logged-in account instead (Settings).
-// `or` is the line above it that sets it apart from the form before it, if there is one.
 const props = defineProps<{ from: string, next?: string | null, link?: boolean, label: string, or?: string }>()
 
 const { data } = await useFetch('/api/auth/options', { key: 'auth-options' })

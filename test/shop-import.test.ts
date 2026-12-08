@@ -13,12 +13,8 @@ import { importInput, importReadInput } from '../shared/schemas/input'
 import { alreadyListed, IMPORT_MAX } from '../shared/utils/wish-import'
 import { addList, addUser, makeDb, wishIn } from './helpers'
 
-// The pages below are made here in the shape the shops' own pages had on 2026-11-21. No real
-// list is in them.
-
 const LIST_ID = '2cebd585-7493-4c56-b9b3-5dd07d295a94'
 
-/** A value the way React Router flattens a page's data: every part once in a list, objects and arrays as places in it. */
 function flattened(root: unknown): string {
   const values: unknown[] = []
   const place = (value: unknown): number => {
@@ -40,7 +36,6 @@ const bolAssets = (picture: unknown) => picture === undefined
   ? []
   : [{ __typename: 'Asset', altText: 'Boekomslag', renditions: [{ __typename: 'AssetRendition', height: 210, url: picture, width: 130 }] }]
 
-/** A wishlist as bol.com's data has it: `cursor` is set while more items follow. */
 const bolWishlist = (products: Product[], page: { total?: number, cursor?: string } = {}) => ({
   __typename: 'Wishlist',
   id: LIST_ID,
@@ -73,7 +68,6 @@ const amazonItem = (id: string, asin: string, title: string, picture = `https://
   </h2></div>
 </span></li>`
 
-/** A page of an Amazon list. With `next` more follows; without it the page carries the mark that ends the list. */
 const amazonPage = (items: string[], next?: string) => `<!doctype html><html><body><ul id="g-items">${items.join('')}
 <script type="a-state" data-a-state="{&quot;key&quot;:&quot;scrollState&quot;}">{"showMoreUrl":"/hz/wishlist/slv/items?from=script"}</script>
 <li class="a-spacing-none"><form method="get" action="" class="scroll-state">
@@ -213,7 +207,6 @@ describe('a wishlist someone shares at bol.com', () => {
     expect(bolList(bolPage({ title: 'Fictie' }), base)).toBeNull()
     expect(bolList('<script>window.__reactRouterContext.streamController.enqueue("not json at all");</script>', base)).toBeNull()
     expect(bolList('<script>window.__reactRouterContext.streamController.enqueue("{\\"a\\":1}\\n");</script>', base)).toBeNull()
-    // Places that lead nowhere, or round in a circle.
     expect(bolList(`<script>x.streamController.enqueue(${JSON.stringify('[{"_1":0,"_99":5,"_2":-1},"loaderData",[0,2,2]]\n')});</script>`, base)).toBeNull()
   })
 
@@ -283,7 +276,6 @@ describe('a wishlist someone shares at Amazon', () => {
 })
 
 describe('what Amazon\'s page shows of a product', () => {
-  // As amazon.com.be sent it on 2026-12-07, shortened.
   const img = (attributes: string) => `<html><body><img alt="JBL GO" ${attributes} onload="x()"></body></html>`
   const large = 'https://m.media-amazon.com/images/I/71kqbr7uMaL._AC_SL1500_.jpg'
   const small = 'https://m.media-amazon.com/images/I/71kqbr7uMaL._AC_SY300_SX300_QL70_ML2_.jpg'
@@ -354,7 +346,6 @@ describe('what a product\'s page calls the product', () => {
     expect(pageTitle(head(title + twitter + og))).toBe('Lamp (og)')
     expect(pageTitle(head(title + twitter))).toBe('Lamp (twitter)')
     expect(pageTitle(head(title))).toBe('Lamp & kap | Shop')
-    // What search engines are told is broken or about something else: the titles still count.
     expect(pageTitle(head(`<script type="application/ld+json">{ "@type": "Product", </script>${og}`))).toBe('Lamp (og)')
     expect(pageTitle(head(`${ld({ '@type': 'Organization', 'name': 'Shop' })}${title}`))).toBe('Lamp & kap | Shop')
   })
@@ -373,7 +364,6 @@ describe('what a product\'s page calls the product', () => {
   })
 })
 
-// A shop on this machine. Each test sets what it answers.
 type Handler = (req: IncomingMessage, res: ServerResponse, body: string) => void
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(64, 7)])
 
@@ -408,7 +398,6 @@ beforeEach(() => {
   seen = []
 })
 
-/** Every name is this machine, and only this machine may be reached: what a test needs and the site never allows. */
 const local: FetchPolicy = {
   resolve: async () => ['127.0.0.1'],
   allowsAddress: ip => ip === '127.0.0.1',
@@ -418,7 +407,6 @@ const shop = (path = '/') => `http://shop.test:${port}${path}`
 const html = (body: string): Handler => (_req, res) => res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body)
 const json = (data: unknown): Handler => (_req, res) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(data))
 const product = (name: string) => html(`<html><head><script type="application/ld+json">${JSON.stringify({ '@type': 'Product', name })}</script></head></html>`)
-/** The shop on this machine keeps its lists where the real shops do, under other addresses. */
 const recognise = (link: URL): ShopList | null => {
   if (link.pathname === '/bol-list') return { shop: 'bol', id: LIST_ID, page: shop('/bol-list'), api: shop('/api/graphql') }
   if (link.pathname === '/amazon-list') return { shop: 'amazon', page: shop('/hz/wishlist/ls/L1ST') }
@@ -452,7 +440,6 @@ describe('reading what someone pasted', () => {
     const amazon = (link: URL): ShopList | null => recognise(link)
     routes['/dp/0141012692'] = html(`<html><head><title>Extremely loud &amp; incredibly close: Foer, Jonathan Safran: Amazon.nl: Boeken</title></head>
       <body><h1 id="title"><span id="productTitle" class="a-size-large celwidget">   Extremely loud &amp; incredibly close   </span></h1></body></html>`)
-    // The shop on this machine isn't Amazon, so its page is read like any other.
     expect((await read(shop('/dp/0141012692'), { recognise: amazon })).items[0]!.title).toBe('Extremely loud & incredibly close: Foer, Jonathan Safran: Amazon.nl: Boeken')
     const asAmazon: FetchPolicy = { ...local, resolve: async host => (host === 'www.amazon.nl' ? ['127.0.0.1'] : []) }
     expect((await read(`http://www.amazon.nl:${port}/dp/0141012692`, { policy: asAmazon })).items).toEqual([{ title: 'Extremely loud & incredibly close', url: `http://www.amazon.nl:${port}/dp/0141012692` }])
@@ -517,7 +504,6 @@ describe('reading what someone pasted', () => {
     const found = await read(`${shop('/traag')} ${shop('/lamp')} ${shop('/traag?2')}`, { timeoutMs: 400, perFetchMs: 150 })
     expect(Date.now() - started).toBeLessThan(380)
     expect(found).toEqual({ items: [{ title: 'Lamp', url: shop('/lamp') }], unread: [shop('/traag'), shop('/traag?2')], short: null })
-    // And the whole paste has one clock, whatever each page is given.
     const again = Date.now()
     expect((await read([1, 2, 3, 4, 5, 6, 7, 8].map(n => shop(`/traag?${n}`)).join(' '), { timeoutMs: 200, perFetchMs: 5000 })).unread).toHaveLength(8)
     expect(Date.now() - again).toBeLessThan(600)
@@ -603,7 +589,6 @@ describe('reading what someone pasted', () => {
     expect(found.items).toHaveLength(IMPORT_MAX)
     expect(found.items.at(-1)).toEqual({ title: 'Wens 99', url: shop('/p/99/') })
     expect(found.short).toEqual({ read: 100, total: 160 })
-    // Three pages hold 120: no fourth is asked for.
     expect(seen).toHaveLength(3)
   })
 
@@ -731,7 +716,6 @@ describe('the pictures of imported wishes', () => {
     await coverImported(db, art.id, token, wanted, {
       page: async (address) => {
         if (address.endsWith('/een')) throw new Error('boom')
-        // The owner put up a photo while the cover was on its way.
         setWishImage(db, art.id, token, wanted[2]!.wishId, 'photo.jpg')
         return cover
       },

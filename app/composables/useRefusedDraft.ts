@@ -1,18 +1,9 @@
 import type { Drafts, Refused } from '#shared/utils/refused-drafts'
 
-/**
- * For a field whose words show at the press (a buyer's note, a + row): takes back what the server
- * refused of what was typed at `place`, also when the refusal came while the field wasn't there,
- * and gives back what it still holds of that when it goes before it was sent again (the card
- * folds, edit mode starts). While the field is there, the page doesn't say the refusal itself
- * (shared/utils/refused-drafts.ts).
- */
 export function useRefusedDraft(options: {
   drafts: () => Drafts | undefined
   place: () => string | undefined
-  /** Puts refused words, oldest first, back in the field with their reason. */
   take: (refused: Refused[]) => void
-  /** What the field holds of refused words that weren't sent again. */
   held: () => Refused[]
 }) {
   let at: { drafts: Drafts, place: string } | null = null

@@ -5,7 +5,6 @@ import { createUser, findUserByEmail, findUserById, updateDisplayName } from '..
 import { fakeIdentity, googleCredential } from './fake-identity'
 import { addUser, makeDb } from './helpers'
 
-// A password from before Firebase, as the local table held it. Checked by a stand-in for scrypt.
 const legacyCheck = async (hash: string, password: string) => hash === `hash:${password}`
 
 const listTitles = (db: ReturnType<typeof makeDb>, userId: number) => listMyLists(db, userId).lists.map(list => list.title)
@@ -36,7 +35,6 @@ describe('making an account', () => {
     expect(listTitles(db, art.user.id)).toEqual(['Verlanglijst'])
     const sis = await register(db, identity, { email: 'sis@example.test', displayName: 'Sis', password: 'correct horse', locale: 'en' })
     expect(listTitles(db, sis.user.id)).toEqual(['Wishlist'])
-    // Logging in afterwards finds the account and makes nothing more.
     await logIn(db, identity, 'art@example.test', 'correct horse', legacyCheck)
     expect(listTitles(db, art.user.id)).toEqual(['Verlanglijst'])
   })
@@ -77,7 +75,6 @@ describe('logging in with a password', () => {
     expect(result?.user.id).toBe(art.id)
     expect(accounts).toMatchObject([{ email: 'art@example.test', password: 'correct horse' }])
     expect(findUserById(db, art.id)).toMatchObject({ firebaseUid: result!.login.uid, passwordHash: null })
-    // From now on Firebase answers.
     expect((await logIn(db, identity, 'art@example.test', 'correct horse', legacyCheck))?.user.id).toBe(art.id)
   })
 
@@ -141,7 +138,6 @@ describe('logging in with Google', () => {
     const art = createUser(db, { email: 'art@example.test', displayName: 'Art', passwordHash: 'hash:correct horse' })
     expect(await rejection(logInWithGoogle(db, identity, googleCredential('g-art', 'Art@Example.test')))).toBe('google_email_taken')
     expect(findUserById(db, art.id)?.firebaseUid).toBeNull()
-    // Firebase didn't get an account for the address either, so the password can still move there.
     expect(accounts).toHaveLength(0)
     expect((await logIn(db, identity, 'art@example.test', 'correct horse', legacyCheck))?.user.id).toBe(art.id)
   })
@@ -157,14 +153,12 @@ describe('logging in with Google', () => {
     const db = makeDb()
     const { identity, accounts } = fakeIdentity()
     const first = await logInWithGoogle(db, identity, googleCredential('g-1', 'lotte@gmail.test'))
-    // Deleted in Firebase's console: the next login makes a new account there, with a new id.
     accounts.length = 0
     const again = await logInWithGoogle(db, identity, googleCredential('g-1', 'lotte@gmail.test'), { maxUsers: 1 })
     expect(again.login.uid).not.toBe(first.login.uid)
     expect(again.user).toMatchObject({ id: first.user.id, firebaseUid: again.login.uid, googleSub: 'g-1' })
     expect(findUserById(db, first.user.id)?.firebaseUid).toBe(again.login.uid)
     expect(listTitles(db, first.user.id)).toEqual(['Verlanglijst'])
-    // And from then on by its new id.
     expect((await logInWithGoogle(db, identity, googleCredential('g-1', 'lotte@gmail.test'))).user.id).toBe(first.user.id)
   })
 
@@ -299,8 +293,6 @@ describe('changing the address', () => {
     const lotte = await logInWithGoogle(db, identity, googleCredential('g-1', 'lotte@gmail.test'))
     const change = (refreshToken?: string) =>
       requestEmailChange(db, identity, lotte.user, refreshToken, { email: 'lotte@new.test' }, legacyCheck)
-    // A login cookie from before Firebase, a login from long ago (whether Firebase would mind
-    // or not), or a fresh one that Firebase still refuses.
     expect(await rejection(change(undefined))).toBe('reauth_needed')
     tooOld.add(lotte.login.uid)
     expect(await rejection(change(lotte.login.refreshToken))).toBe('reauth_needed')
@@ -354,16 +346,13 @@ describe('changing the address', () => {
     const { db, identity, confirm, user, login, change } = await art()
     await change('art@new.test', 'correct horse')
     confirm('art@new.test')
-    // The address here is still the old one, so the right password no longer checks out.
     expect(await rejection(change('art@other.test', 'correct horse'))).toBe('reauth_needed')
     expect(await rejection(changePassword(db, identity, findUserById(db, user.id)!, 'correct horse', 'battery staple', legacyCheck, login.refreshToken))).toBe('reauth_needed')
-    // Logged in again, a wrong password is a wrong password.
     const again = await logIn(db, identity, 'art@new.test', 'correct horse', legacyCheck)
     expect(await rejection(changePassword(db, identity, again!.user, 'wrong', 'battery staple', legacyCheck, again!.login.refreshToken))).toBe('wrong_password')
   })
 })
 
-// The page the links in Firebase's mails open reads a link first and uses it on a button.
 describe("a link from one of Firebase's mails", () => {
   async function art() {
     const db = makeDb()
@@ -380,7 +369,6 @@ describe("a link from one of Firebase's mails", () => {
     expect(await follow(code, 'battery staple')).toEqual({ kind: 'reset_password', email: 'art@example.test' })
     expect(await logIn(db, identity, 'art@example.test', 'correct horse', legacyCheck)).toBeNull()
     expect(await logIn(db, identity, 'art@example.test', 'battery staple', legacyCheck)).not.toBeNull()
-    // The link is used up: a second password does nothing.
     expect(await follow(code, 'third password')).toBeNull()
     expect(await logIn(db, identity, 'art@example.test', 'battery staple', legacyCheck)).not.toBeNull()
   })
@@ -405,7 +393,6 @@ describe("a link from one of Firebase's mails", () => {
     const { db, identity, mailLink, user, follow } = await art()
     const code = mailLink('change_email', 'art@example.test', 'art@new.test')
     expect(await identity.checkMailLink(code)).toEqual({ kind: 'change_email', email: 'art@new.test', previous: 'art@example.test' })
-    // Reading the link changes nothing.
     expect(findUserById(db, user.id)?.email).toBe('art@example.test')
     expect(await follow(code)).toMatchObject({ kind: 'change_email', email: 'art@new.test' })
     expect(findUserById(db, user.id)?.email).toBe('art@new.test')
@@ -444,7 +431,6 @@ describe("a link from one of Firebase's mails", () => {
   })
 })
 
-// Firebase's mails greet the person by the name Firebase has, so that name follows the one here.
 describe("the name in Firebase's mails", () => {
   it('goes to Firebase with a new account', async () => {
     const db = makeDb()
@@ -485,7 +471,6 @@ describe("the name in Firebase's mails", () => {
     if (login === 'email_exists') throw new Error('unexpected')
     await renameAtFirebase(identity, login.refreshToken, 'Art VdV')
     expect(accounts[0]!.name).toBe('Art VdV')
-    // A login cookie from before Firebase has no token: the next login fills the name in.
     await renameAtFirebase(identity, undefined, 'Someone else')
     expect(accounts[0]!.name).toBe('Art VdV')
   })

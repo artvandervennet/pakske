@@ -2,27 +2,12 @@
 import type { WishView } from '#shared/schemas/list'
 import type { WishTickState } from '~/composables/useWishTick'
 
-// "I'm giving this", at the start of a folded row, in a column as narrow as a box on every row.
-// A wish asked for once has a box. One asked for more than once, or without a limit, has a
-// count the size of that box: it shows this person's number, and pressing it gives one more.
-// Lowering is done in the opened card, where the full stepper is (WishGive). When no more can
-// be given the count looks and announces as unavailable, like the box.
-// The state and the requests are the row's (useWishTick), shared with the card's control.
 const props = defineProps<{ wish: WishView, tick: WishTickState }>()
 
 const { t } = useI18n()
 const countId = computed(() => `wish-${props.wish.id}-tick-count`)
-// An owner ticks what they have themselves; anyone else what they give.
 const own = computed(() => props.wish.role === 'owner')
 
-// How the tick moves at this person's own press, which shows at once (useWishTick): 'on' when
-// the box is ticked or the count leaves 0, 'off' when the box is unticked, 'up' when the count
-// rises further. The element gets it as `data-tick` and the stylesheet does the rest ("A tick
-// that lands" in app.css). Only a press sets it: a refresh, someone else's change and the page
-// loading leave it empty, so nothing moves for them, and a refused request that takes the number
-// back stops it (`rollbacks`), so going back is plain. It is ours, not the row's: the card's
-// control (WishGive) shares the state while this one isn't on the page, and a mark left there
-// would play when the card folds shut. `was` is the number the count leaves.
 const motion = ref<'on' | 'off' | 'up' | null>(null)
 const was = ref(0)
 const root = useTemplateRef<HTMLElement>('root')
@@ -36,7 +21,6 @@ async function mark(before: number) {
   was.value = before
   motion.value = after === 0 ? 'off' : before === 0 ? 'on' : 'up'
   await nextTick()
-  // Nothing started (reduced motion, or a browser without the animations): no mark to leave.
   if (!moving()) motion.value = null
 }
 
@@ -88,7 +72,6 @@ async function onCount() {
         :aria-describedby="tick.describedBy"
         @click="onBox"
       >
-      <!-- The check is drawn over the box rather than by the browser, so it can draw itself on. -->
       <AppIcon name="check" />
       <span class="visually-hidden">{{ t(own ? 'tick.ownBox' : 'tick.box', { title: wish.title }) }}</span>
     </label>
@@ -102,8 +85,6 @@ async function onCount() {
         :aria-describedby="tick.describedBy ? `${countId} ${tick.describedBy}` : countId"
         @click="onCount"
       >
-        <!-- A new element for every number, so a press that lands while the last one still
-             moves starts its own motion. -->
         <span class="tick-count-number" aria-hidden="true">
           <span :key="tick.mine" class="tick-count-figure" :data-was="motion ? was : undefined">{{ tick.mine }}</span>
         </span>

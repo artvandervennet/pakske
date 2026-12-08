@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import type { ListThread } from '#shared/schemas/list'
 
-// The band under a list's wishes where its owners are written to. Someone who opened the list
-// asks or tells them something there, without a name: the owners read the words and never who
-// wrote them (server/domain/messages.ts). An owner finds every conversation here and answers
-// with their own name; the band is only there for them once someone wrote. Someone who isn't
-// logged in is told to log in. The page comes here from a notice by `#messages`.
 const props = defineProps<{ token: string, threads: ListThread[], owners: string[], owns: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -18,17 +13,14 @@ const localePath = useLocalePath()
 
 const loginLink = computed(() => ({ path: localePath('/login'), query: { next: `${route.path}#messages` } }))
 
-// An owner deleting a conversation is asked first. Afterwards its button is gone with it, so
-// the heading takes the focus and a line says what happened. After "Annuleren" the focus goes
-// back to the button that asked: Safari doesn't focus a button that is clicked, so the dialog
-// has nothing to give the focus back to by itself.
+// Safari doesn't focus a button that is clicked, so the dialog has nothing to give the focus
+// back to by itself after "Annuleren".
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const heading = useTemplateRef<HTMLElement>('heading')
 const leaving = ref<string | null>(null)
 let asker: HTMLElement | null = null
 const status = ref('')
 const error = ref('')
-// The conversation goes at the yes (useListChanges); a refusal brings it back with the reason.
 const changes = injectListChanges()
 
 function askToDelete(threadId: string, from: HTMLElement) {
@@ -45,11 +37,8 @@ async function onDialogClose() {
   await goes(changes.removeThread(threadId))
 }
 
-// The last message of a conversation takes the conversation along, as the server has it.
 const removeLast = (messageId: string) => goes(changes.removeMessage(messageId))
 
-// A conversation that goes: said here, with the focus on the heading. The page keeps this band
-// while the delete is on its way, also for the last conversation, so a refusal shows here.
 async function goes(answer: Promise<unknown>) {
   const done = t('messages.threadDeleted')
   status.value = done
@@ -74,7 +63,6 @@ async function goes(answer: Promise<unknown>) {
       <div class="section-body">
         <template v-if="owns">
           <p class="muted thread-lead">{{ t('messages.ownerLead') }}</p>
-          <!-- Always there, so the words are announced when they appear. -->
           <p class="form-message" role="status">{{ status }}</p>
           <p v-if="error" class="form-message" role="alert">{{ error }}</p>
           <ul class="threads">

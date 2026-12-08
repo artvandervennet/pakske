@@ -8,15 +8,10 @@ import { DomainError } from './errors'
 import { ownedListId } from './lists'
 import { bottomOf, onListNow, takeOffList } from './placement'
 
-// The groups of wishes on a list ("Games"), which the pages call groups: in the code a group is a
-// Secret Santa's. Only the list's owners manage them, and everyone who opens the list gets the
-// same ones. Nothing here reads what buyers did, so the groups depend on the owners alone.
-
 export { MAX_SECTIONS }
 
 const fields = { id: listSections.id, title: listSections.title, folded: listSections.folded }
 
-/** The list's groups, in the owners' order. */
 export function sectionsOf(db: Db, listId: number): ListSection[] {
   return db.select(fields).from(listSections)
     .where(eq(listSections.listId, listId))
@@ -24,7 +19,6 @@ export function sectionsOf(db: Db, listId: number): ListSection[] {
     .all()
 }
 
-/** A new group on a list of the person's own, below the others, open and without wishes. */
 export function addSection(db: Db, userId: number, token: string, input: SectionInput): ListSection {
   return db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
@@ -37,7 +31,6 @@ export function addSection(db: Db, userId: number, token: string, input: Section
   }, { behavior: 'immediate' })
 }
 
-/** The group, if it is one of this list's; otherwise "not found". */
 function sectionOnList(db: Db, listId: number, sectionId: number) {
   const section = db.select(fields).from(listSections)
     .where(and(eq(listSections.id, sectionId), eq(listSections.listId, listId))).get()
@@ -45,7 +38,6 @@ function sectionOnList(db: Db, listId: number, sectionId: number) {
   return section
 }
 
-/** Renames the group, or folds or opens it for everyone, or both: only what is given changes. */
 export function updateSection(db: Db, userId: number, token: string, sectionId: number, change: SectionPatchInput): ListSection {
   const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) as SectionPatchInput
   return db.transaction((tx) => {
@@ -55,16 +47,6 @@ export function updateSection(db: Db, userId: number, token: string, sectionId: 
   }, { behavior: 'immediate' })
 }
 
-/**
- * Deletes the group and keeps its wishes: those on the list now go after every wish the list has
- * had, so they end up last among the wishes without a group, in the order they had. A wish taken
- * off the list loses the group too, so whoever still sees it finds it without one.
- *
- * With `withWishes` the wishes on the list now are taken off it instead, each the way a delete
- * from edit mode takes a wish off (`takeOffList`, as `deleteWishes` does): off this list only, a
- * wish no other list shows is deleted, and whoever bought it keeps seeing it for a while unless
- * `clearForBuyers`. Nothing here asks what anyone bought, so the answer is the same either way.
- */
 export function deleteSection(db: Db, userId: number, token: string, sectionId: number, options: SectionDeleteInput = {}): void {
   db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
@@ -92,11 +74,6 @@ export function deleteSection(db: Db, userId: number, token: string, sectionId: 
   }, { behavior: 'immediate' })
 }
 
-/**
- * Numbers the list's groups in this order: the ones given first, then the others in the order
- * they had. An id that isn't one of this list's groups is ignored. Runs in the caller's
- * transaction.
- */
 export function orderSections(db: Db, listId: number, sectionIds: number[]): void {
   const current = sectionsOf(db, listId).map(section => section.id)
   const given = sectionIds.filter(id => current.includes(id))

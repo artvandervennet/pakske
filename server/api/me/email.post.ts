@@ -3,8 +3,6 @@ import { requestEmailChange } from '../../domain/accounts'
 
 const WINDOW = 15 * 60 * 1000
 
-// Another address for the account. Firebase mails the new address a link, and only a click on
-// it changes anything, so a typo can't lock anyone out.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const key = `email:${user.id}`
@@ -15,7 +13,6 @@ export default defineEventHandler(async (event) => {
   countHit(key, WINDOW)
   const refreshToken = await firebaseRefreshToken(event)
   const login = await domainAsync(() => requestEmailChange(useDb(), useIdentity(), user, refreshToken, { ...input, continueUrl: loginPageUrl(event, input.locale) }, verifyPassword))
-  // An account from before Firebase moved there on the way; its login gets Firebase's token now.
   await setUserSession(event, { secure: { firebaseRefreshToken: login.refreshToken } })
   return sendNoContent(event)
 })

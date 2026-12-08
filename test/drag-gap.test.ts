@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gapBefore, shiftsFor, slotOf } from '../shared/utils/drag-gap'
 
-// Three rows of 60 on top of each other, from 100 down to 280.
 const rows = [{ top: 100, bottom: 160 }, { top: 160, bottom: 220 }, { top: 220, bottom: 280 }]
 
 describe('which gap a pointer is at', () => {
@@ -22,7 +21,6 @@ describe('which gap a pointer is at', () => {
   })
 })
 
-// Five other items; the dragged one sat between the second and the third (`from` 2).
 describe('how far the others move out of the way', () => {
   it('moves the ones between its old place and the gap up, when it goes down', () => {
     expect(shiftsFor(5, 2, 4, 60)).toEqual([0, 0, -60, -60, 0])

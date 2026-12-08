@@ -4,12 +4,7 @@ import { changelogFeedXml } from '../../shared/utils/changelog'
 
 const RSS = 'application/rss+xml; charset=utf-8'
 
-/**
- * A list's feed, at the list's address with /feed.xml behind it. A feed reader isn't logged in
- * and a login cookie that comes along is not read: the feed is what a visitor sees, for everyone.
- * Fetching it is not opening the list, so nothing is remembered. An address that opens no list
- * for a visitor has no feed either.
- */
+/** A login cookie that comes along is not read: the feed is what a visitor sees, for everyone. */
 export function listFeedRoute(locale: AccountLocale) {
   return defineEventHandler((event) => {
     const feed = getListFeed(useDb(), tokenParam(event))
@@ -19,7 +14,6 @@ export function listFeedRoute(locale: AccountLocale) {
   })
 }
 
-/** The changelog's feed: one item for every release. */
 export function changelogFeedRoute(locale: AccountLocale) {
   return defineEventHandler(async (event) => {
     setResponseHeader(event, 'Content-Type', RSS)

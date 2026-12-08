@@ -156,14 +156,12 @@ describe('buying', () => {
       deleteWish(bought.db, bought.art.id, bought.token, bought.wish.id)
       const unbought = setup(1)
       deleteWish(unbought.db, unbought.art.id, unbought.token, unbought.wish.id)
-      // Without the early check the first would say quantity_exceeded and the second would succeed.
       expect(codeOf(() => setPurchase(bought.db, bought.token, bought.wish.id, bought.art.id, 1))).toBe('wish_removed')
       expect(codeOf(() => setPurchase(unbought.db, unbought.token, unbought.wish.id, unbought.art.id, 1))).toBe('wish_removed')
     })
   })
 
   describe('on a joint wish taken off one of its lists', () => {
-    /** The wish is on Art's list and Lotte's; Art takes it off his. With `bought`, mom had one through his. */
     function takenOff(bought: boolean) {
       const s = setup(3)
       const lot = addUser(s.db, 'lotte')
@@ -264,7 +262,6 @@ describe('buying without your name', () => {
     updateProfile(db, mom.id, { anonymousDefault: true })
     setPurchase(db, token, wish.id, mom.id, 1)
     expect(purchasesSeenBy(db, token, wish.id, sis.id)).toEqual([{ name: null, quantity: 1, mine: false, anonymous: true }])
-    // Someone else's setting is their own.
     setPurchase(db, token, wish.id, sis.id, 1)
     expect(purchasesSeenBy(db, token, wish.id, mom.id)).toContainEqual({ name: 'Sis', quantity: 1, mine: false, anonymous: false })
   })
@@ -282,7 +279,6 @@ describe('buying without your name', () => {
     updateProfile(db, mom.id, { anonymousDefault: true })
     setPurchase(db, token, wish.id, mom.id, 2)
     expect(purchasesSeenBy(db, token, wish.id, sis.id)).toMatchObject([{ name: 'Mom', quantity: 2, anonymous: false }])
-    // Taken back and bought again, it is a new purchase.
     removePurchase(db, token, wish.id, mom.id)
     setPurchase(db, token, wish.id, mom.id, 1)
     expect(purchasesSeenBy(db, token, wish.id, sis.id)).toMatchObject([{ name: null, quantity: 1, anonymous: true }])

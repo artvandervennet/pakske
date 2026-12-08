@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// A password field with Gesso's eye at its end, which shows what was typed (<art-password>).
 defineProps<{
   id: string
   label: string

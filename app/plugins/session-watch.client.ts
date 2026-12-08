@@ -1,7 +1,3 @@
-// Keeps a tab honest about who is logged in. Logging in or out reloads the tab it happens in,
-// but another tab of the same browser would keep showing what the previous person saw, such
-// as who bought what. Whenever a tab comes back into view it asks the server who is logged in
-// now, and reloads if that is someone else than when the page was loaded.
 export default defineNuxtPlugin(() => {
   const { user } = useUserSession()
   const idAtLoad = user.value?.id ?? null
@@ -15,7 +11,6 @@ export default defineNuxtPlugin(() => {
       if ((session.user?.id ?? null) !== idAtLoad) window.location.reload()
     }
     catch {
-      // Offline, or the server is restarting: say nothing and try again next time.
     }
     finally {
       checking = false

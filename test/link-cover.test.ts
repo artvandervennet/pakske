@@ -18,29 +18,19 @@ import { addList, addUser, makeDb, wishIn } from './helpers'
 describe('whether the server may connect to an address', () => {
   it('refuses every IPv4 range that isn\'t the public internet', () => {
     const refused = [
-      // 0.0.0.0/8: this network
       '0.0.0.0', '0.1.2.3', '0.255.255.255',
-      // 10/8, 172.16/12, 192.168/16: private
       '10.0.0.0', '10.0.0.1', '10.255.255.255',
       '172.16.0.0', '172.16.0.1', '172.20.10.5', '172.31.255.255',
       '192.168.0.0', '192.168.1.1', '192.168.255.255',
-      // 100.64/10: shared by a provider's customers
       '100.64.0.0', '100.64.0.1', '100.100.100.100', '100.127.255.255',
-      // 127/8: this machine
       '127.0.0.0', '127.0.0.1', '127.1.2.3', '127.255.255.255',
-      // 169.254/16: link-local, where cloud metadata lives
       '169.254.0.0', '169.254.169.254', '169.254.255.255',
-      // 192.0.0/24: protocol assignments
       '192.0.0.0', '192.0.0.8', '192.0.0.255',
-      // 192.0.2/24, 198.51.100/24, 203.0.113/24: documentation
       '192.0.2.0', '192.0.2.1', '192.0.2.255',
       '198.51.100.0', '198.51.100.7', '198.51.100.255',
       '203.0.113.0', '203.0.113.9', '203.0.113.255',
-      // 198.18/15: benchmarks
       '198.18.0.0', '198.18.0.1', '198.19.255.255',
-      // 224/4: multicast
       '224.0.0.0', '224.0.0.1', '233.252.0.1', '239.255.255.255',
-      // 240/4: reserved, and broadcast
       '240.0.0.0', '240.0.0.1', '254.255.255.255', '255.255.255.255',
     ]
     for (const ip of refused) expect(isPublicAddress(ip), ip).toBe(false)
@@ -66,20 +56,12 @@ describe('whether the server may connect to an address', () => {
 
   it('refuses every IPv6 range that isn\'t the public internet', () => {
     const refused = [
-      // unspecified and loopback, in every way of writing them
       '::', '0:0:0:0:0:0:0:0', '::1', '0:0:0:0:0:0:0:1', '0000:0000:0000:0000:0000:0000:0000:0001',
-      // 64:ff9b::/96: an IPv4 address behind a translator
       '64:ff9b::', '64:ff9b::7f00:1', '64:ff9b::127.0.0.1', '64:ff9b::808:808',
-      // fc00::/7: private
       'fc00::', 'fc00::1', 'fd12:3456:789a::1', 'fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
-      // fe80::/10: link-local
       'fe80::', 'fe80::1', 'febf:ffff::1',
-      // ff00::/8: multicast
       'ff00::', 'ff02::1', 'ff0e::1', 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
-      // 2001:db8::/32: documentation
       '2001:db8::', '2001:db8::1', '2001:DB8:ffff:ffff:ffff:ffff:ffff:ffff',
-      // Less well known, and not the public internet either: old site-local addresses, an IPv4
-      // address written the old "compatible" way, discard-only, Teredo, and 6to4 to a private address.
       'fec0::1', '::7f00:1', '::127.0.0.1', '100::1', '2001::1', '2002:7f00:1::1', '2002:c0a8:101::1',
     ]
     for (const ip of refused) expect(isPublicAddress(ip), ip).toBe(false)
@@ -202,9 +184,7 @@ describe('the cover a page names', () => {
     expect(coverAddress(og('https://cdn.example/lamp.jpg?w=600&#38;h=400&#x26;q=80'), base)).toBe('https://cdn.example/lamp.jpg?w=600&h=400&q=80')
     expect(coverAddress(og('https:&#x2F;&#x2F;cdn.example&#47;lamp.jpg'), base)).toBe('https://cdn.example/lamp.jpg')
     expect(coverAddress(og('https://cdn.example/a&quot;b&apos;c&lt;d&gt;.jpg'), base)).toBe('https://cdn.example/a%22b\'c%3Cd%3E.jpg')
-    // An entity that names no character is left as it was written.
     expect(coverAddress(og('https://cdn.example/lamp.jpg?a=1&copy=2&unknown;'), base)).toBe('https://cdn.example/lamp.jpg?a=1&copy=2&unknown;')
-    // An entity in the property's name counts too.
     expect(coverAddress(page('<meta property="og&#58;image" content="https://cdn.example/lamp.jpg">'), base)).toBe('https://cdn.example/lamp.jpg')
   })
 
@@ -252,7 +232,6 @@ describe('the cover a page names', () => {
     }
   })
 
-  // The page is read in one go, on the one thread that also answers everyone else.
   it('reads a page made of openers that never close without slowing down', () => {
     for (const opener of ['<!--', '<script', '<style ', '</script ', '<meta ']) {
       const hostile = opener.repeat(Math.floor(512 * 1024 / opener.length))
@@ -285,7 +264,6 @@ describe('looking up names for covers', () => {
     const second = resolve('b.example')
     await expect(resolve('c.example')).rejects.toThrow()
     expect(asked).toEqual(['a.example', 'b.example'])
-    // When one is back, even with an error, there is room again.
     waiting[0]!(['93.184.216.34'])
     expect(await first).toEqual(['93.184.216.34'])
     const third = resolve('c.example')
@@ -305,7 +283,6 @@ describe('looking up names for covers', () => {
   })
 })
 
-// A shop on this machine. Each test sets what it answers.
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(64, 7)])
 const JPEG = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(64, 7)])
@@ -339,7 +316,6 @@ beforeEach(() => {
   connections = 0
 })
 
-/** Every name is this machine, and only this machine may be reached: what a test needs and the site never allows. */
 const local: FetchPolicy = {
   resolve: async () => ['127.0.0.1'],
   allowsAddress: ip => ip === '127.0.0.1',
@@ -375,7 +351,6 @@ describe('fetching the cover of a link', () => {
     expect(seen).toHaveLength(2)
     for (const { headers } of seen) {
       expect(headers['user-agent']).toBe('Pakske link preview')
-      // The name the owner typed, though the connection went to the address that was checked.
       expect(headers.host).toBe(`shop.test:${port}`)
       expect(headers['accept-encoding']).toBe('identity')
       expect(Object.keys(headers).sort()).toEqual(['accept', 'accept-encoding', 'connection', 'host', 'user-agent'])
@@ -388,14 +363,12 @@ describe('fetching the cover of a link', () => {
     routes['/lamp'] = og('/lamp.png')
     routes['/lamp.png'] = bytes(PNG)
     let asked = 0
-    // `shop.test` exists nowhere: only the address the resolver gave can have been used.
     const policy: FetchPolicy = { ...local, resolve: async (host) => {
       expect(host).toBe('shop.test')
       asked++
       return ['127.0.0.1']
     } }
     await loadCover(shop('/lamp'), { policy })
-    // Once per request: the page and the picture.
     expect(asked).toBe(2)
     expect(connections).toBe(2)
   })
@@ -428,11 +401,9 @@ describe('fetching the cover of a link', () => {
     routes['/lamp.png'] = bytes(PNG)
     expect(await reasonOf(loadCover(shop('/1'), { policy: local }))).toBe('redirects')
     expect(seen.map(request => request.url)).toEqual(['/1', '/2', '/3', '/4'])
-    // The picture's redirects are counted the same way.
     routes['/lamp'] = og('/1')
     routes['/4'] = redirect('/lamp.png')
     expect(await reasonOf(loadCover(shop('/lamp'), { policy: local }))).toBe('redirects')
-    // A loop ends the same way.
     routes['/loop'] = redirect('/loop')
     expect(await reasonOf(loadCover(shop('/loop'), { policy: local }))).toBe('redirects')
   })
@@ -454,7 +425,6 @@ describe('fetching the cover of a link', () => {
       expect(await reasonOf(loadCover(shop('/go'), { policy: inside })), to).toBe(reason)
       expect(seen.map(request => request.url), to).toEqual(['/go'])
     }
-    // And the picture's address, and its redirects.
     seen = []
     routes['/lamp'] = og(`http://router.test:${port}/lamp.png`)
     expect(await reasonOf(loadCover(shop('/lamp'), { policy: inside }))).toBe('private')
@@ -501,7 +471,6 @@ describe('fetching the cover of a link', () => {
     const tag = '<meta property="og:image" content="/lamp.png">'
     const filler = `<p>${'x'.repeat(1024)}</p>`
     routes['/lamp.png'] = bytes(PNG)
-    // The head fits in what is read; the megabytes after it are never asked for.
     let sent = 0
     routes['/long'] = (_req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html' })
@@ -516,7 +485,6 @@ describe('fetching the cover of a link', () => {
     expect((await loadCover(shop('/long'), { policy: local, maxPageBytes: 8 * 1024 })).ext).toBe('png')
     expect(sent).toBeLessThan(4000)
 
-    // A cover named after the limit isn't seen.
     routes['/late'] = html(`<html><head>${filler.repeat(9)}${tag}</head></html>`)
     expect(await reasonOf(loadCover(shop('/late'), { policy: local, maxPageBytes: 8 * 1024 }))).toBe('no_cover')
     expect((await loadCover(shop('/late'), { policy: local, maxPageBytes: 16 * 1024 })).ext).toBe('png')
@@ -536,7 +504,6 @@ describe('fetching the cover of a link', () => {
   it('refuses a picture that turns out too big while it comes in', async () => {
     routes['/lamp'] = og('/big.png')
     let chunks = 0
-    // No length up front: the size only shows as the bytes arrive.
     routes['/big.png'] = (_req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/png' })
       res.write(PNG)
@@ -549,13 +516,11 @@ describe('fetching the cover of a link', () => {
     }
     expect(await reasonOf(loadCover(shop('/lamp'), { policy: local, maxImageBytes: 16 * 1024 }))).toBe('too_large')
     expect(chunks).toBeLessThan(4000)
-    // The same when it all comes at once.
     routes['/big.png'] = (_req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Transfer-Encoding': 'chunked' })
       res.end(Buffer.concat([PNG, Buffer.alloc(32 * 1024, 7)]))
     }
     expect(await reasonOf(loadCover(shop('/lamp'), { policy: local, maxImageBytes: 16 * 1024 }))).toBe('too_large')
-    // Exactly the limit is fine.
     routes['/big.png'] = bytes(Buffer.concat([PNG, Buffer.alloc(16 * 1024 - PNG.length, 7)]))
     expect((await loadCover(shop('/lamp'), { policy: local, maxImageBytes: 16 * 1024 })).data).toHaveLength(16 * 1024)
   })
@@ -606,7 +571,6 @@ describe('fetching the cover of a link', () => {
       expect(await reasonOf(loadCover(shop(path), { policy: local, timeoutMs: 300 })), path).toBe('timeout')
       expect(Date.now() - started, path).toBeLessThan(1500)
     }
-    // The time is for the page and the picture together, not for each.
     const slowly = (handler: Handler): Handler => (req, res) => setTimeout(() => handler(req, res), 200)
     routes['/lamp'] = slowly(og('/lamp.png'))
     routes['/lamp.png'] = slowly(bytes(PNG))
@@ -676,7 +640,6 @@ describe('what the site itself refuses to fetch', () => {
   it('judges this machine\'s address the same on a port it would allow', async () => {
     const spies = requests()
     routes['/'] = og('/lamp.png')
-    // Every port allowed, so only the address check stands between the fetch and the shop on this machine.
     const anyPort: FetchPolicy = { ...strictPolicy, allowsPort: () => true }
     expect(await reasonOf(loadCover(`http://127.0.0.1:${port}/`, { policy: anyPort }))).toBe('private')
     expect(await reasonOf(loadCover(`http://localhost:${port}/`, { policy: anyPort }))).toBe('private')
@@ -704,7 +667,6 @@ describe('what the site itself refuses to fetch', () => {
       expect(await reasonOf(loadCover(address, { policy: everywhere })), address).toBe('address')
     }
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
-    // The scheme's own port written out is the same address.
     expect(strictPolicy.allowsPort(new URL('http://shop.example:80/').port)).toBe(true)
     expect(strictPolicy.allowsPort(new URL('https://shop.example:443/').port)).toBe(true)
   })
@@ -774,7 +736,6 @@ describe('reading the first link of a wish', () => {
     const read = await loadLink(bolLink, { cover: true, price: true, title: true }, { policy: local, bol })
     expect(read).toMatchObject({ cover: { ext: 'png' }, price: { cents: 699, currency: 'EUR' }, title: 'Lamp van bol' })
     expect(asked).toEqual([{ id: '9300000152030837', country: 'NL', language: 'nl' }])
-    // No page of the shop was asked for, only the picture.
     expect(seen.map(request => request.url)).toEqual(['/bol.png'])
     expect(await loadLink(bolLink, { cover: false, price: true }, { policy: local, bol })).toEqual({ cover: null, price: { cents: 699, currency: 'EUR' } })
   })
@@ -782,7 +743,6 @@ describe('reading the first link of a wish', () => {
   it('reads the page as for any shop when the site has no keys for bol.com, or its API gives nothing', async () => {
     routes['/lamp'] = html(`<html><head>${ld('49.99')}</head></html>`)
     expect(await loadLink(shop('/lamp'), both, { policy: local, bol: async () => { throw new Error('never asked') } })).toEqual({ cover: null, price: { cents: 4999, currency: 'EUR' } })
-    // bol.com itself isn't reachable under the tests' policy: without a reader, and with one that fails, the page is what is tried.
     const bolLink = 'https://www.bol.com/nl/nl/p/lamp/9300000152030837/'
     const never = { policy: { ...local, resolve: async () => { throw new Error('page asked') } } }
     await expect(loadLink(bolLink, both, { ...never, bol: null })).rejects.toThrow()
@@ -799,7 +759,6 @@ describe('reading the first link of a wish', () => {
 describe('putting what the first link gives on a wish', () => {
   const shopLink = 'https://shop.example/lamp'
   let dataDir: string
-  // The cover alone, as these tests ask for it.
   const refreshCover = (db: ReturnType<typeof makeDb>, userId: number, token: string, wishId: number, address: string, fetcher: (address: string) => Promise<Cover | null>, budgetMs?: number) =>
     refreshLink(db, userId, token, wishId, address, { cover: true, price: false }, async at => ({ cover: await fetcher(at), price: null }), budgetMs)
 
@@ -876,7 +835,6 @@ describe('putting what the first link gives on a wish', () => {
     expect(await refreshCover(db, art.id, token, wish.id, shopLink, slow, 30)).toBeNull()
     expect(Date.now() - started).toBeLessThan(140)
     expect(view()).toMatchObject({ image: null })
-    // The cover that still came in is there the next time the list is opened.
     await vi.waitFor(() => expect(view()).toMatchObject({ imageFromLink: true }))
     expect(files()).toHaveLength(1)
     expect(await refreshCover(db, art.id, token, wish.id, shopLink, () => new Promise(() => {}), 30)).toBeNull()
@@ -894,7 +852,6 @@ describe('putting what the first link gives on a wish', () => {
     for (let i = 0; i < COVER_FETCHES + 5; i++) await refreshCover(db, art.id, token, wish.id, shopLink, count)
     expect(COVER_FETCHES).toBe(30)
     expect(fetched).toBe(30)
-    // Someone else's fetches are counted on their own.
     await refreshCover(db, mom.id, token, wish.id, shopLink, count)
     expect(fetched).toBe(31)
     vi.useFakeTimers()

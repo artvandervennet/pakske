@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Gives an account from before Firebase a new, random password and prints it, for when someone
-// forgot theirs before their first login since Firebase. Accounts at Firebase get a mail instead.
-//
-//   docker compose exec pakske node scripts/reset-password.mjs mom@example.com
-//
-// Outside Docker: NUXT_DATA_DIR=.data node scripts/reset-password.mjs mom@example.com
-//
-// The person logs in with the printed password and picks their own under Settings.
 // Uses only Node's built-ins, so it runs in the production image as it is.
 import { randomBytes, scryptSync } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -33,7 +25,6 @@ function hashPassword(password) {
   return `$scrypt$n=${params.n},r=${params.r},p=${params.p}$${b64(salt)}$${b64(hash)}`
 }
 
-// Four groups of four, from letters and digits that are hard to mix up.
 function randomPassword() {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789'
   const pick = () => alphabet[randomBytes(1)[0] % alphabet.length]
@@ -52,7 +43,6 @@ if (!account) {
   console.error(`No account with the email address ${email} in ${file}.`)
   process.exit(1)
 }
-// Moved to Firebase: the password lives there, and "Wachtwoord vergeten" mails a new one.
 if (account.firebase_uid) {
   db.close()
   console.error(`${email} logs in through Firebase. Use "Wachtwoord vergeten" on the login page, or the Firebase console (Authentication → Users → Reset password).`)

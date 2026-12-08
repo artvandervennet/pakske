@@ -2,15 +2,6 @@
 import type { WishView } from '#shared/schemas/list'
 import type { WishTickState } from '~/composables/useWishTick'
 
-// The body of an opened card for someone who doesn't own the wish: the photo, the text, the
-// price and the shop links, and for someone who is logged in one block to give it: the button or the stepper
-// (WishGive), the choice to give without your name, who gives, and the notes. A visitor who
-// isn't logged in gets a way to log in that brings them back to this row. An owner gets
-// WishEditor instead. Putting the wish on a list of your own is the button in the card's head.
-// `owners` is the list's owners. The notes are hidden from them and from the wish's other owners.
-// `tick` is the row's own tick (useWishTick), shown here with its full stepper.
-// `bare` is the page behind a list's old link: the wish and the viewer's own tick, nothing about
-// anyone else and nothing to write.
 const props = defineProps<{ wish: WishView, token: string, owners: string[], tick: WishTickState, bare?: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -20,13 +11,9 @@ const route = useRoute()
 const localePath = useLocalePath()
 
 const linkHosts = computed(() => linkNames(props.wish.urls))
-// In the viewer's currency, and beside it as the wish has it when that is another.
 const shownPriceOf = useShownPrice()
 const price = computed(() => (props.wish.price ? shownPriceOf(props.wish.price) : null))
 
-// Giving without your name. The switch is the one place where that is chosen for this wish.
-// With a purchase, changing it saves at once; without one, the tick that follows takes it along
-// (useBuyAnonymously). Until it is used, the account's own setting counts.
 // The switch shows the choice at once. It goes out with the tick's own request (resend), one
 // at a time with the number, so a switch and a press made together can't reach the server the
 // wrong way round, and a choice made while a tick is on its way goes along with the next one.
@@ -38,12 +25,9 @@ async function onAnonymous(event: Event) {
   if (props.wish.role !== 'buyer') return
   choose(props.wish.id, input.checked)
   if (await props.tick.resend()) return
-  // Not saved: the choice is forgotten, and the switch shows what the purchase has again. Why
-  // it wasn't saved is said under the give control (the tick's message).
   choose(props.wish.id, undefined)
   input.checked = isAnonymous(props.wish)
 }
-// Everyone who never sees the notes: the list's owners and the wish's other owners.
 const hiddenFrom = computed(() => [...props.owners, ...props.wish.sharedWith])
 const id = useId()
 const loginLink = computed(() => ({
@@ -51,7 +35,6 @@ const loginLink = computed(() => ({
   query: { next: `${route.path}#wish-${props.wish.id}` },
 }))
 
-// The picture large, in the page's viewer.
 const viewPicture = usePictureViewer()
 function enlarge(event: MouseEvent) {
   if (!props.wish.image) return
@@ -60,11 +43,7 @@ function enlarge(event: MouseEvent) {
 </script>
 
 <template>
-  <!-- On a wide card a buyer's side has two columns: the wish and giving it, and beside them
-       what the buyers tell each other. A visitor has only the first, as text. -->
   <div class="wish-card-body buyer" :class="{ pictured: wish.image, noted: wish.role === 'buyer' && !bare }">
-    <!-- The picture is the button that shows it large; the mark on its corner says so where
-         there is no pointer to turn into a magnifying glass. -->
     <button v-if="wish.image && viewPicture" type="button" class="wish-picture-zoom" :aria-label="t('wish.pictureEnlarge')" @click="enlarge">
       <img class="wish-picture" :src="wish.image" alt="" decoding="async">
       <AppIcon name="expand" />
@@ -86,8 +65,6 @@ function enlarge(event: MouseEvent) {
 
       <template v-if="wish.role === 'buyer'">
         <div class="wish-give-block">
-          <!-- Also on a wish that left the list, where it can only be lowered: it stays, unavailable,
-               after the last one was taken back, so the focus has somewhere to be. -->
           <WishGive :wish="wish" :tick="tick" />
           <div v-if="!wish.removed" class="switch-field">
             <label class="switch">

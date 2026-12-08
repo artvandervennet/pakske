@@ -8,19 +8,9 @@ import { ownedListId, ownersOfList } from './lists'
 import { addNotice } from './notices'
 import { newListToken } from './tokens'
 
-// Friends: two people who chose each other once, so they can share without sending links.
-// There is no directory here. Someone can only be asked from a list of theirs that the asker can
-// open, and nobody ever gets to see who someone else's friends are.
-//
-// Being friends changes nothing on a list: a friend who opens one is a buyer like anyone who has
-// its link. Nothing in this file looks at what buyers did, and a test keeps it that way.
-
 export const MAX_FRIENDS = 100
-/** How many requests a person can have out at once, counting every one they still see. */
 export const MAX_WAITING_REQUESTS = 20
-/** Friend links a person can have open at once; making one more drops the oldest. */
 export const MAX_OPEN_FRIEND_LINKS = 10
-/** How long a friend link works. It can be passed on, so it must end by itself. */
 export const FRIEND_LINK_DAYS = 30
 
 const pairOf = (a: number, b: number) => ({ userLow: Math.min(a, b), userHigh: Math.max(a, b) })
@@ -36,35 +26,17 @@ function friendCount(db: Db, userId: number): number {
     .where(or(eq(friendships.userLow, userId), eq(friendships.userHigh, userId))).get()!.n
 }
 
-/**
- * Makes two people friends, and with that answers whatever either had asked of the other. Runs
- * in the caller's transaction.
- */
 function makeFriends(db: Db, a: number, b: number): void {
   if (friendCount(db, a) >= MAX_FRIENDS || friendCount(db, b) >= MAX_FRIENDS) throw new DomainError('friend_limit')
   db.insert(friendships).values(pairOf(a, b)).onConflictDoNothing().run()
   db.delete(friendRequests).where(or(between(a, b), between(b, a))).run()
 }
 
-/** The requests a sender still sees on their page: waiting ones, and declined ones they didn't take away. */
 function waitingFor(db: Db, userId: number): number {
   return db.select({ n: count() }).from(friendRequests)
     .where(and(eq(friendRequests.fromUser, userId), eq(friendRequests.hidden, false))).get()!.n
 }
 
-/**
- * Asks the owner of a list to be friends. The list is how the asker knows them: it must be live
- * and theirs, or the answer is "not found". Answers `friends` when that is what they are now.
- *
- * A request the asker already has out to this person, whatever became of it, is all there will
- * be: asking again reaches nobody, so a decline stays silent and can't be pushed past. A declined
- * one the asker had taken back comes back on their page as a request made now, with a new id and
- * a new place in the order, exactly as a waiting one they took back and sent again would.
- *
- * A request the other way that its sender still stands by, also one this asker declined before,
- * means both want it: they are friends at once, and the one who asked first is told. One its
- * sender took back is gone: this request then waits for their answer like any other.
- */
 export function askFriend(db: Db, userId: number, listToken: string, ownerId: number): 'asked' | 'friends' {
   return db.transaction((tx) => {
     const list = tx.select({ id: lists.id }).from(lists)
@@ -100,11 +72,6 @@ export function askFriend(db: Db, userId: number, listToken: string, ownerId: nu
   }, { behavior: 'immediate' })
 }
 
-/**
- * The owners of a list as someone who opened it may befriend them: each with whether this person
- * asked already (`asked`, also after a decline, which they must not notice) or is their friend.
- * Nobody for an owner of the list, for a list that is gone, and for a token that matches none.
- */
 export function ownersToBefriend(db: Db, viewerId: number, listToken: string): { id: number, name: string, state: 'none' | 'asked' | 'friends' }[] {
   const list = db.select({ id: lists.id }).from(lists).where(and(eq(lists.token, listToken), isNull(lists.deletedAt))).get()
   if (!list) return []
@@ -119,12 +86,6 @@ export function ownersToBefriend(db: Db, viewerId: number, listToken: string): {
   }))
 }
 
-/**
- * The receiver's answer to a waiting request. Accepting makes them friends, tells the sender and
- * answers who the new friend is. Declining tells nobody: the request stays, as a declined one
- * only the receiver's side can tell from a waiting one. Anyone else, or a request that is
- * answered already, gets "not found".
- */
 export function answerRequest(db: Db, userId: number, requestId: string, accept: boolean): { friendId: number } | null {
   return db.transaction((tx) => {
     const request = tx.select().from(friendRequests)
@@ -141,10 +102,6 @@ export function answerRequest(db: Db, userId: number, requestId: string, accept:
   }, { behavior: 'immediate' })
 }
 
-/**
- * The sender takes a request back. A waiting one is gone. A declined one only leaves the
- * sender's page: it stays, so asking again still reaches nobody.
- */
 export function withdrawRequest(db: Db, userId: number, requestId: string): void {
   db.transaction((tx) => {
     const request = tx.select().from(friendRequests)
@@ -190,7 +147,6 @@ export function listRequests(db: Db, userId: number): RequestsView {
 const freshFor = (userId: number) =>
   and(eq(friendRequests.toUser, userId), eq(friendRequests.status, 'pending'), isNull(friendRequests.seenAt))
 
-/** How many waiting requests the person hasn't seen yet, for the mark in the header. */
 export function countFreshRequests(db: Db, userId: number): number {
   return db.select({ n: count() }).from(friendRequests).where(freshFor(userId)).get()!.n
 }
@@ -199,14 +155,9 @@ export function markRequestsSeen(db: Db, userId: number): void {
   db.update(friendRequests).set({ seenAt: new Date() }).where(freshFor(userId)).run()
 }
 
-/**
- * Makes a link to send to one person: whoever opens it while logged in, and says yes, is the
- * maker's friend. Making it is the maker's yes, so nothing waits for an answer afterwards.
- */
 export function makeFriendLink(db: Db, userId: number): { token: string } {
   return db.transaction((tx) => {
     const now = new Date()
-    // Links nobody used pile up when people make one and don't send it, so the oldest goes.
     const open = tx.select({ id: friendLinks.id }).from(friendLinks)
       .where(and(eq(friendLinks.createdBy, userId), isNull(friendLinks.usedAt), gt(friendLinks.expiresAt, now)))
       .orderBy(asc(friendLinks.id))
@@ -233,16 +184,11 @@ function findFriendLink(db: Db, token: string, viewerId: number) {
   return { link, from, state }
 }
 
-/** What a friend link is to the person who opened it, or undefined for a token that matches none. */
 export function getFriendLink(db: Db, token: string, viewerId: number): FriendLinkView | undefined {
   const found = findFriendLink(db, token, viewerId)
   return found && { from: found.from, state: found.state }
 }
 
-/**
- * Uses a friend link: the person and its maker are friends, the link is spent, and the maker is
- * told. A link opened by someone who is a friend already stays for someone else.
- */
 export function acceptFriendLink(db: Db, userId: number, token: string): { friendId: number } {
   return db.transaction((tx) => {
     const found = findFriendLink(tx, token, userId)
@@ -257,14 +203,6 @@ export function acceptFriendLink(db: Db, userId: number, token: string): { frien
   }, { behavior: 'immediate' })
 }
 
-// ── Showing lists ──────────────────────────────────────────────────────────
-// A friend finds a list on their own Lists page when one of its owners ticked it for them. That
-// is all a tick does: it is no key, the list's link opens it for anyone.
-
-/**
- * The person's friends, by name; two with the same name by who became an account first. Each
- * with their profile picture, which friends are the only ones to be shown.
- */
 function friendsOf(db: Db, userId: number): { id: number, name: string, picture: string | null }[] {
   const pairs = db.select().from(friendships)
     .where(or(eq(friendships.userLow, userId), eq(friendships.userHigh, userId))).all()
@@ -277,7 +215,6 @@ function friendsOf(db: Db, userId: number): { id: number, name: string, picture:
     .map(({ imageFile, ...friend }) => ({ ...friend, picture: imageFile ? `/uploads/${imageFile}` : null }))
 }
 
-/** The person's live lists, oldest first. */
 function ownLists(db: Db, userId: number): { id: number, token: string, title: string }[] {
   return db.select({ id: lists.id, token: lists.token, title: lists.title }).from(lists)
     .innerJoin(listOwners, eq(listOwners.listId, lists.id))
@@ -291,20 +228,8 @@ const tickOf = (listId: number, friendId: number, ownerId: number) =>
 const toldOf = (listId: number, friendId: number, ownerId: number) =>
   and(eq(notices.kind, 'list_shown'), eq(notices.listId, listId), eq(notices.userId, friendId), eq(notices.actorId, ownerId))
 
-// A friend has a list of someone's in two ways: its owner switched it on for them, or they
-// opened its link themselves, which the site remembers as a visit. To the owner both read as
-// "this friend has it": there is nothing left to share with them, and one switch takes it off
-// their page either way. So between friends, and only between friends, an owner does see that
-// their list was opened. The privacy page says so.
 const opened = (listId: number, userId: number) => and(eq(listVisits.listId, listId), eq(listVisits.userId, userId))
 
-/**
- * Sets one owner's tick of one list for one friend. A new tick tells the friend, unless they
- * have the list already because they opened it themselves. Taking it away takes the notice
- * along, and the friend's own visit, so the list is off their page however it got there; nobody
- * is told. A friend who owns the list is not ticked: it is on their own lists already. Runs in
- * the caller's transaction.
- */
 function tick(db: Db, ownerId: number, list: { id: number, title: string }, friendId: number, on: boolean): void {
   const has = db.select({ listId: shown.listId }).from(shown).where(tickOf(list.id, friendId, ownerId)).get() !== undefined
   if (on && !has) {
@@ -324,15 +249,10 @@ function tick(db: Db, ownerId: number, list: { id: number, title: string }, frie
   }
 }
 
-/** The ids of the lists a person owns, deleted ones included. */
 function listsOwnedBy(db: Db, userId: number): Set<number> {
   return new Set(db.select({ listId: listOwners.listId }).from(listOwners).where(eq(listOwners.userId, userId)).all().map(row => row.listId))
 }
 
-/**
- * Which of the person's own lists one friend finds: exactly these. A list the friend owns too
- * has no switch (it is theirs already) and is left as it is.
- */
 export function setShownLists(db: Db, ownerId: number, friendId: number, listTokens: string[]): void {
   db.transaction((tx) => {
     if (!areFriends(tx, ownerId, friendId)) throw new DomainError('not_friends')
@@ -344,15 +264,6 @@ export function setShownLists(db: Db, ownerId: number, friendId: number, listTok
   }, { behavior: 'immediate' })
 }
 
-/**
- * The person's friends who can be shown this list of the person's own, each with whether they
- * have it (switched on for them, or opened by its link), and whether the person invited them to co-own it in the last 30 days. A friend who owns
- * the list too isn't among them: it is on their own lists already.
- *
- * `invited` reads the same for an invitation that waits and for one the friend declined, and
- * goes back to false when the invitation's days are over, whichever it was: the person never
- * sees from it what a friend did.
- */
 export function listFriendsForList(db: Db, ownerId: number, listToken: string): { id: number, name: string, picture: string | null, shown: boolean, invited: boolean }[] {
   const listId = ownedListId(db, ownerId, listToken)
   const owners = new Set(ownersOfList(db, listId).map(owner => owner.userId))
@@ -361,17 +272,12 @@ export function listFriendsForList(db: Db, ownerId: number, listToken: string): 
   const asked = new Set(db.select({ userId: invites.sentTo }).from(invites)
     .where(and(eq(invites.listId, listId), eq(invites.kind, 'list'), eq(invites.createdBy, ownerId), isNotNull(invites.sentTo), gt(invites.expiresAt, new Date())))
     .all().map(row => row.userId))
-  // A friend who opened the list by its link has it as well.
   const visited = new Set(db.select({ userId: listVisits.userId }).from(listVisits).where(eq(listVisits.listId, listId)).all().map(row => row.userId))
   return friendsOf(db, ownerId)
     .filter(friend => !owners.has(friend.id))
     .map(friend => ({ ...friend, shown: ticked.has(friend.id) || visited.has(friend.id), invited: asked.has(friend.id) }))
 }
 
-/**
- * Which of the person's friends find this list of the person's own: exactly these. A friend who
- * owns the list too has no switch and is left as they are.
- */
 export function setShownTo(db: Db, ownerId: number, listToken: string, friendIds: number[]): void {
   db.transaction((tx) => {
     const listId = ownedListId(tx, ownerId, listToken)
@@ -386,10 +292,6 @@ export function setShownTo(db: Db, ownerId: number, listToken: string, friendIds
   }, { behavior: 'immediate' })
 }
 
-/**
- * Whether one friend finds this list of the person's own: one switch, which leaves every other
- * friend's as it is. A friend who owns the list too has no switch and is left alone.
- */
 export function setShownToOne(db: Db, ownerId: number, listToken: string, friendId: number, on: boolean): void {
   db.transaction((tx) => {
     const listId = ownedListId(tx, ownerId, listToken)
@@ -399,11 +301,6 @@ export function setShownToOne(db: Db, ownerId: number, listToken: string, friend
   }, { behavior: 'immediate' })
 }
 
-/**
- * Every tick that puts a list on this person's page now: not one they took off themselves, of a
- * list that exists, by someone who still owns it and is still their friend, and never a list
- * they own themselves. Oldest tick first.
- */
 function ticksFor(db: Db, userId: number) {
   const mine = listsOwnedBy(db, userId)
   return db.select({ listId: lists.id, token: lists.token, title: lists.title, by: shown.shownBy, name: users.displayName, addedAt: shown.addedAt })
@@ -417,7 +314,6 @@ function ticksFor(db: Db, userId: number) {
     .filter(row => !mine.has(row.listId) && areFriends(db, userId, row.by))
 }
 
-/** The lists friends show this person, the one ticked last first. */
 export function listShownLists(db: Db, userId: number): ShownList[] {
   const byList = new Map<number, { token: string, title: string, by: string[], last: number }>()
   for (const row of ticksFor(db, userId)) {
@@ -431,7 +327,6 @@ export function listShownLists(db: Db, userId: number): ShownList[] {
     .map(([listId, list]) => ({ token: list.token, title: list.title, owners: ownersOfList(db, listId).map(owner => owner.name), by: list.by }))
 }
 
-/** The ids of the lists friends show this person now. */
 export function shownListIds(db: Db, userId: number): Set<number> {
   return new Set(ticksFor(db, userId).map(row => row.listId))
 }
@@ -440,11 +335,6 @@ export function isShownTo(db: Db, userId: number, listId: number): boolean {
   return shownListIds(db, userId).has(listId)
 }
 
-/**
- * The friend takes a shown list off their own page. Every owner's tick for them is marked, and
- * stays: the owners aren't told, and see their tick as it was. It shows again when an owner
- * unticks and ticks it anew.
- */
 export function hideShownList(db: Db, userId: number, listToken: string): void {
   db.transaction((tx) => {
     const visible = ticksFor(tx, userId).filter(row => row.token === listToken)
@@ -454,13 +344,10 @@ export function hideShownList(db: Db, userId: number, listToken: string): void {
   }, { behavior: 'immediate' })
 }
 
-/** The person's friends, with what goes each way. Nothing here is about anyone else's friends. */
 export function listFriends(db: Db, userId: number): FriendView[] {
   const own = ownLists(db, userId)
   const given = db.select({ listId: shown.listId, friendId: shown.userId }).from(shown).where(eq(shown.shownBy, userId)).all()
   const got = ticksFor(db, userId)
-  // Lists that were opened by their link count too, both ways: what a friend opened of the
-  // person's, and what the person opened of a friend's.
   const visits = db.select({ listId: listVisits.listId, userId: listVisits.userId }).from(listVisits).all()
   const mine = new Set(own.map(list => list.id))
   return friendsOf(db, userId).map((friend) => {
@@ -471,7 +358,6 @@ export function listFriends(db: Db, userId: number): FriendView[] {
       .map(list => ({ token: list.token, title: list.title }))
     return {
       ...friend,
-      // Not the lists this friend owns too: those are theirs already, and have no switch.
       shows: own.filter(list => !theirs.has(list.id))
         .map(list => ({
           token: list.token,
@@ -483,11 +369,6 @@ export function listFriends(db: Db, userId: number): FriendView[] {
   })
 }
 
-/**
- * Stops two people being friends. Nobody is told. What each showed the other goes with it, what
- * each sent the other and wasn't answered yet, and what they were told about either; if they
- * become friends again, they start with nothing ticked.
- */
 export function removeFriend(db: Db, userId: number, friendId: number): void {
   db.transaction((tx) => {
     const gone = tx.delete(friendships).where(isPair(userId, friendId)).returning({ userLow: friendships.userLow }).get()
@@ -495,7 +376,6 @@ export function removeFriend(db: Db, userId: number, friendId: number): void {
     for (const [owner, friend] of [[userId, friendId], [friendId, userId]] as const) {
       tx.delete(shown).where(and(eq(shown.shownBy, owner), eq(shown.userId, friend))).run()
       tx.delete(notices).where(and(eq(notices.kind, 'list_shown'), eq(notices.actorId, owner), eq(notices.userId, friend))).run()
-      // And what one sent the other that still waited, with the notice about it.
       tx.delete(invites).where(and(eq(invites.createdBy, owner), eq(invites.sentTo, friend))).run()
     }
   }, { behavior: 'immediate' })

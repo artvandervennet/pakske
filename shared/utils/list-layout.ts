@@ -2,21 +2,11 @@ import type { ListSection, WishView } from '../schemas/list'
 import { gapBefore } from './drag-gap'
 import { removedLast } from './wish-order'
 
-/**
- * How many groups a list can have. Here, so the page can stop offering a new one where the server
- * would refuse it (server/domain/sections.ts).
- */
+/** Here so the page stops offering a new group where the server would refuse it (server/domain/sections.ts). */
 export const MAX_SECTIONS = 30
 
-/** One part of a list's page: the wishes without a group, or one group with its wishes. */
 export interface ListBlock { section: ListSection | null, wishes: WishView[] }
 
-/**
- * The page's blocks, in order: the wishes without a group first (always there, also when
- * empty), then every group, also an empty one. A wish whose `section` is not among `sections`
- * counts as without a group. Inside each block, the wishes that left the list come last
- * (`removedLast`).
- */
 export function blocksOf(wishes: WishView[], sections: ListSection[]): ListBlock[] {
   const inSection = new Map<number, WishView[]>(sections.map(section => [section.id, []]))
   const loose: WishView[] = []
@@ -30,11 +20,6 @@ export function blocksOf(wishes: WishView[], sections: ListSection[]): ListBlock
   ]
 }
 
-/**
- * The order of a list's page as one sequence of keys, `wish-<id>` and `section-<id>`: the wishes
- * without a group, then each group's key followed by its wishes. A wish belongs to the nearest
- * group key before it, or to none. An owner's edit mode moves things in this sequence and saves it.
- */
 export type ListSequence = string[]
 
 const wishKey = (id: number) => `wish-${id}`
@@ -42,7 +27,6 @@ const sectionKey = (id: number) => `section-${id}`
 const isSection = (key: string) => key.startsWith('section-')
 const idOf = (key: string) => Number(key.slice(key.indexOf('-') + 1))
 
-/** The sequence of a page's blocks. */
 export function sequenceOf(blocks: ListBlock[]): ListSequence {
   return blocks.flatMap(block => [
     ...(block.section ? [sectionKey(block.section.id)] : []),
@@ -50,12 +34,6 @@ export function sequenceOf(blocks: ListBlock[]): ListSequence {
   ])
 }
 
-/**
- * The page's blocks laid out from a sequence. A wish or a group the sequence doesn't have, such
- * as one that arrived while a move waited to be saved, comes after the ones it has, in the
- * block and the order the server gave it: that is where the server keeps what a save leaves out.
- * A key of something that is gone is skipped; a wish under a group that is gone has no group.
- */
 export function blocksInSequence(sequence: ListSequence, wishes: WishView[], sections: ListSection[]): ListBlock[] {
   const wishById = new Map(wishes.map(wish => [wish.id, wish]))
   const sectionById = new Map(sections.map(section => [section.id, section]))
@@ -80,14 +58,12 @@ export function blocksInSequence(sequence: ListSequence, wishes: WishView[], sec
   return blocksOf(laidOut, [...order, ...rest])
 }
 
-/** The sequence with the wish moved to place `to`, counted in the sequence without the wish. */
 export function moveWish(sequence: ListSequence, wishId: number, to: number): ListSequence {
   const next = sequence.filter(key => key !== wishKey(wishId))
   next.splice(Math.max(0, Math.min(to, next.length)), 0, wishKey(wishId))
   return next
 }
 
-/** Where a block starts and ends in the sequence: its wishes are at `start` up to `end`. */
 function blockAround(sequence: ListSequence, index: number): { start: number, end: number } {
   let start = index
   while (start > 0 && !isSection(sequence[start - 1]!)) start--
@@ -98,12 +74,6 @@ function blockAround(sequence: ListSequence, index: number): { start: number, en
 
 export type Step = 'top' | 'up' | 'down' | 'bottom'
 
-/**
- * The sequence after one step of a wish, or null when the wish is there already. Up and down
- * step one place in the sequence: a wish at the top of a group steps over its heading into the
- * end of the block above, and a wish at the end of a block steps under the next heading. Top and
- * bottom are those of the wish's own block.
- */
 export function wishStep(sequence: ListSequence, wishId: number, step: Step): ListSequence | null {
   const from = sequence.indexOf(wishKey(wishId))
   if (from === -1) return null
@@ -114,7 +84,6 @@ export function wishStep(sequence: ListSequence, wishId: number, step: Step): Li
   return moveWish(sequence, wishId, to)
 }
 
-/** The sequence cut into the wishes without a group and each group with its wishes, in order. */
 function partsOf(sequence: ListSequence): { loose: ListSequence, sections: ListSequence[] } {
   const first = sequence.findIndex(isSection)
   const loose = first === -1 ? sequence : sequence.slice(0, first)
@@ -126,11 +95,6 @@ function partsOf(sequence: ListSequence): { loose: ListSequence, sections: ListS
   return { loose, sections }
 }
 
-/**
- * The sequence with a group and its wishes moved to place `to` among the groups, counted without
- * the group itself (0 is the first, under the wishes without a group), or null when it is there
- * already. The wishes without a group stay in front of every group.
- */
 export function moveSection(sequence: ListSequence, sectionId: number, to: number): ListSequence | null {
   const { loose, sections } = partsOf(sequence)
   const from = sections.findIndex(part => part[0] === sectionKey(sectionId))
@@ -142,7 +106,6 @@ export function moveSection(sequence: ListSequence, sectionId: number, to: numbe
   return [...loose, ...sections.flat()]
 }
 
-/** The sequence after one step of a group with its wishes among the groups, or null when it is there already. */
 export function sectionStep(sequence: ListSequence, sectionId: number, step: Step): ListSequence | null {
   const { sections } = partsOf(sequence)
   const from = sections.findIndex(part => part[0] === sectionKey(sectionId))
@@ -152,18 +115,8 @@ export function sectionStep(sequence: ListSequence, sectionId: number, step: Ste
   return moveSection(sequence, sectionId, to)
 }
 
-/** A group on screen while another is dragged: its key in the sequence and its box's top and bottom. */
 export interface SectionStop { key: string, top: number, bottom: number }
 
-/**
- * Where a dragged group lands for a pointer at `y`, given the other groups in the order on screen
- * (`stops`). It goes before the first of them whose middle is below the pointer, or after the
- * last: `to` is that place among the groups without the dragged one, as `moveSection` takes it,
- * counted by the stop's key, so it holds also if the page shows a group the sequence doesn't
- * have. -1 when there is no such place. `stop` is the same place among `stops` (their length for
- * after the last): where the gap opens on screen. A group can't land among the wishes without a
- * group, nor inside another group.
- */
 export function sectionDrop(sequence: ListSequence, sectionId: number, stops: SectionStop[], y: number): { to: number, stop: number } {
   const key = sectionKey(sectionId)
   const keys = sequence.filter(isSection)
@@ -173,17 +126,12 @@ export function sectionDrop(sequence: ListSequence, sectionId: number, stops: Se
   return { to: stop === stops.length ? rest.length : rest.indexOf(stops[stop]!.key), stop }
 }
 
-/** Where a group is, to say so: its place among the groups from 1, and how many groups there are. */
 export function sectionPlaceOf(sequence: ListSequence, sectionId: number): { n: number, total: number } | null {
   const keys = sequence.filter(isSection)
   const index = keys.indexOf(sectionKey(sectionId))
   return index === -1 ? null : { n: index + 1, total: keys.length }
 }
 
-/**
- * The sequence with the wishes put at the end of a group, or of the wishes without a group
- * (`sectionId` null), in the order they have on screen. A wish the sequence doesn't have is skipped.
- */
 export function putWishes(sequence: ListSequence, wishIds: number[], sectionId: number | null): ListSequence {
   const keys = new Set(wishIds.map(wishKey))
   const moving = sequence.filter(key => keys.has(key))
@@ -195,7 +143,6 @@ export function putWishes(sequence: ListSequence, wishIds: number[], sectionId: 
   return next
 }
 
-/** What `PUT /api/lists/:token/order` takes: the wishes without a group, then each group with its wishes. */
 export function orderBody(sequence: ListSequence): { wishIds: number[], sections: { id: number, wishIds: number[] }[] } {
   const { loose, sections } = partsOf(sequence)
   return {
@@ -204,11 +151,6 @@ export function orderBody(sequence: ListSequence): { wishIds: number[], sections
   }
 }
 
-/**
- * The order to send, with the ids the server gave to rows added at the press (`real`, from
- * shared/utils/temp-ids.ts). A row the server refused, or that has no id yet, is left out, and a
- * refused group with the wishes under it: the server keeps what a save leaves out where it was.
- */
 export function realOrder(body: ReturnType<typeof orderBody>, real: (id: number) => number | null): ReturnType<typeof orderBody> {
   const known = (id: number) => {
     const to = real(id)
@@ -220,7 +162,6 @@ export function realOrder(body: ReturnType<typeof orderBody>, real: (id: number)
   }
 }
 
-/** Where a wish is, to say so: its group (null for none), its place in that block from 1, and the block's size. */
 export function placeOf(sequence: ListSequence, wishId: number, sections: ListSection[]): { section: ListSection | null, n: number, total: number } | null {
   const index = sequence.indexOf(wishKey(wishId))
   if (index === -1) return null

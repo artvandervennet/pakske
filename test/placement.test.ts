@@ -74,7 +74,6 @@ describe('putting a wish on a list and taking it off', () => {
     const game = addWishTo(db, art.id, A, 'Bordspel')
     putOnList(db, lId, game.id)
     takeOffList(db, lId, game.id)
-    // Still found through the list it left, so a buyer there can take back what they bought.
     expect(wishOnList(db, L, game.id)).toMatchObject({ live: false, placement: { joinOrder: 1 } })
     expect(wishOnList(db, L, game.id).placement.removedAt).toBeInstanceOf(Date)
 
@@ -96,7 +95,6 @@ describe('putting a wish on a list and taking it off', () => {
 
     addWishTo(db, art.id, A, 'Laatste')
     expect(codeOf(() => assertRoom(db, aId))).toBe('wish_limit')
-    // A wish taken off no longer counts as live.
     takeOffList(db, aId, first.id)
     expect(codeOf(() => assertRoom(db, aId))).toBeUndefined()
     expectOwnersSettled(db)

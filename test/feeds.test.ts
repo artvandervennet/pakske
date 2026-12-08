@@ -37,7 +37,6 @@ describe('a list\'s feed', () => {
     const games = addSection(db, art.id, token, { title: 'Games' })
     const book = addWishTo(db, art.id, token, 'Boek', null)
     const game = addWish(db, art.id, token, wishInput.parse({ title: 'Spel ]]> & <meer>', description: 'Regel één\nRegel twee', urls: ['https://shop.example/spel?a=1&b=2'], quantity: 1 }), games.id)
-    // The two came a moment apart, whatever the clock said while this ran.
     const listId = db.select({ id: lists.id }).from(lists).where(eq(lists.token, token)).get()!.id
     db.update(listWishes).set({ addedAt: new Date('2026-12-01T10:00:00Z') }).where(eq(listWishes.wishId, book.id)).run()
     db.update(listWishes).set({ addedAt: new Date('2026-12-02T10:00:00Z') }).where(eq(listWishes.wishId, game.id)).run()

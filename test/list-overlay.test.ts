@@ -74,7 +74,6 @@ describe('a list as it shows while changes are on their way', () => {
     const shown = overlayList(served, { wishes: new Map([[2, { title: 'Lego', description: null, urls: ['https://a.be'], quantity: null }]]) })
     expect(shown.wishes[1]).toMatchObject({ id: 2, title: 'Lego', description: null, urls: ['https://a.be'], quantity: null })
     expect(shown.wishes[0]).toBe(served.wishes[0])
-    // What the server fetches from a link, its cover, comes with the next list.
     expect(shown.wishes[1]!.image).toBeNull()
   })
 
@@ -84,7 +83,6 @@ describe('a list as it shows while changes are on their way', () => {
     const typed = { cents: 1999, currency: 'EUR', fromLink: false }
     expect(overlayList(served, { wishes: new Map([[1, { price: typed }]]) }).wishes[0]!.price).toEqual(typed)
     expect(overlayList(served, { wishes: new Map([[1, { price: null }]]) }).wishes[0]!.price).toBeNull()
-    // What the server reads from a new link, its price, comes with the next list.
     expect(overlayList(served, { wishes: new Map([[1, { urls: ['https://a.be'] }]]) }).wishes[0]!.price).toEqual(fromLink)
   })
 
@@ -138,8 +136,6 @@ describe('a list as it shows while changes are on their way', () => {
   })
 
   it('puts a deleted group’s wishes after every wish without a group, also one added later', () => {
-    // A wish without a group that was added after the group's wishes stands after them in the
-    // list; the server moves the group's wishes to the bottom when the group goes.
     const served = view({ wishes: [owner(1), owner(3, 10), owner(4, 10), owner(2), owner(5, 20)] })
     const shown = overlayList(served, { sections: new Map([[10, { gone: true }]]) })
     expect(shape(shown)).toEqual([[null, [1, 2, 3, 4]], [20, [5]]])
@@ -171,7 +167,6 @@ describe('a list as it shows while changes are on their way', () => {
     ]
     const shown = overlayList(view({ threads }), { messagesGone: ['b', 'c'], threadsGone: ['t3'] })
     expect(shown.threads).toEqual([{ id: 't1', messages: [message('a', false)] }])
-    // Nothing on its way for the conversations: they are the list's own.
     const served = view({ threads })
     expect(overlayList(served, { messagesGone: [], threadsGone: [] }).threads).toBe(threads)
   })
@@ -212,7 +207,6 @@ describe('a list as it shows while changes are on their way', () => {
     })
     expect((shown.wishes[0] as BuyerWish).notes).toEqual([earlier, note])
     expect(shown.wishes[1]).not.toHaveProperty('notes')
-    // Once the list has it, it is the list's.
     const saved = { ...note, id: 'n2' }
     const later = overlayList(view({ wishes: [buyer(1, { notes: [earlier, saved] })] }), { wishes: new Map([[1, { notesAdded: [saved] }]]) })
     expect((later.wishes[0] as BuyerWish).notes).toEqual([earlier, saved])
@@ -237,18 +231,14 @@ describe('a list as it shows while changes are on their way', () => {
     const message = (id: string, mine = true) => ({ id, fromOwner: false, owner: null, mine, body: 'Hoi', createdAt: base.createdAt })
     const first = overlayList(view({ viewerOwnsList: false, threads: [] }), { messagesAdded: [{ thread: 'tmp-2', message: message('tmp-1') }] })
     expect(first.threads).toEqual([{ id: 'tmp-2', messages: [message('tmp-1')] }])
-    // The server's conversation came in meanwhile: a buyer has one, and the message joins it.
     const own = { id: 't1', messages: [message('a')] }
     const joined = overlayList(view({ viewerOwnsList: false, threads: [own] }), { messagesAdded: [{ thread: 'tmp-2', message: message('tmp-1') }] })
     expect(joined.threads).toEqual([{ id: 't1', messages: [message('a'), message('tmp-1')] }])
-    // The server made the conversation and the list doesn't have it yet: it shows by its real id.
     const made = overlayList(view({ viewerOwnsList: false, threads: [] }), { messagesAdded: [{ thread: 't9', message: message('m1') }] })
     expect(made.threads).toEqual([{ id: 't9', messages: [message('m1')] }])
-    // An owner answers in the conversation it names, and never starts one.
     const threads = [{ id: 't1', messages: [message('a', false)] }, { id: 't2', messages: [message('b', false)] }]
     const answered = overlayList(view({ threads }), { messagesAdded: [{ thread: 't2', message: message('c') }, { thread: 'tmp-5', message: message('d') }] })
     expect(answered.threads).toEqual([threads[0], { id: 't2', messages: [message('b', false), message('c')] }])
-    // Once the conversation has it, it is the list's.
     const saved = overlayList(view({ threads }), { messagesAdded: [{ thread: 't1', message: message('a') }] })
     expect(saved.threads).toEqual(threads)
   })

@@ -83,7 +83,6 @@ describe('asking bol.com\'s API', () => {
     const read = bolReader('id', 'wrong', failing.send)
     await read(link, never).catch(() => {})
     await read(link, never).catch(() => {})
-    // A refused token isn't kept: the next wish asks again.
     expect(failing.asked).toHaveLength(2)
   })
 })

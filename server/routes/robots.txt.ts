@@ -1,5 +1,4 @@
-// What crawlers may read (shared/utils/seo.ts). Made per request, because the sitemap it points
-// to is a whole address and the site's name is whatever it is served at.
+// Made per request: the sitemap it points to is a whole address, and the site's name is whatever it is served at.
 
 import { robotsTxt } from '../../shared/utils/seo'
 

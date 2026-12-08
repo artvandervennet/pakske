@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import type { ListThread, ThreadMessage } from '#shared/schemas/list'
 
-// One conversation with a list's owners: what was written, and the field for the next message.
-// For someone who doesn't own the list it is their own conversation, or only the field before
-// they wrote anything. For an owner it is one of the list's conversations, to answer in. The
-// server never sends who an owner's conversation is with, so the other side reads "Iemand".
 const props = defineProps<{
   token: string
   thread?: ListThread
   owns: boolean
-  /** The list's owners, for the line that says who reads a message. */
   owners: string[]
-  /** An owner's conversations are told apart by a number. */
   label?: string
 }>()
 const emit = defineEmits<{ changed: [], remove: [from: HTMLElement], removeLast: [messageId: string] }>()
@@ -22,7 +16,6 @@ const { parse } = useApiError()
 
 const body = ref('')
 const sent = ref('')
-// Several conversations can be on the page, each with its own field.
 const fieldId = computed(() => `message-${props.thread?.id ?? 'new'}`)
 const hint = computed(() => props.owns
   ? t('messages.answerHint')
@@ -30,14 +23,8 @@ const hint = computed(() => props.owns
 
 const who = (message: ThreadMessage) => message.mine
   ? t('purchase.you')
-  // An owner whose account is gone has no name left; the other side never had one here.
   : message.fromOwner ? message.owner ?? t('purchase.someone') : t('messages.someone')
 
-// A message shows at the end of the conversation at the press, "Verzonden" is said and the field
-// empties (useListChanges). Someone's first message starts their conversation on the page; the
-// server makes it and gives it its id, which nothing here makes up or sends. A refusal takes the
-// message away and puts it back in the field, above what is typed there now, with the reason
-// above it. An empty field still asks the server, which says what is missing.
 const changes = injectListChanges()
 const { form, pending, message: failure, errors, run } = useForm(async () => {
   sent.value = ''
@@ -60,11 +47,7 @@ const { form, pending, message: failure, errors, run } = useForm(async () => {
   })
 })
 
-// A message goes at the press (useListChanges), and the focus goes to the field below, which is
-// always there. A refusal brings it back where it was, with the reason above the field.
 async function remove(id: string) {
-  // An owner's conversation goes with its last message, and this part of the page with it: the
-  // band around it says what happened and why, as for deleting the whole conversation.
   if (props.owns && props.thread?.messages.length === 1) return emit('removeLast', id)
   failure.value = ''
   sent.value = ''
@@ -119,7 +102,6 @@ async function remove(id: string) {
         <art-button v-if="owns" variant="quiet" size="s">
           <button type="button" @click="emit('remove', $event.currentTarget as HTMLElement)">{{ t('messages.deleteThread') }}</button>
         </art-button>
-        <!-- Always there, so the word is announced when it appears. -->
         <p class="thread-sent" role="status">{{ sent }}</p>
       </div>
     </form>

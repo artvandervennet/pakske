@@ -24,7 +24,6 @@ vi.mock('../server/domain/tokens', async importOriginal => ({
   newListToken: () => 'list-' + String(++tokens.made).padStart(17, '0'),
 }))
 
-// One clock for every database, so two of them built the same way are equal to the millisecond.
 const START = new Date('2026-12-01T10:00:00Z')
 beforeEach(() => {
   vi.useFakeTimers()
@@ -32,12 +31,6 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-/**
- * Art's list with four wishes, the book and the socks in a group of their own. With `buyersActive`, mom and sis buy three of them and write
- * notes; that is the only difference between the two worlds. Afterwards, in both, Art lowers the
- * amount of the book below what sis bought and deletes the socks, which mom had bought.
- * Nobody ever buys the puzzles.
- */
 function world(buyersActive: boolean) {
   tokens.made = 0
   const db = makeDb()
@@ -82,10 +75,7 @@ describe('the owner and visitors who are not logged in', () => {
   it('answers them the same at the address a list had before a new link', () => {
     const quiet = world(false)
     const busy = world(true)
-    // The two new addresses differ (one counter makes them all), so each world has its own.
     const fresh = { quiet: relinkList(quiet.db, quiet.art.id, quiet.token).token, busy: relinkList(busy.db, busy.art.id, busy.token).token }
-    // The owner is sent on and a visitor finds nothing, whatever buyers did. Mom, who was giving
-    // something in one world only, is the one who gets a different answer.
     expect(oldLinkView(quiet.db, quiet.token, quiet.art.id)).toEqual({ movedTo: fresh.quiet })
     expect(oldLinkView(busy.db, busy.token, busy.art.id)).toEqual({ movedTo: fresh.busy })
     expect(oldLinkView(quiet.db, quiet.token, null)).toBeUndefined()
@@ -214,7 +204,6 @@ describe('a logged-in visitor who is not an owner', () => {
 
   it('hides a deleted wish from a buyer who bought none of it, whoever else did', () => {
     const { db, token, sis, socks } = world(true)
-    // Sis wrote a note on the socks while they were on the list, but only mom bought them.
     const view = getListView(db, token, sis.id)
     expect(titles(view)).toEqual(['Slimme stekkers', 'Puzzels', 'Boek'])
     expect(wishIn(view, socks.id)).toBeUndefined()
@@ -225,7 +214,6 @@ describe('a logged-in visitor who is not an owner', () => {
     deleteWish(db, art.id, token, plugs.id)
     removePurchase(db, token, plugs.id, mom.id)
     expect(wishIn(getListView(db, token, mom.id), plugs.id)).toBeUndefined()
-    // Sis still has one, so for her it stays, with what is left of the purchases.
     expect(wishIn(getListView(db, token, sis.id), plugs.id)).toMatchObject({ removed: true, bought: 1, mine: 1 })
   })
 
@@ -247,7 +235,6 @@ it('answers undefined for an unknown token', () => {
 
 describe('thirty days after a wish left the list', () => {
   const DAY = 24 * 60 * 60 * 1000
-  // `world` deletes the socks an hour after its start.
   const socksLeft = START.getTime() + 3_600_000
 
   it('is gone for whoever bought it too, and was there until then', () => {
@@ -271,7 +258,6 @@ describe('thirty days after a wish left the list', () => {
     const { db, token, art, mom } = world(true)
     vi.setSystemTime(START.getTime() + 10 * DAY)
     deleteList(db, art.id, token)
-    // The socks left twenty days before the list did, so they go first.
     vi.setSystemTime(socksLeft + 30 * DAY)
     expect(titles(getListView(db, token, mom.id))).toEqual(['Slimme stekkers'])
     vi.setSystemTime(START.getTime() + 40 * DAY)
@@ -289,7 +275,6 @@ describe('a wish its owner deleted for whoever bought it as well', () => {
     expect(wishIn(getListView(kept.db, kept.token, kept.mom.id), kept.plugs.id)).toMatchObject({ removed: true, mine: 1 })
     expect(getListView(cleared.db, cleared.token, cleared.art.id)).toEqual(getListView(kept.db, kept.token, kept.art.id))
     expect(getListView(cleared.db, cleared.token, null)).toEqual(getListView(kept.db, kept.token, null))
-    // What mom was giving is still in the database: only nobody is shown it.
     expect(purchaseRows(cleared.db, cleared.plugs.id)).toHaveLength(2)
   })
 
@@ -342,7 +327,6 @@ describe('a deleted list', () => {
     deleteList(busy.db, busy.art.id, busy.token)
     const view = getListView(busy.db, busy.token, busy.mom.id)!
     expect(view).toMatchObject({ title: 'Kerst', deleted: true, viewerOwnsList: false })
-    // Not the book: only sis bought that, and she is the one who still gets it.
     expect(titles(view)).toEqual(['Slimme stekkers', 'Sokken'])
     expect(titles(getListView(busy.db, busy.token, busy.sis.id))).toEqual(['Slimme stekkers', 'Boek'])
     for (const wish of view.wishes) expect(buyerWishSchema.parse(wish).removed).toBe(true)
@@ -364,12 +348,6 @@ describe('a deleted list', () => {
 })
 
 describe('a joint wish taken off one of its lists', () => {
-  /**
-   * Art's list A and Lotte's list L both show the board game and the lamp; the vase is on L only.
-   * With `buyersActive`, mom and sis buy all three, through either list, and write notes; that is
-   * the only difference between the two worlds. Afterwards, in both, Art takes the board game off
-   * A, Lotte deletes the vase, and Lotte lowers the lamp through A.
-   */
   function jointWorld(buyersActive: boolean) {
     tokens.made = 0
     const db = makeDb()
@@ -471,7 +449,6 @@ describe('a wish deleted in step one, which kept its owners and its place on the
     const token = addList(db, art.id)
     const socks = addWishTo(db, art.id, token, 'Sokken')
     setPurchase(db, token, socks.id, mom.id, 1)
-    // What step one's delete did: mark the wish, nothing else.
     db.update(wishes).set({ deletedAt: new Date() }).where(eq(wishes.id, socks.id)).run()
     return { db, art, mom, sis, token, socks }
   }
@@ -495,11 +472,6 @@ describe('a wish deleted in step one, which kept its owners and its place on the
 })
 
 describe('a wish with several owners', () => {
-  /**
-   * Art's list A ('Bordspel', 3 wanted, and 'Boek') and Lotte's list L ('Sjaal'); Lotte links
-   * Bordspel onto L. With `others`, mom buys one through A, sis one through L, both write a note,
-   * and `others.ticker`, the other owner, ticks one. Nothing else differs between two worlds.
-   */
   function jointWorld(others: { ticker: 'art' | 'lot' } | null) {
     tokens.made = 0
     const db = makeDb()
@@ -522,7 +494,6 @@ describe('a wish with several owners', () => {
       // Notes with the same time are in the order of their random ids, so give each its own.
       vi.advanceTimersByTime(1_000)
       addNote(db, L, game.id, sis.id, 'Ik de blauwe.')
-      // Each owner ticks through their own list, as the page lets them.
       if (others.ticker === 'art') setPurchase(db, A, game.id, art.id, 1)
       else setPurchase(db, L, game.id, lot.id, 1)
       vi.setSystemTime(START)
@@ -546,7 +517,6 @@ describe('a wish with several owners', () => {
     const plain = (w: typeof quiet) => listNotices(w.db, w[me].id).map(({ id, ...rest }) => rest)
     expect(plain(busy)).toEqual(plain(quiet))
     expect(listOwnedLists(busy.db, busy[me].id)).toEqual(listOwnedLists(quiet.db, quiet[me].id))
-    // The joint wish is theirs on both lists, so it is the owner's row both times.
     for (const list of ['A', 'L'] as const) {
       expect(wishIn(getListView(busy.db, busy[list], busy[me].id), busy.game.id)).toMatchObject({ role: 'owner', mine: 0 })
     }
@@ -554,7 +524,6 @@ describe('a wish with several owners', () => {
   })
 
   it('shows each owner their own tick and not the other\'s', () => {
-    // Four wanted, so mom, sis and both owners can each have one.
     const raised = (w: JointWorld) => {
       updateWish(w.db, w.art.id, w.A, w.game.id, wishInput.parse({ title: 'Bordspel', quantity: 4 }))
       return w
@@ -572,7 +541,6 @@ describe('a wish with several owners', () => {
       expect(wishIn(view(busy, list, 'art'), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
       expect(wishIn(view(busy, list, 'lot'), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
     }
-    // Lists on which they own every wish: nothing there may even have a field about buyers.
     const own = [view(busy, 'A', 'art')!, view(busy, 'L', 'lot')!]
     for (const wish of own.flatMap(list => list.wishes)) expect(() => ownerWishSchema.parse(wish)).not.toThrow()
     const ownJson = JSON.stringify(own)
@@ -605,7 +573,6 @@ describe('a wish with several owners', () => {
       ['Mom', 'Ik neem de rode.', true],
       ['Sis', 'Ik de blauwe.', false],
     ])
-    // The row names the owners the list doesn't already name, so that differs by list.
     expect([throughA.sharedWith, throughL.sharedWith]).toEqual([['Lot'], ['Art']])
     const shared = (wish: BuyerWish) => ({
       ...wish,
@@ -626,7 +593,6 @@ describe('a wish with several owners', () => {
     expect(sharedWith('A', 'mom', w.game.id)).toEqual(['Lot'])
     expect(sharedWith('A', null, w.game.id)).toEqual(['Lot'])
     expect(sharedWith('L', 'mom', w.game.id)).toEqual(['Art'])
-    // The list already says it is theirs, and the viewer is never named to themselves.
     expect(sharedWith('L', 'art', w.game.id)).toEqual([])
     expect(sharedWith('A', 'lot', w.game.id)).toEqual([])
     for (const viewer of ['art', 'lot', 'mom', null] as const) {
@@ -634,8 +600,6 @@ describe('a wish with several owners', () => {
       expect(sharedWith('L', viewer, w.scarf.id)).toEqual([])
     }
 
-    // By how early each came to the wish, not by who signed up first: mom links it, then Lotte
-    // takes it off her list and links it again, and so comes last although her id is lower.
     const M = addList(w.db, w.mom.id, 'Mama')
     linkWish(w.db, w.mom.id, w.A, w.game.id, { list: M })
     deleteWish(w.db, w.lot.id, w.L, w.game.id)
@@ -656,7 +620,6 @@ describe('a wish with several owners', () => {
     expect(coOwners('L', w.lot.id)).toEqual([{ id: w.art.id, name: 'Art', canUnlink: false }])
     expect(coOwners('A', w.art.id, w.book.id)).toEqual([])
 
-    // Another Lot, who links it later: the two are told apart by id, never by name.
     const lot2 = createUser(w.db, { email: 'lot2@example.test', displayName: 'Lot', passwordHash: 'not-a-real-hash' })
     const L2 = addList(w.db, lot2.id, 'Lijstje')
     linkWish(w.db, lot2.id, w.A, w.game.id, { list: L2 })
@@ -676,7 +639,6 @@ describe('a wish with several owners', () => {
     unlinkOwner(w.db, w.art.id, w.A, w.game.id, lot2.id)
     expect(coOwners('A', w.art.id)).toEqual([{ id: w.lot.id, name: 'Lot', canUnlink: true }])
 
-    // A co-owner of the list came at the same moment, so is listed but can't be unlinked.
     addOwner(w.db, w.A, w.mom.id)
     expect(coOwners('A', w.art.id)).toEqual([
       { id: w.mom.id, name: 'Mom', canUnlink: false },
@@ -709,7 +671,6 @@ describe('a wish with several owners', () => {
       expect(wishIn(view(busy, 'A', viewer), busy.game.id)).toBeUndefined()
     }
     expect(view(busy, 'A', null)).toEqual(view(quiet, 'A', null))
-    // Lotte still owns it through L. Art no longer owns it, so on L he is a buyer like any other.
     if (me === 'lot') expect(view(busy, 'L', 'lot')).toEqual(view(quiet, 'L', 'lot'))
     expect(listNotices(busy.db, busy[me].id).map(({ id, ...rest }) => rest))
       .toEqual(listNotices(quiet.db, quiet[me].id).map(({ id, ...rest }) => rest))
@@ -764,7 +725,6 @@ describe('a wish with several owners', () => {
       ['undoLink', () => undoLink(db, art.id, L, book.id, lot.id)],
     ]
     for (const [name, attempt] of attempts) expect(codeOf(attempt), name).toBe('not_found')
-    // Through the list that does show it, the same request goes through.
     setPurchase(db, A, book.id, mom.id, 1)
     expect(wishIn(getListView(db, A, mom.id), book.id)).toMatchObject({ role: 'buyer', mine: 1 })
     expect(wishIn(getListView(db, L, mom.id), book.id)).toBeUndefined()

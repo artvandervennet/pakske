@@ -1,5 +1,3 @@
-# Checks GitHub for a new release every minute.
-#   ~/.config/systemd/user/pakske-deploy.timer
 [Unit]
 Description=Check for a new version of Pakske every minute
 

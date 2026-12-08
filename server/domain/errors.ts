@@ -31,7 +31,6 @@ export type DomainErrorCode
     | 'santa_full'
     | 'santa_limit'
 
-/** A rule of Pakske said no. The API turns the code into a status and the client into a sentence. */
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode) {
     super(code)

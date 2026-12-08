@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { inline, releaseAnchor, type Release } from '#shared/utils/changelog'
 
-// What changed with every release, read from CHANGELOG.md (shared/utils/changelog.ts). The lines
-// are the ones written with each change, in English; the page says so in Dutch and marks them.
 const { t, locale, locales } = useI18n()
 const localePath = useLocalePath()
 
@@ -14,7 +12,6 @@ const language = computed(() => locales.value.find(one => one.code === locale.va
 // The day as it is written, wherever the visitor or the server is.
 const day = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(language.value, { dateStyle: 'long', timeZone: 'UTC' })
 
-/** A release's lines under the heading each kind gets; lines of neither kind have none. */
 const groups = (release: Release) => [
   { title: t('changelog.features'), entries: release.features },
   { title: t('changelog.fixes'), entries: release.fixes },

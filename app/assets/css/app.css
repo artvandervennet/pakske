@@ -1,30 +1,13 @@
-/* App styles on top of Gesso. Everything here is written against Gesso's role tokens, so it
-   follows the theme and the colour scheme. The blocks marked "candidate for Gesso" fill gaps
-   in the design system and could move there. */
-
-/* ── Focus ────────────────────────────────────────────────────────────────
-   The theme draws focus rings in its complement, a teal that belongs to no other part of this
-   site. Here a ring takes the accent of the paint it is on: the red on the light paints, the
-   yellow on the deep one. Declared where the theme declares --accent, and as specific as the
-   theme's own rules, so it wins by coming later. */
+/* Declared where the theme declares --accent, and as specific as the theme's own rules, so it
+   wins by coming later. */
 :root:root,
 :root [data-paint="deep"] { --focus: var(--accent); }
 
-/* ── What worked ──────────────────────────────────────────────────────────
-   Candidate for Gesso's theme generator: the theme makes --success the brand, and this brand
-   is a red five degrees of hue from --danger, so "saved" looked like "wrong". Here it is the
-   complement, the teal of the tapes, which no error has. Declared like --focus above. */
 :root:root { --success: var(--pigment-complement); }
 :root [data-paint="deep"] { --success: var(--pigment-complement-light); }
 
-/* <main> takes the focus after the skip link and after a navigation (useRouteFocus). It is the
-   page, not a control: no ring around all of it. */
 #main:focus { outline: none; }
 
-/* ── Without JavaScript ───────────────────────────────────────────────────
-   The line useSiteHead puts first in <body>, shown only by a browser that runs no scripts. It
-   is in the deep paint like the header under it, so its accent is the yellow, which sets the
-   strip apart from that header's red. */
 .no-js {
   display: block;
   padding: var(--space-3) var(--gutter);
@@ -35,9 +18,6 @@
   text-wrap: balance;
 }
 
-/* ── Before the components load ───────────────────────────────────────────
-   The server sends plain buttons, links and headings. These rules give them roughly their
-   final shape, so the page doesn't jump when the custom elements upgrade. */
 art-button:not(:defined) { display: inline-block; vertical-align: middle; }
 art-button:not(:defined) > :is(a, button) {
   all: unset;
@@ -70,17 +50,10 @@ art-button[variant="quiet"]:not(:defined) > :is(a, button) {
 }
 art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-ratio: 1; }
 
-/* ── Page head ────────────────────────────────────────────────────────────
-   Every page opens with a band in the deep paint. On the home page that is Gesso's hero;
-   on the other pages it is this quieter title band. */
-/* A long word in a big title (a list's own name, say) is wider
-   than a phone. Hyphenate where the language allows, and break it anyway where it doesn't. */
 :is(.hero, .page-head) h1 { hyphens: auto; overflow-wrap: break-word; }
 .page-head .inner { padding-block: var(--space-12) var(--space-8); }
 .page-head h1 { font-size: var(--step-4); line-height: var(--leading-tight); text-wrap: balance; }
 .page-head .lead { margin-block-start: var(--space-4); }
-/* An owner's name in that line, when there is something to do with it: it stays the line's
-   own words, underlined, and opens a small card. */
 .owner-name { all: unset; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; border-radius: 2px; }
 .owner-name:hover { text-decoration-thickness: 2px; }
 .owner-name:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -91,10 +64,6 @@ art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-r
 .owner-card-state:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .page-head .actions { margin-block-start: var(--space-6); }
 
-/* Candidate for Gesso: a page's title that is the control to rename it. At rest it reads as
-   the heading, with the cue of editable text (see .inline-edit): a line under the words, which
-   under the pointer becomes the well of a field. Activated, it turns into that field, in the
-   heading's own type. A title that wraps gets the line, and the well, on each of its lines. */
 .title-edit {
   all: unset;
   cursor: text;
@@ -107,7 +76,6 @@ art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-r
   transition: background-color var(--dur-dab) var(--ease-brush);
 }
 @media (hover: hover) {
-  /* Half the sunken paint: at this size the full well is a block, heavier than the title in it. */
   .title-edit:hover { background-color: color-mix(in oklch, var(--surface-sunken) 50%, transparent); background-size: 0 0; color: var(--ink); }
 }
 .title-edit:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -122,27 +90,16 @@ art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-r
   overflow-wrap: break-word;
 }
 
-/* Sections on app pages sit closer together than on a portfolio page. */
 .section > .inner { padding-block: var(--space-12) var(--space-16); }
-/* Drips at the end of the hero, or of a page's title band, hang 4.5rem (Gesso's
-   --art-drip-height) into the band under it, over its top padding: that band's content starts
-   under the longest drip. */
 :is(.hero, .page-head):has(> .band-drip) + .band > .inner { padding-block-start: calc(4.5rem + var(--space-6)); }
 .section-head > .actions { margin-block-start: var(--space-6); }
 
-/* On a short page the footer sits at the bottom of the screen; a long page scrolls as usual.
-   Nuxt mounts the layout's header, main and footer as children of #__nuxt. */
 #__nuxt { display: flex; flex-direction: column; min-block-size: 100svh; }
 #main { flex: 1 0 auto; }
 
-/* The footer follows a section in another paint here, so it needs room of its own above. */
 .page-footer .inner { padding-block-start: var(--space-12); }
-/* The links wrap on a narrow phone; their own padding keeps the lines apart. */
 .page-footer nav { display: flex; flex-wrap: wrap; column-gap: var(--space-4); align-items: baseline; }
-/* Each link is as tall as a finger needs, like every other control. */
 .page-footer nav > * { padding-block: var(--space-3); }
-/* Light, dark or the system's (SchemeButton.vue): Gesso's <art-scheme> in the page's language.
-   A dab of paint shows the choice: hollow for light, full for dark, half for the system. */
 .scheme-button {
   all: unset;
   box-sizing: border-box;
@@ -166,43 +123,28 @@ art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-r
 }
 .scheme-button[data-scheme="dark"] .scheme-dab { --fill: 100%; }
 .scheme-button[data-scheme="auto"] .scheme-dab { --fill: 50%; }
-/* The languages, then the pages about the site. Where both fit on one line with room to spare
-   they stand apart, so they read as two groups; on a phone the footer's own spacing does that. */
 @media (min-width: 40rem) { .page-footer nav + nav { margin-inline-start: var(--space-6); } }
 
-/* ── Forms ────────────────────────────────────────────────────────────────*/
 .form { display: grid; gap: var(--space-6); max-inline-size: 34rem; }
 .field { display: grid; gap: var(--space-2); }
-/* A hint is part of its label, on a line of its own under the label's words: it is read
-   before the field, and the field sits right above its error. */
 .field > label > .hint { display: block; font-size: var(--step--1); font-weight: var(--weight-regular); color: var(--ink-muted); }
 .form > .actions { margin-block-start: var(--space-2); }
-/* A sentence in a form that is neither a hint for one field nor an answer: what making the
-   account means, above its button. */
 .form-note { font-size: var(--step--1); color: var(--ink-muted); }
 
-/* Candidate for Gesso: a field that failed validation. The message under it says how to fix
-   it; the border is the second signal, never the only one. */
 :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .field > .error { font-size: var(--step--1); font-weight: var(--weight-medium); color: var(--danger); }
 
-/* Candidate for Gesso: what a form says back when it worked. */
 .form-message[role="status"] {
   border-inline-start: 4px solid var(--success);
   padding-inline-start: var(--space-3);
 }
 .form-message:empty { display: none; }
-/* A status line stays rendered while it is empty: a live region that was hidden may not be
-   announced when its words arrive. Out of the flow, so it takes no row and no gap of a form. */
+/* A live region that was hidden may not be announced when its words arrive, so it stays
+   rendered while empty. */
 .form-message[role="status"]:empty { display: block; position: absolute; padding: 0; border: 0; }
 
-/* Candidate for Gesso: a button for something that can't be taken back, in the danger colour. */
 art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, var(--danger) 12%, transparent); }
 
-/* ── Rows ─────────────────────────────────────────────────────────────────
-   Candidate for Gesso: a list of things as rows between thin rules, each a name with a
-   short line of detail and, at the end, what you can do with it. Gesso's .stack is for
-   cards; this is for lists you scan. */
 .rows { list-style: none; padding: 0; border-block-start: 1px solid var(--rule); }
 .rows > li { max-inline-size: none; border-block-end: 1px solid var(--rule); }
 .row {
@@ -214,18 +156,13 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   padding-block: var(--space-3);
 }
 .row-text { display: grid; flex: 1 1 12rem; min-inline-size: 0; }
-/* Only a long word gets a hyphen: a short one moves to the next line whole. */
 .row-title { font-weight: var(--weight-medium); hyphens: auto; hyphenate-limit-chars: 12 4 4; overflow-wrap: anywhere; }
 .row-meta { font-size: var(--step--1); color: var(--ink-muted); }
 .row > .row-title { flex: 1 1 12rem; }
 .empty + .rows { margin-block-start: var(--space-2); }
 .section-body > .form-message { margin-block: var(--space-4); }
 
-/* Candidate for Gesso: the last row of a list, a + that turns into the new row. At rest a
-   button that looks like a row; activated, a field in the type of a row's title, without
-   the edge or the fill of a field, where the + row's words were. */
 .quick-add {
-  /* The size of the +; a list of wishes makes it as wide as the pictures above it. */
   --quick-add-plus: 2rem;
   display: flex;
   flex-wrap: wrap;
@@ -255,17 +192,14 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   inline-size: var(--quick-add-plus);
   block-size: var(--quick-add-plus);
   border-radius: var(--radius-dab);
-  /* The sunken shade of the paint it is on: the accent's wash is too close to the palest paints. */
   background: var(--surface-sunken);
   color: var(--accent);
   font: var(--weight-bold) var(--step-1)/1 var(--font-body);
 }
 .quick-add-label { font-weight: var(--weight-medium); }
 .quick-add input {
-  /* A basis of 0, so the field shares the line with the + instead of wrapping under it. */
   flex: 1 1 0;
   min-inline-size: 0;
-  /* The words of the + row were here; the title takes their place without a field's edge. */
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -275,10 +209,8 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 .quick-add input::placeholder { color: var(--ink-muted); opacity: 1; font-weight: var(--weight-regular); }
 .quick-add input[readonly] { color: var(--ink-muted); }
 .quick-add input[aria-invalid="true"] { box-shadow: inset 0 -2px 0 var(--danger); }
-/* Under the field, lined up with it rather than with the +. */
 .quick-add-error {
   flex: 1 0 100%;
-  /* Gesso caps a paragraph at a reading measure; that would let it fit beside the field. */
   max-inline-size: none;
   padding-inline-start: calc(var(--quick-add-plus) + var(--space-3));
   font-size: var(--step--1);
@@ -286,9 +218,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   color: var(--danger);
 }
 
-/* Candidate for Gesso: a row that unfolds in place (<details>), on the friends page: a friend's
-   name and what goes each way, with a chevron after it like a wish's title, and under it the
-   switches and links that line counts. The row is as high as any other row. */
 .friend-item { display: block; }
 .friend > summary {
   display: flex;
@@ -302,13 +231,10 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 }
 .friend > summary::-webkit-details-marker { display: none; }
 .friend > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
-/* The name with, under it, what goes each way; the chevron stands at the far end. */
 .friend-text { flex: 1; display: grid; gap: 0.1em; min-inline-size: 0; }
 .friend-name { font-weight: var(--weight-bold); overflow-wrap: anywhere; }
 .friend > summary > .icon { color: var(--ink-muted); transition: rotate var(--dur-dab) var(--ease-brush); }
 .friend[open] > summary > .icon { rotate: 180deg; }
-/* Under the name, in line with it: the two columns, and at their end the one thing that ends
-   the friendship. On a narrow screen the columns stack and start at the row's own edge. */
 .friend-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -321,7 +247,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 .friend-shows > legend { padding: 0; margin-block-end: var(--space-1); }
 .friend-sees { display: grid; align-content: start; min-inline-size: 0; }
 .friend-sees > .wish-label { margin: 0 0 var(--space-1); }
-/* A friend's lists, each a line as high as a switch, so the two columns keep step. */
 .friend-lists { display: grid; margin: 0; padding: 0; list-style: none; }
 .friend-lists > li { display: flex; align-items: center; min-block-size: 2.75rem; }
 .friend-lists a { overflow-wrap: anywhere; }
@@ -329,19 +254,13 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 .word-button.danger { color: var(--danger); }
 .friends-sent-title { margin-block: var(--space-6) var(--space-2); }
 
-/* Candidate for Gesso: a share sheet. One <dialog class="dialog sheet"> that is a centred card
-   on a wide screen and lies against the bottom edge on a narrow one, where a thumb reaches it.
-   The dialog itself has no padding, so a click that lands on it landed on the backdrop. */
+/* The dialog itself has no padding, so a click that lands on it landed on the backdrop. */
 .sheet { inline-size: min(28rem, calc(100vw - 2 * var(--gutter))); padding: 0; }
 .sheet-body { display: grid; gap: var(--space-4); padding: var(--space-6); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .sheet-head h2 { margin: 0; }
 .sheet-head h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
-/* The one line a sheet may say sits close under its title. */
 .sheet .switch-hint { margin: calc(-1 * var(--space-2)) 0 0; }
-/* The people something can go to: a row of pictures with names that scrolls sideways and
-   snaps, like the people in a phone's own share sheet. The row has a little room of its own
-   around the buttons, so the ring of the one with the focus isn't cut off by the scrolling. */
 .sheet-people {
   display: flex;
   gap: var(--space-1);
@@ -373,7 +292,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 .sheet-person:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
 .sheet-person[aria-disabled="true"] { cursor: default; }
 .sheet-person-picture { position: relative; display: grid; --picture-size: 3.5rem; }
-/* The tick that says it went, over the picture, until the person leaves the row. */
 .sheet-person-picture > .icon {
   position: absolute;
   inset: 0;
@@ -391,7 +309,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   line-height: 1.25;
   text-align: center;
   overflow-wrap: anywhere;
-  /* Two lines at most: a long name must not make its neighbours' rows taller. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -399,7 +316,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   overflow: hidden;
 }
 
-/* Candidate for Gesso: a person's picture, round. Their own photo, or a study in two paints. */
 .person-picture {
   flex: none;
   inline-size: var(--picture-size, 2.5rem);
@@ -410,14 +326,11 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   box-shadow: inset 0 0 0 1px var(--rule);
 }
 .person-picture.study { background: linear-gradient(var(--study-angle), var(--study-a) 55%, var(--study-b) 55%); }
-/* Nobody's picture: where a notice names no one, a drawing stands in for the person. */
 .person-picture.nobody { display: grid; place-items: center; color: var(--ink-muted); }
-/* The profile picture in Settings, with what can be done to it beside it. */
 .profile-picture { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); margin-block-end: var(--space-6); --picture-size: 5rem; }
 .profile-picture-text { display: grid; gap: var(--space-1); min-inline-size: 0; }
 .profile-picture-text > .actions { margin-block-start: var(--space-2); }
 
-/* The buttons are as wide as the sheet: one clear thing to press per line. */
 .sheet-action { display: flex; }
 .sheet-action > art-button { flex: 1; display: flex; }
 .sheet-action > art-button > button { flex: 1; justify-content: center; }
@@ -433,24 +346,10 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   .sheet-body { padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
-/* ── The pace of what opens and closes ────────────────────────────────────
-   Candidate for Gesso's tokens. Popups (below) and folds ("Folding open and shut") move at one
-   pace, set here only: 240ms, between a dab (140ms, too short to see a popup arrive) and a wash
-   (400ms, which made people wait). Gesso has no token there, and derives one from a wash the
-   same way itself (art-button). */
 :root { --dur-fold: calc(var(--dur-wash) * 0.6); }
 
-/* ── Popups coming and going ──────────────────────────────────────────────
-   Candidate for Gesso, beside its .dialog and .menu. Every <dialog> (a .dialog, a .sheet, the
-   picture viewer) and every popover (a .menu, the notices) fades in as it opens, rising a little
-   from below and growing from a little smaller to its own size, and goes the same way, down and
-   out, when it closes; its backdrop fades over the same time. Nothing waits for it: an opening
-   dialog has the focus and takes input from its first frame, and a closing one is inert from
-   the moment it closes, so a press already reaches the page that shows through it.
-   --dur-fold with --ease-brush, the curve Gesso's own header menu opens with: long enough to be
-   seen as a popup arriving, with a slow start and a soft lift-off. Leaving needs `overlay` and a
-   display that transitions (allow-discrete), which keep it in the top layer and drawn until it
-   has faded; a browser without them (Firefox today) shows the opening and closes at once. */
+/* Leaving needs `overlay` and a display that transitions (allow-discrete), which keep it in
+   the top layer and drawn until it has faded. */
 @media (prefers-reduced-motion: no-preference) {
   :is(dialog, [popover]),
   :is(dialog, [popover])::backdrop {
@@ -474,8 +373,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
     :is(dialog[open], [popover]:popover-open)::backdrop { opacity: 0; }
   }
 }
-/* On a phone a sheet doesn't fade: it slides up from the bottom edge it lies against, and back
-   down when it closes, at the same pace as every other popup. */
 @media (max-width: 40rem) and (prefers-reduced-motion: no-preference) {
   .sheet:not([open]) { opacity: 1; scale: none; translate: 0 100%; }
   @starting-style {
@@ -484,27 +381,17 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 }
 
 
-/* ── Wishes ───────────────────────────────────────────────────────────────*/
-
-/* Candidate for Gesso: rows that unfold in place. Each row is a tick, a picture, a title with
-   a line of detail, and a tag; unfolded, the row becomes a card as wide as the list (see "The
-   opened wish" below), and several can be open at once. The toggle is a real button whose
-   ::after covers the whole row, so the picture and the tag are part of what you tap. Anything
-   else you can press in the row sits above it. */
 .wish-list { list-style: none; padding: 0; border-block-start: 1px solid var(--rule); }
 .wish-list > li { max-inline-size: none; border-block-end: 1px solid var(--rule); }
 .wish-head {
   position: relative;
   display: flex;
-  /* A message from the tick takes a line of its own under the row. */
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   min-block-size: 4rem;
   padding-block: var(--space-2);
 }
-/* The tick's column is as wide as a finger's target on every row, whatever the wishes on the
-   list ask for, so every picture and title starts at the same place and nothing is pushed in. */
 .wish-tick {
   position: relative;
   z-index: 1;
@@ -513,11 +400,9 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   justify-content: center;
   inline-size: 2.75rem;
 }
-/* The + sits at the list's edge, as wide as the pictures above it. */
 .wish-list .quick-add { --quick-add-plus: 3rem; min-block-size: 4rem; }
 .wish-toggle {
   all: unset;
-  /* A basis of 0: with its text's width as basis, a long title would wrap the row. */
   flex: 1 1 0;
   min-inline-size: 0;
   display: grid;
@@ -526,15 +411,7 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 }
 .wish-toggle::after { content: ""; position: absolute; inset: 0; }
 .wish-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
-/* A long word breaks with a hyphen where the language has one, and anywhere where it doesn't.
-   A short one moves to the next line whole. */
 .wish-title { font-weight: var(--weight-medium); hyphens: auto; hyphenate-limit-chars: 12 4 4; overflow-wrap: anywhere; }
-/* A chevron at the row's far end says the row opens. It stands where the card's own chevron
-   stands once the row is open, so it turns over in place: the card reaches var(--space-3)
-   past the list and has var(--space-2) of padding, and its chevron sits in the middle of a
-   2.75rem square (.wish-fold-face). This box is that square less what the card sticks out on
-   both sides, so both chevrons have the same middle. It is a drawing under the row's button,
-   like the picture: a press on it opens the row. */
 .wish-chevron {
   flex: none;
   display: grid;
@@ -542,7 +419,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   inline-size: calc(2.75rem - 2 * (var(--space-3) - var(--space-2)));
   color: var(--ink-muted);
 }
-/* The line under the title stays one line, cut off with an ellipsis where the row ends. */
 .wish-line {
   min-inline-size: 0;
   overflow: hidden;
@@ -552,36 +428,23 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   color: var(--ink-muted);
 }
 .wish-tags { flex: none; display: flex; flex-direction: column; align-items: end; gap: var(--space-1); }
-/* What the wish costs: plain words with the tags, and on a line of its own in an opened card. */
 .wish-price { margin: 0; font-weight: var(--weight-medium); white-space: nowrap; }
 .wish-tags > .wish-price { font-size: var(--step--1); color: var(--ink-muted); }
-/* In an opened card, beside a price in the viewer's currency: the price as the wish has it. */
 .wish-price-original { font-weight: normal; color: var(--ink-muted); }
-/* Taken off the list: quieter, unless it is one you give. */
 .wish-row.removed:not(.mine) .wish-title { color: var(--ink-muted); }
 
-/* Candidate for Gesso: a row that is yours among rows that are not. What you give has an edge
-   in the accent at its start, beside its tick. It is never greyed, even when the wish is fully
-   taken. */
 .wish-row.mine:not(.open) {
   margin-inline-start: calc(-1 * var(--space-3));
   padding-inline-start: var(--space-3);
   box-shadow: inset 4px 0 0 var(--accent);
 }
-/* Taken by others: everything asked for is given and none of it by you. The title is crossed
-   and greyed and the picture fades; the tick keeps its own look. */
 .wish-row.done .wish-title {
   color: var(--ink-muted);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
-/* Only the picture fades: it sits under the row's button, so it doesn't change what a tap hits. */
 .wish-row.done .wish-head > .wish-thumb { opacity: 0.5; filter: grayscale(1); }
 
-/* Candidate for Gesso: a tick box with a target as big as a finger; a count the size of that
-   box, for a wish asked for more than once, that gives one more when pressed; and a stepper:
-   two buttons around a count. A control that can't be used now is aria-disabled rather than
-   disabled, so it keeps the focus of whoever is pressing it. */
 .tick-box {
   display: grid;
   place-items: center;
@@ -589,11 +452,7 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   block-size: 2.75rem;
   cursor: pointer;
 }
-/* The box that gives a wish (.drawn, WishTick) is drawn here, not by the browser, whose check
-   can't be drawn on (see "A tick that lands"). It looks like the card's own box (.give-box): an
-   edge when empty, the accent with a check in the accent's ink when ticked. The check is a
-   drawing over the box. The edge is a border, not a shadow, so the empty box is still drawn in
-   forced colours. The boxes that choose rows in edit mode stay the browser's own. */
+/* The edge is a border, not a shadow, so the empty box is still drawn in forced colours. */
 .tick-box input { inline-size: 1.4rem; block-size: 1.4rem; margin: 0; cursor: inherit; }
 .tick-box.drawn > * { grid-area: 1 / 1; }
 .tick-box.drawn > input {
@@ -614,8 +473,6 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   block-size: 2.75rem;
   cursor: pointer;
 }
-/* The pill itself is as tall as the box; the button around it is the target. Empty it is an
-   outline like an unticked box, with a number of yours it fills with the accent like a ticked one. */
 .tick-count-number {
   box-sizing: border-box;
   display: grid;
@@ -629,17 +486,13 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
 }
-/* The number fills the pill, so a new one can roll in by the pill's own height. */
 .tick-count-figure { place-self: stretch; display: grid; place-items: center; }
 .tick-count.on .tick-count-number { background: var(--accent); box-shadow: none; color: var(--on-accent); }
 .tick-count:hover:not([aria-disabled="true"]) .tick-count-number { box-shadow: inset 0 0 0 2px var(--accent); }
 .tick-count:focus-visible .tick-count-number { outline: 3px solid var(--focus); outline-offset: 2px; }
 .tick-count[aria-disabled="true"] { cursor: not-allowed; }
-/* A number of your own stays in full colour when no more can be given: it is what you give. */
 .tick-count[aria-disabled="true"]:not(.on) { opacity: 0.4; }
 .stepper { display: inline-flex; align-items: center; }
-/* The buttons are a finger's target; the wash they show is a little smaller, inside a
-   transparent edge. */
 .stepper > button {
   all: unset;
   box-sizing: border-box;
@@ -666,13 +519,8 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
   opacity: 0.4;
   cursor: not-allowed;
 }
-/* A button that is busy is aria-disabled for the same reason, and looks the same. Gesso dims
-   an upgraded button by itself, a little less; this also covers the plain HTML before the
-   upgrade, where the button sets its own cursor. */
 art-button:has(> [aria-disabled="true"]) { opacity: 0.4; }
 art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
-/* A refused tick: under the row, from the list's edge, or under the card's own control. Above
-   the row's toggle, so tapping it doesn't unfold. */
 .wish-tick-message {
   position: relative;
   z-index: 1;
@@ -684,8 +532,6 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
   color: var(--danger);
 }
 
-/* Candidate for Gesso: a small square picture, or a study in two paints when there is none.
-   The thin rule keeps a pale study visible on a pale paint. */
 .wish-thumb {
   flex: none;
   inline-size: 3rem;
@@ -700,22 +546,17 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
 }
 
 @media (width < 40rem) {
-  /* On a phone the tags at the end leave the title too little room: they go on a line of
-     their own, under the title. */
   .wish-head > .wish-tags {
     order: 1;
     flex: 1 0 100%;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    /* Under the title: past the picture and the gap after it, and past the tick where there is one. */
     padding-inline-start: calc(3rem + var(--space-3));
   }
   .wish-list:has(.wish-tick) .wish-head > .wish-tags { padding-inline-start: calc(2.75rem + 3rem + 2 * var(--space-3)); }
 }
 
-/* Candidate for Gesso: a line drawing beside or instead of a button's words (AppIcon.vue). It
-   takes the colour and the size of the text it sits in. */
 .icon {
   flex: none;
   inline-size: 1.25em;
@@ -726,9 +567,6 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Candidate for Gesso: a button that is an icon, with a finger's target. Its name is an
-   aria-label, or words beside the icon that show where there is room (.worded): on a phone
-   those are hidden from the eye only, so the name stays. */
 .icon-button {
   all: unset;
   box-sizing: border-box;
@@ -762,8 +600,6 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
     white-space: nowrap;
   }
 }
-/* Candidate for Gesso: a quiet button of an icon and a few words, such as "Link toevoegen".
-   Not .text-button: that is the name of one of Gesso's text styles. */
 .word-button {
   all: unset;
   box-sizing: border-box;
@@ -779,18 +615,10 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
 .word-button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .word-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .word-button[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
-/* An icon before the words of a Gesso button. Gesso spaces them itself once the button is
-   upgraded; this is for the plain HTML before that. */
 art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--space-2); }
 
-/* ── Groups of wishes ─────────────────────────────────────────────────────
-   A heading over a list of rows of its own (WishGroup.vue). The button that folds and unfolds
-   the group takes what is left of the heading's line: the count, then at the line's end a
-   chevron that stands where a wish row has its own and points the same way, down while there is
-   something to open, up while it is open. For an owner the name before it is the control to
-   rename it (.title-edit); for everyone else the button holds the name too. The part that folds
-   has no box of its own: hidden "until found" it is drawn as nothing, and a display, a border
-   or a margin on it would show through. */
+/* The part that folds has no box of its own: hidden "until found" it is drawn as nothing, and
+   a display, a border or a margin on it would show through. */
 .wish-lists > * + .wish-group { margin-block-start: var(--space-8); }
 .wish-group-head {
   display: flex;
@@ -808,11 +636,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   margin: 0;
   font-size: var(--step-1);
 }
-/* Only the name gives way to a narrow line: it is the one thing that shrinks, and it wraps over
-   as many lines as it needs, anywhere in a long word. The count stays one line as wide as its
-   text, and the chevron keeps its box, so it ends where the heading ends. Beside a name of
-   several lines the count and the chevron stand in the middle, as a row's chevron does beside a
-   title that wraps. */
 :is(.wish-group-title, .wish-group-fold) > .wish-group-name { flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
 .wish-group-count {
   flex: none;
@@ -822,8 +645,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   white-space: nowrap;
   color: var(--ink-muted);
 }
-/* An owner's fold button, beside the name, is never narrower than its count and chevron. The
-   visitor's holds the name as well, and shrinks with it to the heading's width. */
 .wish-group-fold {
   all: unset;
   box-sizing: border-box;
@@ -837,8 +658,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .wish-group-fold:has(> .wish-group-name) { flex-shrink: 1; min-inline-size: 0; }
 .wish-group-fold:hover :is(.wish-group-name, .wish-group-count) { text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.2em; }
 .wish-group-fold:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
-/* As wide as a row's chevron (.wish-chevron) and in a row's type, so the two line up at the
-   list's end; as tall as a finger's target. */
 .wish-group-chevron {
   flex: none;
   display: grid;
@@ -853,18 +672,12 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 @media (prefers-reduced-motion: no-preference) {
   .wish-group-fold .icon { transition: rotate var(--dur-dab) var(--ease-brush); }
 }
-/* The name's field, while it is renamed, in the heading's own type. */
 .wish-group-name-field { flex: 0 1 auto; min-inline-size: 0; }
 .wish-group-name-field .inline-edit {
   font: var(--weight-regular) var(--step-1)/var(--leading-snug) var(--font-display);
   letter-spacing: -0.01em;
 }
 
-/* ── The opened wish ──────────────────────────────────────────────────────
-   Candidate for Gesso: an unfolded row is a card, raised from the list and as wide as it,
-   a little past its edges. Everything in it starts at the card's own edge: nothing is pushed
-   in to line up with the rows around it. A head with the title and, at the far end, small
-   buttons; under it the body, in columns where the card is wide enough. */
 .wish-row.open {
   margin-block: var(--space-3);
   margin-inline: calc(-1 * var(--space-3));
@@ -873,7 +686,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   border-radius: var(--radius-canvas);
   box-shadow: var(--shadow-card);
 }
-/* The row above a card ends at the card, without a rule of its own. */
 .wish-list > li:has(+ .wish-row.open) { border-block-end-color: transparent; }
 .wish-card-head {
   position: relative;
@@ -890,7 +702,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  /* As tall as the buttons beside it, so a one-line title sits in the middle of them. */
   min-block-size: 2.75rem;
 }
 .wish-card-title {
@@ -900,16 +711,11 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 }
 .wish-card-heading > .wish-tags { flex-direction: row; flex-wrap: wrap; align-items: center; max-inline-size: 100%; }
 .wish-card-actions { flex: none; display: flex; align-items: center; gap: var(--space-1); }
-/* The button that folds the card: its target spreads under the whole head, like the row's
-   own button, and the other controls of the head sit above it. */
 /* A flex item with a z-index stacks like a positioned box, so the fold button would lift its
    own target over the buttons before it and take their clicks. Without one, its target stays
    under them. */
 .wish-fold { position: static; z-index: auto; }
 .wish-fold::after { content: ""; position: absolute; inset: 0; }
-/* Its target is the whole head, so the button's own hover would light up the chevron wherever
-   the pointer is on the head. The fill is on a square inside it instead, above that target:
-   it shows only with the pointer on the chevron itself, like the button beside it. */
 .wish-fold:hover { background: none; }
 .wish-fold-face {
   position: relative;
@@ -922,9 +728,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 }
 .wish-fold-face:hover { background: var(--accent-wash); }
 .wish-fold .icon { rotate: 180deg; }
-/* An owner's title is a field where it stands (.inline-edit), in a taller target than its line
-   of text: a tap just above or below the title edits it rather than folding the card
-   (EditableText puts the cursor in the field). The margin takes the room back. */
 .wish-title-edit {
   position: relative;
   z-index: 1;
@@ -936,24 +739,9 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 }
 .wish-title-edit .inline-edit { font: var(--weight-bold) var(--step-0)/1.3 var(--font-body); }
 
-/* ── Folding open and shut ────────────────────────────────────────────────
-   A group someone folds by its heading (WishGroup.vue) and a wish someone opens with its own
-   button (WishRow.vue) grow to their own height and shrink back, with the same timing, so the
-   two read as one motion. Only that press moves them: the component marks it with data-fold
-   ("opening" or "closing") and takes the mark away when the transition ends, so none of this
-   applies at rest, on page load, or when a link, the browser's search or edit mode opens or
-   shuts something. The part that folds is a grid of one row while it moves, and the row grows
-   from 0fr to 1fr, which is the part's own height in every browser with grid; its one child is
-   clipped to that row, so an open card's shadow and edges are cut while it grows, never at rest.
-   The rows that grow can be pressed from the first frame; what shrinks is inert, and hidden once
-   it is gone. --dur-fold (see "The pace of what opens and closes"), the popups' pace, with
-   --ease-brush, the curve Gesso's own header menu opens with: a slow start, a confident middle
-   and a soft lift-off read as one stroke, and it is over before anyone waits for it. */
 @media (prefers-reduced-motion: no-preference) {
   :is(.wish-group-body, .wish-details) { grid-template-rows: 1fr; }
   :is(.wish-group-body[hidden], .wish-group-body[data-fold="closing"], .wish-row[data-fold="closing"] > .wish-details) { grid-template-rows: 0fr; }
-  /* Where a folded group is display: none rather than hidden "until found", and for a wish's
-     body, which is, there is no height to start from: the row starts at nothing. */
   @starting-style {
     :is(.wish-group-body[data-fold="opening"], .wish-row[data-fold="opening"] > .wish-details) { grid-template-rows: 0fr; }
   }
@@ -962,7 +750,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
     transition: grid-template-rows var(--dur-fold) var(--ease-brush);
   }
   :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) > * { min-block-size: 0; overflow: clip; }
-  /* The row becomes the card, raised and a little wider than the list, at the same pace. */
   .wish-row[data-fold] {
     transition-property: margin, background-color, box-shadow, border-radius, border-width;
     transition-duration: var(--dur-fold);
@@ -970,29 +757,12 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   }
 }
 
-/* ── A tick that lands ────────────────────────────────────────────────────
-   The box or the count at the start of a row (WishTick.vue) answers this person's own press, at
-   the press, and nothing else: the component marks the tick with data-tick ("on", "off" or
-   "up") and takes the mark away when the motion ends, or when the server refused and the tick
-   goes back, so none of this applies at rest, on page load, after a refresh, or to a tick going
-   back. Ticked, the box lands:
-   it settles from a little smaller to its own size, already in the accent, and from the same
-   moment the check draws itself on as one stroke, the way it is written. The count lands the
-   same way when it leaves 0. Every new number rolls up into the pill from below and pushes the
-   one before it out at the top, so a count that rises reads as counting. Unticking is a single
-   quick press of the box, without the check. The box and the number move at the fold's pace
-   (--dur-fold, see "Folding open and shut"), with --ease-settle for what comes to rest and the
-   fold's --ease-brush for the roll; the check takes the whole of --dur-wash, and nothing runs
-   longer. Only scale, translate and the check's dash move. */
 @media (prefers-reduced-motion: no-preference) {
   :is([data-tick="on"] > .tick-box > input, [data-tick="on"] .tick-count-number) {
     animation: tick-land var(--dur-fold) var(--ease-settle);
   }
-  /* The check's path is 19.8 long in its box of 24, from the short leg down to the long leg up:
-     one dash of 20, pushed back out of the path, draws it from where a pen would start. It is
-     pushed 2 further than its length, past the round cap (half the stroke, 1.3), or the cap
-     would show as a dot before the stroke starts. Linear over a whole wash, as a pen moves: on
-     a curve, or any shorter, the stroke is seen to appear rather than to be drawn. */
+  /* The check's path is 19.8 long; the dash is pushed 2 further than that, past the round cap,
+     or the cap would show as a dot before the stroke starts. */
   [data-tick="on"] > .tick-box > .icon {
     stroke-dasharray: 20 24;
     animation: tick-draw var(--dur-wash) linear;
@@ -1001,7 +771,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   [data-tick] .tick-count-number { overflow: clip; }
   /* On the fold's own curve: on --ease-settle the number before is gone in two frames. */
   [data-tick] .tick-count-figure { position: relative; animation: tick-roll var(--dur-fold) var(--ease-brush); }
-  /* The number before, one pill above the new one, so it leaves as the new one arrives. */
   [data-tick] .tick-count-figure::after {
     content: attr(data-was);
     position: absolute;
@@ -1015,20 +784,14 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   @keyframes tick-roll { from { translate: 0 100%; } }
 }
 
-/* The columns follow the card's own width, not the screen's: the list is narrower than the
-   screen wherever the page has two columns. */
 .wish-details { container-type: inline-size; }
 .wish-card-body { display: grid; gap: var(--space-4) var(--space-6); padding: var(--space-4); }
 .wish-card-column { display: grid; gap: var(--space-4); align-content: start; min-inline-size: 0; }
 .wish-card-column > * { max-inline-size: none; }
-/* A visitor's side of a wish is only text: no wider than a comfortable line. */
 .wish-card-body.buyer:not(.noted) > .wish-card-column { max-inline-size: 36rem; }
 @container (inline-size >= 40rem) {
-  /* An owner: the photo, the description with the amount, the links. */
   .wish-card-body.owner { grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr); }
-  /* A buyer: the wish and giving it, and the notes beside them, so the card is filled to its edge. */
   .wish-card-body.buyer.noted { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  /* With a photo: the photo beside the rest, and the notes under the rest while three columns don't fit. */
   .wish-card-body.buyer.pictured { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: start; }
   .wish-card-body.buyer.pictured.noted > .wish-card-column:last-child { grid-column: 2; }
 }
@@ -1036,7 +799,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   .wish-card-body.buyer.pictured.noted { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 1fr); }
   .wish-card-body.buyer.pictured.noted > .wish-card-column:last-child { grid-column: auto; }
 }
-/* The small bold name above each part of a card. */
 .wish-label {
   margin: 0;
   font: var(--weight-bold) var(--step--1)/1.3 var(--font-body);
@@ -1044,21 +806,14 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   color: var(--ink-muted);
 }
 .wish-field { display: grid; gap: var(--space-2); }
-/* The note on a list: what its owners say about the whole list, under the title of its wishes,
-   in the column beside them from 60rem and above them on a narrow screen. The card's small
-   label over plain text; an owner's is a field where it stands (.inline-edit). */
 .list-note { display: grid; gap: var(--space-2); margin-block-end: var(--space-6); }
 .list-note > .inline-field { gap: var(--space-2); }
 .list-note-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 @media (width >= 60rem) {
   .list-note { margin-block-end: 0; }
 }
-/* A visitor's budget, under the title of the wishes like the list's note: one quiet button,
-   and once it is asked for the card's small label over a short field with the euro sign in it
-   and a button that takes the budget away. */
 .budget { display: grid; gap: var(--space-2); justify-items: start; margin-block-end: var(--space-6); }
 .list-note + .budget { margin-block-start: var(--space-4); }
-/* The field is as wide as the page on a narrow screen, and short in the column beside the wishes. */
 .budget-line { display: flex; align-items: center; gap: var(--space-2); inline-size: 100%; }
 .budget-field { position: relative; flex: 1 1 auto; min-inline-size: 0; }
 .budget-field > input { inline-size: 100%; padding-inline-start: calc(var(--space-4) + 1ch + var(--space-2)); }
@@ -1071,8 +826,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   pointer-events: none;
 }
 .budget > .inline-field-error { margin: 0; }
-/* With a budget, the first wish of a group that has no price to compare: room above it, a rule
-   of its own, and in that room what the wishes from here on are (the row's data-divider). */
 .wish-list > .unpriced-first { position: relative; margin-block-start: var(--space-12); border-block-start: 1px solid var(--rule); }
 .wish-list > .unpriced-first::before {
   content: attr(data-divider);
@@ -1083,7 +836,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   font: var(--weight-bold) var(--step--1)/1.3 var(--font-body);
   color: var(--ink-muted);
 }
-/* The row above it ends the wishes that fit: its own rule closes them. */
 .wish-list > li:has(+ .unpriced-first.open) { border-block-end-color: var(--rule); }
 @media (width >= 60rem) {
   .budget { margin-block-end: 0; }
@@ -1099,7 +851,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   background: var(--surface-sunken);
   border-radius: var(--radius-chip);
 }
-/* The picture as the button that shows it large, with a small round mark on its corner. */
 .wish-picture-zoom {
   all: unset;
   box-sizing: border-box;
@@ -1123,11 +874,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   box-shadow: var(--shadow-tape);
 }
 
-/* Candidate for Gesso: a picture shown large. The dialog is the picture with its buttons above
-   it and nothing else: no card, no padding, so everything around it is the backdrop. The
-   picture takes the room the screen has (--room-x, --room-y), in its own shape (--ratio, set
-   from the picture), up to twice its own width (--natural). Zoomed in, the picture is wider
-   than that room (the component sets its width) and its frame scrolls. */
 .picture-viewer {
   --room-x: calc(100vw - 2 * var(--space-3));
   --room-y: calc(100dvh - 2 * var(--space-3) - 3.5rem);
@@ -1142,7 +888,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   box-shadow: none;
 }
 .picture-viewer::backdrop { background: color-mix(in oklch, var(--neutral-950) 85%, transparent); }
-/* The strip beside the buttons is the backdrop too: a press there reaches the dialog. */
 .picture-viewer-body { display: grid; gap: var(--space-2); justify-items: end; pointer-events: none; }
 .picture-viewer-body > * { margin: 0; pointer-events: auto; }
 .picture-viewer-head { display: flex; gap: var(--space-2); pointer-events: none; }
@@ -1167,16 +912,10 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   user-select: none;
 }
 
-/* A wish's links for someone who may buy it: buttons side by side. */
 .wish-links { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; }
 .wish-links > li { max-inline-size: 100%; }
 .wish-links a { overflow-wrap: anywhere; }
 
-/* "I'm giving this", the one thing to do with someone else's wish. Asked for once, it is
-   Gesso's button, as wide as the card's column, that stays pressed while you give it: a box in
-   it fills and gets its check. Asked for more than once, it is a sentence around the stepper,
-   on the accent's wash. An owner's own is the same control as a box with words, without the
-   fill, since it is not what their card is for. */
 .wish-give-block { display: grid; gap: var(--space-1); }
 .wish-give { display: grid; gap: var(--space-2); justify-items: start; min-inline-size: 0; }
 .wish-give > art-button { display: block; inline-size: 100%; }
@@ -1204,7 +943,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   background: var(--accent-wash);
   font-weight: var(--weight-bold);
 }
-/* On the wash the stepper's buttons take the card's own colour, so they still stand out. */
 .give-count .stepper > button { background-color: var(--surface-raised); }
 .wish-give-hint { font-size: var(--step--1); color: var(--ink-muted); }
 .wish-give .wish-tick-message { flex: none; }
@@ -1225,8 +963,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .wish-give.own .give-count { inline-size: auto; padding: 0; background: none; font-weight: var(--weight-regular); }
 .wish-give.own .give-count .stepper > button { background-color: var(--accent-wash); }
 
-/* Who gives, or who the wish is shared with: a name per line, with a number or a button at
-   the line's end. */
 .people { display: grid; gap: var(--space-1); list-style: none; padding: 0; }
 .people > li { display: flex; align-items: center; gap: var(--space-3); max-inline-size: none; min-block-size: 1.75rem; }
 .people > li.mine { font-weight: var(--weight-bold); }
@@ -1237,8 +973,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .wish-notes-list > li { max-inline-size: none; }
 .wish-notes .form { gap: var(--space-3); max-inline-size: none; }
 .wish-notes .form > .actions { margin-block-start: 0; }
-/* The note's label is in the card's small type, with who doesn't see it on the same line,
-   after a dot that is only for the eye. */
 .wish-notes .field > label { font: var(--weight-bold) var(--step--1)/1.3 var(--font-body); color: var(--ink-muted); }
 .wish-notes .field > label > .hint { display: inline; }
 .wish-notes .field > label > .hint::before { content: "· "; content: "· " / ""; }
@@ -1248,13 +982,9 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .note > header .icon-button { margin-inline-start: auto; }
 .note > p { white-space: pre-line; overflow-wrap: anywhere; }
 
-/* Writing to a list's owners, in the band under the wishes: a conversation is its messages,
-   drawn like a wish's notes, with the field for the next one under them. An owner has
-   several, a rule between them. */
 .thread { display: grid; gap: var(--space-4); max-inline-size: 34rem; }
 .thread-messages { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .thread-messages > li { max-inline-size: none; }
-/* What the reader wrote themselves stands apart from what came back. */
 .thread-messages > .note.mine { background: var(--accent-wash); }
 .thread .form { gap: var(--space-3); }
 .thread .form > .actions { align-items: center; margin-block-start: 0; }
@@ -1264,13 +994,8 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .threads > li { max-inline-size: none; }
 .threads > li + li { padding-block-start: var(--space-8); border-block-start: 1px solid var(--rule); }
 
-/* Candidate for Gesso: text edited where it is read. A real field without a field's edge or
-   fill, in the type of the text it holds. The cue that it is editable is quiet: a line under
-   the words in the rule colour, and the text cursor. The line is a background, not a shadow:
-   a shadow follows the rounded corners and turns up at both ends. Under the pointer the line
-   makes way for the well of a field, in the sunken paint, which is no colour an error has.
-   Focused, it has the focus ring every field has and neither line nor well. The padding gives
-   that ring room and is taken back by the margin, so the text sits where it was read. */
+/* The line is a background, not a shadow: a shadow follows the rounded corners and turns up
+   at both ends. */
 .inline-field { display: grid; gap: var(--space-1); min-inline-size: 0; }
 .inline-field-line { display: flex; align-items: baseline; min-inline-size: 0; }
 .inline-edit {
@@ -1282,7 +1007,6 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   margin: -0.125em -0.25em;
   border: 0;
   border-radius: var(--radius-chip);
-  /* The strong rule: the line is the one sign that this text is a field. */
   --edit-line: var(--rule-strong);
   background: linear-gradient(var(--edit-line), var(--edit-line)) no-repeat 0.25em 100% / calc(100% - 0.5em) 1px;
   transition: background-color var(--dur-dab) var(--ease-brush);
@@ -1297,13 +1021,9 @@ textarea.inline-edit { overflow: hidden; }
 }
 .inline-edit:focus { background-color: transparent; background-size: 0 0; }
 .inline-edit::placeholder { color: var(--ink-muted); opacity: 1; }
-/* What is wrong with a field stays marked under the pointer and while it is being put right. */
 .inline-edit[aria-invalid="true"] { --edit-line: var(--danger); background-size: calc(100% - 0.5em) 2px; }
-/* A text keeps the width of the column and grows with its lines. */
 .inline-edit:is(.text, [type="url"]) { flex: 1 1 auto; inline-size: calc(100% + 0.5em); }
 .inline-edit.text { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* Where fields can't size to their content, they are as wide as the column; a text gets room
-   for a few lines and scrolls past that. */
 @supports not (field-sizing: content) {
   .inline-edit { flex: 1 1 auto; inline-size: calc(100% + 0.5em); }
   textarea.inline-edit.text { min-block-size: 4lh; overflow: auto; }
@@ -1315,9 +1035,7 @@ textarea.inline-edit { overflow: hidden; }
   color: var(--danger);
 }
 
-/* An owner's card, the wish's parts each editable in place. */
 .wish-text-edit { gap: var(--space-2); }
-/* The links: one per line, the shop's name as the link it is, then its two small buttons. */
 .wish-link-edit { display: grid; align-content: start; justify-items: start; min-inline-size: 0; }
 .wish-link-rows { display: grid; inline-size: 100%; list-style: none; padding: 0; }
 .wish-link-rows > li {
@@ -1338,7 +1056,6 @@ textarea.inline-edit { overflow: hidden; }
   font-weight: var(--weight-bold);
 }
 .wish-link-rows .inline-field { flex: 1 1 100%; color: var(--ink); }
-/* Under the columns: what the owner has of the wish themselves, and "Opgeslagen" at the far end. */
 .wish-card-foot {
   display: flex;
   flex-wrap: wrap;
@@ -1348,27 +1065,19 @@ textarea.inline-edit { overflow: hidden; }
   border-block-start: 1px solid var(--rule);
 }
 .wish-saved { margin-inline-start: auto; font-size: var(--step--1); font-weight: var(--weight-medium); color: var(--success); }
-/* The other owners of a wish, each with what the viewer can do about them. */
 .wish-card-owners { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--rule); }
 .wish-card-error { margin: 0 var(--space-4) var(--space-4); }
 
-/* Candidate for Gesso: an amount under its label: the stepper, and a switch for no limit. */
 .amount-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
 .amount-edit > :is(.wish-label, .inline-field-error) { flex: 1 0 100%; }
-/* The stepper's first button has a transparent edge: this lines its wash up with the label. */
 .amount-edit > .stepper { margin-inline-start: -0.25rem; }
 
-/* The price under its label, a field like the description, and under it the shop it came from. */
 .price-edit { display: grid; gap: var(--space-1); }
-/* The amount and, at its end, the currency it is in: on the amount's line, under the label. */
 .price-edit-line { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
 .price-edit-line > .inline-field { flex: 1 1 8rem; gap: var(--space-2); }
 .price-edit-currency { flex: none; inline-size: auto; min-block-size: 2.75rem; }
 .price-edit-source { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 
-/* Candidate for Gesso: a switch. A real checkbox with the role of a switch, drawn as a track
-   with a knob that slides to the end when it is on. Its words are its label; what it means
-   sits right under it, small (.switch-hint). */
 .switch { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; cursor: pointer; }
 .switch input {
   appearance: none;
@@ -1378,7 +1087,6 @@ textarea.inline-edit { overflow: hidden; }
   block-size: 1.5rem;
   margin: 0;
   border-radius: var(--radius-round);
-  /* Off, it is hollow: an edge, and a knob in the edge's colour. On, it fills with the accent. */
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 2px var(--rule-strong);
   cursor: inherit;
@@ -1411,14 +1119,9 @@ textarea.inline-edit { overflow: hidden; }
 .switch-field { display: grid; gap: 0; }
 .switch-hint { font-size: var(--step--1); color: var(--ink-muted); }
 
-/* In a question that deletes: what whoever ticked something still sees, and the switch that
-   skips it. Quieter than the question, and set apart from it by a line. */
 .kept { display: grid; gap: var(--space-2); padding-block-start: var(--space-3); border-block-start: 1px solid var(--rule); font-size: var(--step--1); }
 .kept > p { margin: 0; color: var(--ink-muted); }
 
-/* Candidate for Gesso: a photo that is its own control: a square tile that opens the file
-   chooser. Empty, it has a dashed edge and says what it is for. A photo of one's own has a
-   small "remove" on its corner; a cover taken from a link says where it came from. */
 .picture-edit { display: grid; gap: var(--space-1); justify-items: start; align-content: start; min-inline-size: 0; }
 .picture-edit-frame { position: relative; inline-size: 8rem; max-inline-size: 100%; }
 .picture-edit-choose {
@@ -1448,11 +1151,9 @@ textarea.inline-edit { overflow: hidden; }
 .picture-edit-choose.empty .icon { inline-size: 1.5rem; block-size: 1.5rem; }
 .picture-edit-choose:hover .picture-edit-label { text-decoration: underline; }
 .picture-edit-choose:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-/* The photo fills the tile, whatever its own shape. */
 .picture-edit-choose img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .picture-edit-choose[aria-busy="true"] img { opacity: 0.6; }
 .picture-edit-label { font: var(--weight-bold) var(--step--1)/1.2 var(--font-body); }
-/* On the picture's lower corner: which shop it came from. A tap on it still opens the chooser. */
 .picture-edit-source {
   position: absolute;
   inset-block-end: var(--space-1);
@@ -1469,7 +1170,6 @@ textarea.inline-edit { overflow: hidden; }
   color: var(--ink-muted);
   pointer-events: none;
 }
-/* The target is a finger's; what shows is a small round chip on the picture's corner. */
 .picture-edit-remove { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
 .picture-edit-remove:hover { background: none; }
 .picture-edit-remove .icon {
@@ -1482,8 +1182,6 @@ textarea.inline-edit { overflow: hidden; }
   box-shadow: var(--shadow-tape);
 }
 
-/* Candidate for Gesso: a tape that holds names. Tape keeps to one line; names can be long,
-   so this one wraps, and the tags beside a title never take more than part of the row. */
 .wish-head > .wish-tags { max-inline-size: min(16rem, 45%); }
 .wish-owner-tag { white-space: normal; overflow-wrap: anywhere; text-align: end; }
 .wish-card-heading .wish-owner-tag { text-align: start; }
@@ -1492,7 +1190,6 @@ textarea.inline-edit { overflow: hidden; }
   .wish-head .wish-owner-tag { text-align: start; }
 }
 
-/* What the page says about one row, at the top of its card. */
 .wish-message {
   max-inline-size: none;
   margin: var(--space-4) var(--space-4) 0;
@@ -1501,16 +1198,13 @@ textarea.inline-edit { overflow: hidden; }
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
-/* Empty, it takes no room but stays rendered: a live region that was hidden may not be
-   announced when its words arrive. */
+/* A live region that was hidden may not be announced when its words arrive, so it stays
+   rendered while empty. */
 .wish-message:empty { margin: 0; padding: 0; border: 0; }
 
 .co-owners > li { flex-wrap: wrap; min-block-size: 2.25rem; }
 .co-owner-name { overflow-wrap: anywhere; min-inline-size: 0; }
 
-/* Candidate for Gesso: a choice among a few named things, all on view. Each is a chip with
-   its own round button; the chosen one takes the accent's wash. A new one is named in a field
-   under them. */
 .list-chooser { display: grid; gap: var(--space-2); justify-items: start; inline-size: 100%; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .list-chooser-legend { padding: 0; margin-block-end: var(--space-2); font: var(--weight-bold) var(--step--1)/1.3 var(--font-body); color: var(--ink-muted); }
 .list-chooser-options { display: flex; flex-wrap: wrap; gap: var(--space-2); max-inline-size: 100%; }
@@ -1533,16 +1227,12 @@ textarea.inline-edit { overflow: hidden; }
 .list-chooser-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .list-chooser-option input:focus-visible { outline: none; }
 .list-chooser-new { font-weight: var(--weight-regular); color: var(--ink-muted); }
-/* A list with all the groups it can have: the new one is dimmed, and a line under it says why. */
 .list-chooser-new:has(input:disabled) { opacity: 0.4; cursor: not-allowed; }
 .list-chooser-new:has(input:disabled):hover { background: none; }
 .list-chooser-full { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 .list-chooser-name { inline-size: 100%; max-inline-size: 24rem; min-block-size: 2.75rem; }
-/* In a dialog, under its heading: the chooser has no margin of its own, the dialog's spacing does. */
 .dialog > * + .list-chooser { margin-block-start: var(--space-6); }
 
-/* "Op mijn lijst", unfolded at the top of the card by the button in its head: the list, then
-   each way with what it means beside it. */
 .wish-card-add { padding: var(--space-4); border-block-end: 1px solid var(--rule); }
 .wish-card-add[hidden] { display: none; }
 .add-to-list { display: grid; gap: var(--space-4); justify-items: start; inline-size: 100%; }
@@ -1552,10 +1242,6 @@ textarea.inline-edit { overflow: hidden; }
 .add-to-list-ways art-button > button { inline-size: 100%; justify-content: center; }
 .add-to-list-hint { flex: 1 1 16rem; font-size: var(--step--1); color: var(--ink-muted); }
 
-/* Candidate for Gesso: a bar for choosing several rows at once. It holds how many are chosen
-   and what to do with them, and stays in view under the header while the list scrolls. The
-   count and "Klaar" share the first line; what to do with the chosen rows is on the second,
-   with what concerns the whole list at its far end. */
 .joint-bar {
   position: sticky;
   inset-block-start: var(--art-header-height, 3.5rem);
@@ -1570,27 +1256,17 @@ textarea.inline-edit { overflow: hidden; }
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--rule);
 }
-/* Gesso caps a paragraph at a reading measure; in a wide bar that would leave "Klaar" in the middle. */
 .joint-bar-count { flex: 1 1 8rem; max-inline-size: none; font-weight: var(--weight-medium); }
 .joint-bar > art-button { flex: none; }
 .joint-bar-actions { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 @media (width < 40rem) { .joint-bar { padding: var(--space-2) var(--space-3); } }
-/* The bar covers the top of the list while it sticks. A row that gets the focus scrolls to
-   under it, not to behind it: the page sets --edit-bar-height to the bar's height. */
 html:has(.joint-bar) { scroll-padding-block-start: calc(var(--art-header-height, 3.5rem) + var(--edit-bar-height, 0px) + var(--space-4)); }
-/* The header's drips would hang over the bar's words while it sticks under the header. */
 html:has(.joint-bar) art-header::part(drips) { display: none; }
-/* What concerns the whole list (a new link, deleting or leaving it), under the list at its far end. */
 .list-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-4); margin-block-start: var(--space-4); }
 .list-actions > .form-message { flex: 1 1 16rem; }
 .joint-bar > .form-message { flex: 1 0 100%; }
-/* The bar's count takes the focus after a delete; it is text, so no ring around it. */
 .joint-bar-count:focus { outline: none; }
 
-/* Edit mode: a row is the label of its box, without the chevron that says it opens (WishRow
-   leaves it out). A chosen row is marked across its whole width. */
-/* On a list of yours, holding a row starts edit mode: no text selection, no phone menu and no
-   dragging the picture out. Fields in the row stay selectable. */
 .wish-list.manageable .wish-head {
   -webkit-user-select: none;
   user-select: none;
@@ -1599,8 +1275,6 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
 .wish-list.manageable .wish-head :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 .wish-list.manageable .wish-head img { -webkit-user-drag: none; }
 
-/* Candidate for Gesso: moving rows. The handle at the end of a row in edit mode, the row lifted
-   while it follows the pointer, and the others making way where it will land. */
 .wish-handle {
   all: unset;
   position: relative;
@@ -1619,18 +1293,11 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
 }
 .wish-handle:is(:hover, :focus-visible) { background: var(--surface-sunken); color: var(--ink); }
 .wish-handle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* Its dots are lines without length, so they are as big as the line is thick. */
 .wish-handle .icon { stroke-width: 2.8; }
-/* The choices a handle opens are Gesso's .menu; one that can't be chosen now is dimmed. */
 .menu > [aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .menu > [aria-disabled="true"]:hover { background: none; }
 :root.dragging-row, :root.dragging-row * { cursor: grabbing !important; }
-/* While something is dragged (useDragReorder) the list is `data-sorting`. The dragged row or
-   group follows the pointer by `--drag-y`, without delay. What lies between its old place and
-   the place it will land makes way by `--shift`, its room, so a gap shows there: rows and
-   headings for a row, whole groups for a group. They slide over --dur-dab on --ease-brush, quick
-   enough to keep up with a hand; with reduced motion they are there at once. Nothing is laid out
-   anew until the drop. Registered so a group's shift isn't also its heading's and rows'. */
+/* Registered so a group's shift isn't also its heading's and rows'. */
 @property --shift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --drag-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --settle-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -1639,7 +1306,6 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
   .wish-lists[data-sorting]:not([data-still]) :is(.wish-row, .wish-group-head, .wish-group-empty, .wish-group) {
     transition: translate var(--dur-dab) var(--ease-brush);
   }
-  /* At the drop, and when Escape puts it back, what moved glides from where it was. */
   :is(.wish-row, .wish-group-head, .wish-group)[data-settling] { animation: drag-settle var(--dur-dab) var(--ease-brush); }
 }
 @keyframes drag-settle { from { translate: 0 var(--settle-y); } }
@@ -1654,20 +1320,11 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
   box-shadow: var(--shadow-lifted);
   scale: 1.02;
 }
-/* What glides back keeps to its keyframes, not the slide the others take, and stays on top. */
 .wish-lists[data-sorting] :is(.wish-row, .wish-group-head, .wish-group)[data-settling] { position: relative; z-index: 3; transition: none; }
-/* A shift makes each group a layer of its own: the group a dragged row comes from is raised
-   above the others, so the row stays on top wherever it is carried. */
 .wish-lists[data-sorting] .wish-group:has(.wish-row[data-dragging]) { position: relative; z-index: 3; }
-/* Measured as laid out, once at the pick-up: nothing is shifted or lifted for that moment. */
 .wish-lists[data-measuring] :is(.wish-row, .wish-group-head, .wish-group-empty, .wish-group) { translate: none !important; scale: none !important; }
 .wish-row.edit-mode:has(.joint-pick input:checked) { background: color-mix(in oklch, var(--accent) 10%, transparent); }
-/* A group's handle, beside its heading in edit mode, where a row has its own. It drags the group
-   with its wishes the way a row's handle drags the row, and a press without moving opens the
-   group's menu. A carried group (useDragReorder) is lifted like a row and folded to its heading,
-   so the places it can go between the other groups are close together. */
 .wish-group[data-dragging] > .wish-group-body { display: none; }
-/* "Dichtgevouwen tonen" in that menu: a box at the far end, ticked while the group opens folded. */
 .menu > .menu-check { justify-content: space-between; }
 .menu-check-box {
   flex: none;
@@ -1677,14 +1334,12 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
   block-size: 1.25rem;
   border-radius: 4px;
   /* A border, not a shadow, so the empty box is still drawn in forced colours, which drop
-     shadows. Inside its size: boxes are border-box. */
+     shadows. */
   border: 2px solid var(--ink-muted);
   color: transparent;
 }
 .menu-check[aria-checked="true"] .menu-check-box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 @media (forced-colors: active) { .menu-check[aria-checked="true"] .menu-check-box { background: Highlight; color: HighlightText; } }
-/* An empty group in edit mode: a line under its heading in place of the list, as tall as a row,
-   so a row dragged there has room to land. */
 .wish-group-empty {
   display: flex;
   align-items: center;
@@ -1695,35 +1350,24 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
   color: var(--ink-muted);
   font-size: var(--step--1);
 }
-/* What the bar did with the ticked wishes or a group, on a line of its own under its buttons. */
 .joint-bar-note { flex: 1 0 100%; max-inline-size: none; font-size: var(--step--1); }
 
-/* Candidate for Gesso: a link to send, just made. What it does, its address to read or select,
-   and the button that copies it. */
 .one-time-link { display: grid; gap: var(--space-3); justify-items: start; max-inline-size: var(--measure); }
 .one-time-link-text { font-weight: var(--weight-medium); }
 .one-time-link-address { font-size: var(--step--1); text-overflow: ellipsis; }
-/* Under the title band's buttons, on a line of its own, as is what the band says back. */
 .page-head .actions > :is(.one-time-link, .form-message) { flex: 1 0 100%; }
-/* A whole line also where the band is wide enough to fit the box beside a button: its limit on
-   width moves to what is in it, or the box would sit next to the button and stretch it. */
 .page-head .actions > .one-time-link { max-inline-size: none; margin-block-start: var(--space-2); }
 .page-head .actions > .one-time-link > * { max-inline-size: min(100%, var(--measure)); }
 
-/* A band that is one column at every width: a form, or the error page. */
 .band.wide > .inner { padding-block: var(--space-12) var(--space-16); }
 
 
-/* A modal dialog keeps scroll gestures to itself, so the page behind it stays where it is. */
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 .dialog h2 { font-size: var(--step-2); overflow-wrap: anywhere; }
 
 
-/* ── Notices ──────────────────────────────────────────────────────────────
-   The bell in the header, and what it opens: a panel under it on a wide screen, a sheet
-   against the bottom edge on a narrow one. */
 .bell {
   position: relative;
   display: inline-grid;
@@ -1740,7 +1384,6 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .bell:hover, .bell[aria-expanded="true"] { background: color-mix(in oklch, currentColor 12%, transparent); }
 .bell:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .bell > .icon { inline-size: 1.45rem; block-size: 1.45rem; }
-/* Something new: a dot in the accent, ringed in the header's paint so it reads on the bell. */
 .bell-dot {
   position: absolute;
   inset-block-start: 0.6rem;
@@ -1753,17 +1396,13 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 }
 .notices-menu { inline-size: min(26rem, calc(100vw - 2 * var(--gutter))); max-block-size: min(34rem, 75dvh); padding: var(--space-4) var(--space-6); overflow-y: auto; overscroll-behavior: contain; }
 .notices-menu:popover-open { display: block; }
-/* The title, and "Alles wissen" at the far end of its line, above the rows' crosses. */
 .notices-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-block-end: var(--space-2); }
 .notices-title { margin: 0; font-size: var(--step-1); }
-/* In the sheet "Sluiten" comes after it; the title takes the room that is left. On the
-   narrowest phones "Sluiten" goes to a line of its own, at the far end like the rest. */
 .notices-sheet .sheet-head { flex-wrap: wrap; gap: 0 var(--space-4); }
 .notices-sheet .sheet-head h2 { flex: 1 1 auto; }
 .notices-sheet .sheet-head > :last-child { margin-inline-start: auto; }
 .notices-title:focus-visible, .notices-sheet h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .notices-sheet .sheet-body { gap: var(--space-2); }
-/* One row per notice: who, what and when, and under it what can be done about it. */
 .notice-list { margin: 0; padding: 0; list-style: none; }
 .notice-item {
   display: grid;
@@ -1782,48 +1421,35 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .notice-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .notice-meta { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 .notice-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); }
-/* Not seen yet: the words are heavier and the picture carries the accent's ring. */
 .notice-item.fresh .notice-text { font-weight: var(--weight-bold); }
 .notice-item.fresh .person-picture { outline: 2px solid var(--accent); outline-offset: 2px; }
 .notice-close { margin-block-start: calc(-1 * var(--space-2)); margin-inline-end: calc(-1 * var(--space-2)); }
 .notice-none { margin-block: var(--space-4); color: var(--ink-muted); }
-/* A friend request as a row on the friends page: the sentence, then its two answers, which
-   wrap under it on a phone. */
 .notice-line { flex: 1 1 18rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
-/* The login form's password and button. "Wachtwoord vergeten?" comes after the button, so Tab goes
-   from the email to the password, but it shows at the end of the password's label line: it
-   shares the field's grid cell, at the top right. The label is short, so they never meet. */
 .password-then-login { display: grid; gap: var(--space-6); }
 .password-then-login > * { grid-column: 1; }
 .password-then-login > .field { grid-row: 1; }
 .password-then-login > .actions { grid-row: 2; margin-block-start: var(--space-2); }
-.password-then-login > .forgot-link { grid-row: 1; justify-self: end; align-self: start; font-size: var(--step--1); line-height: calc(var(--step-0) * 1.6); /* the label's line box, so the two share a baseline */ }
+.password-then-login > .forgot-link { grid-row: 1; justify-self: end; align-self: start; font-size: var(--step--1); line-height: calc(var(--step-0) * 1.6); }
 
-/* The login and register forms: their button as wide as the fields, and so is Google's below. */
 .actions.wide { display: grid; }
 :is(.actions.wide, .google-login) art-button { display: block; }
 :is(.actions.wide, .google-login) art-button > :is(a, button) { inline-size: 100%; justify-content: center; }
 
-/* "Doorgaan met Google" under the email form, after a rule with "of" in it. */
 .google-login { display: grid; gap: var(--space-6); }
 .google-login art-button > a { gap: var(--space-3); }
 .google-mark { inline-size: 1.15em; block-size: 1.15em; flex: none; }
 .google-or { display: flex; align-items: center; gap: var(--space-4); margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 .google-or::before, .google-or::after { content: ""; flex: 1; border-block-start: 1px solid var(--rule); }
-/* Settings: the button on its own, as wide as its words. */
 .google-settings .google-login { justify-items: start; }
 .google-settings .google-login art-button { display: inline-block; }
 .google-settings { display: grid; gap: var(--space-4); justify-items: start; }
 .google-settings > p:not(.form-message) { margin: 0; }
-/* A link beside a form's button, such as "Wachtwoord vergeten?". */
 .form .actions:has(> .actions-link) { align-items: center; gap: var(--space-4) var(--space-6); }
 .actions-link { font-size: var(--step--1); }
 
-/* ── Forced colours ───────────────────────────────────────────────────────
-   Windows' contrast themes drop every box-shadow and background colour. What was drawn with
-   one gets an edge in the system's own colours. */
 @media (forced-colors: active) {
   :is(.tick-count-number, .give-box, .list-chooser-option, .share-mode, .wish-thumb, .scheme-dab) { outline: 1px solid CanvasText; outline-offset: -1px; }
   :is(.list-chooser-option, .share-mode):has(input:checked) { outline: 3px solid Highlight; outline-offset: -3px; }

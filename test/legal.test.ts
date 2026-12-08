@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { aboutOutline } from '../shared/utils/about'
 import { accessibilityOutline, privacyOutline, termsOutline, type LegalSection, type Operator } from '../shared/utils/legal'
 
-// The privacy and terms pages, the accessibility statement and the about page are built from an
-// outline that names their sentences. Nothing else reads those sentences, so this checks that each
-// one exists, that none is left over, and that a sentence which names the operator is only used when the site knows who
-// that is.
-
 type Messages = { [key: string]: string | Messages }
 const load = (lang: string): Messages => JSON.parse(readFileSync(`i18n/locales/${lang}.json`, 'utf8'))
 
@@ -20,7 +15,6 @@ const languages = { nl: new Map(flatten(load('nl'))), en: new Map(flatten(load('
 
 const nobody: Operator = { name: '', email: '', network: '', backups: '' }
 const art: Operator = { name: 'Art', email: 'art@example.test', network: 'Cloudflare', backups: 'Cloudflare' }
-/** Every way the four settings can be filled in or left empty. */
 const operators: Operator[] = Array.from({ length: 16 }, (_, bits) => ({
   name: bits & 1 ? art.name : '',
   email: bits & 2 ? art.email : '',
@@ -28,7 +22,6 @@ const operators: Operator[] = Array.from({ length: 16 }, (_, bits) => ({
   backups: bits & 8 ? art.backups : '',
 }))
 
-/** The keys of the sentences an outline shows: its headings, paragraphs, list items and link texts. */
 function sentences(sections: LegalSection[]): string[] {
   return sections.flatMap(section => [
     section.title,
@@ -40,7 +33,6 @@ function sentences(sections: LegalSection[]): string[] {
   ])
 }
 
-/** What the page puts in a sentence's `{…}`: only the settings that are filled in. */
 const given = (operator: Operator) => [
   ...(operator.name ? ['operator'] : []),
   ...(operator.network ? ['network'] : []),
@@ -48,7 +40,6 @@ const given = (operator: Operator) => [
 ]
 
 const pages = { privacy: privacyOutline, terms: termsOutline, accessibility: accessibilityOutline, about: () => aboutOutline }
-/** The sentences the page itself shows around the outline. */
 const HEAD = ['title', 'lead', 'updated']
 
 describe.each(Object.entries(pages))('the outline of the %s page', (page, outline) => {

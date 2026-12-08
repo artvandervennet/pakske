@@ -1,6 +1,5 @@
 import { passwordMailInput } from '../../../shared/schemas/input'
 
-// An account made with Google that wants a password too: Firebase mails a link to choose one.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const key = `password-mail:${user.id}`

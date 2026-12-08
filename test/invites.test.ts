@@ -15,8 +15,6 @@ import { wishInput } from '../shared/schemas/input'
 import { ownerWishSchema } from '../shared/schemas/list'
 import { addList, addOwner, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, ownerIds, titles, wishIn } from './helpers'
 
-// A clock that only moves when a test moves it, so "oldest" and "the order they joined" never
-// depend on two actions falling in the same millisecond.
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'))
@@ -53,7 +51,6 @@ describe('a link that makes wishes joint', () => {
     expect(codeOf(() => acceptInvite(db, mom.id, invite, { newList: 'Van mama' }))).toBe('invite_closed')
     expect(listOwnedLists(db, mom.id)).toEqual([])
     expect(getInviteView(db, invite, mom.id)).toMatchObject({ state: 'closed', yours: false, wishes: [] })
-    // Spent for its maker too, so they aren't told to send it on.
     expect(getInviteView(db, invite, art.id)).toMatchObject({ state: 'closed', yours: true })
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'joint_link_used', actor: 'Lot', title: 'Bordspel', more: 1, wishId: game.id, token: A }])
     expect(listNotices(db, lot.id)).toEqual([])
@@ -113,7 +110,6 @@ describe('a link that makes wishes joint', () => {
     deleteList(db, art.id, A)
     expect(codeOf(() => createInvite(db, art.id, A, { kind: 'list' }))).toBe('not_found')
     expect(inviteRows(db)).toBe(0)
-    // A co-owner of the list may make one.
     const M = addList(db, mom.id, 'Moederdag')
     const vase = addWishTo(db, mom.id, M, 'Vaas')
     addOwner(db, M, lot.id)
@@ -153,7 +149,6 @@ describe('a link that makes wishes joint', () => {
     const byMom = createInvite(db, mom.id, A, { kind: 'list' }).invite
     const byArt = createInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id] }).invite
     leaveList(db, mom.id, A)
-    // What she made for the list goes with her, so it can't come back to life if she joins again.
     expect(getInviteView(db, byMom, lot.id)).toBeUndefined()
     expect(codeOf(() => acceptInvite(db, lot.id, byMom, null))).toBe('not_found')
     expect(getInviteView(db, byArt, lot.id)).toMatchObject({ state: 'open' })
@@ -173,13 +168,11 @@ describe('a link that makes wishes joint', () => {
     for (const [token, sharedWith] of [[A, []], [L, ['Art', 'Mom']]] as const) {
       const wish = wishIn(getListView(db, token, lot.id), game.id)
       expect(wish).toEqual(expect.objectContaining({ role: 'owner', mine: 1 }))
-      // The other owners are named as owners, and nowhere else: nothing about who bought it.
       const { coOwners, sharedWith: named, ...rest } = ownerWishSchema.parse(wish)
       expect(coOwners.map(owner => owner.name)).toEqual(['Art', 'Mom'])
       expect(named).toEqual(sharedWith)
       expect(JSON.stringify(rest)).not.toMatch(/Lot|Mom|Art/)
     }
-    // Only the maker is told, not the list's other owner.
     expect(listNotices(db, art.id)).toHaveLength(1)
     expect(listNotices(db, mom.id)).toEqual([])
     expectOwnersSettled(db)
@@ -193,7 +186,6 @@ describe('a link that makes wishes joint', () => {
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ state: 'open', wishes: [{ id: game.id, owned: true }, { id: book.id, owned: false }] })
     later()
     acceptInvite(db, lot.id, invite, { list: other })
-    // The game stays where it was: Lotte owned it already, so the link has nothing to add to it.
     expect(titles(getListView(db, L, lot.id))).toEqual(['Bordspel'])
     expect(titles(getListView(db, other, lot.id))).toEqual(['Boek'])
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'joint_link_used', title: 'Boek', more: 0, wishId: book.id }, { kind: 'wish_linked' }])
@@ -210,7 +202,6 @@ describe('a link that makes wishes joint', () => {
     const before = noticeRows(db)
     expect(codeOf(() => acceptInvite(db, lot.id, forGame, { list: L }))).toBe('forbidden')
     expect(codeOf(() => acceptInvite(db, lot.id, forBoth, { list: L }, [game.id]))).toBe('forbidden')
-    // A co-owner of the list owns everything on it.
     expect(codeOf(() => acceptInvite(db, mom.id, forBoth, { list: M }))).toBe('forbidden')
     expect(codeOf(() => acceptInvite(db, mom.id, forBoth, { newList: 'Nieuw' }))).toBe('forbidden')
     expect(listOwnedLists(db, mom.id)).toHaveLength(2)
@@ -243,14 +234,12 @@ describe('a link that makes wishes joint', () => {
       made.push(createInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id] }).invite)
     }
     expect(getInviteView(db, made[0]!, lot.id)).toBeDefined()
-    // Another list's links don't count.
     createInvite(db, lot.id, L, { kind: 'wishes', mode: 'copy', wishIds: [game.id] })
     later()
     const last = createInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id] }).invite
     expect(getInviteView(db, made[0]!, lot.id)).toBeUndefined()
     expect(getInviteView(db, made[1]!, lot.id)).toBeDefined()
     expect(getInviteView(db, last, lot.id)).toBeDefined()
-    // A used link isn't one of the 20.
     expect(getInviteView(db, used, lot.id)).toMatchObject({ state: 'closed' })
     expect(inviteRows(db)).toBe(1 + 20 + 1)
   })
@@ -278,13 +267,11 @@ describe('a link that gives copies', () => {
     expect(copy.id).not.toBe(vase.id)
     expect(copy).toMatchObject({ title: 'Vaas', description: 'Blauw', urls: ['https://example.test/vaas'], imageFile: 'vaas.png', quantity: 3, deletedAt: null })
     for (const wish of landed.wishes) expect(wish).toMatchObject({ role: 'owner', mine: 0, coOwners: [], sharedWith: [] })
-    // The originals stay Art's alone, and Lotte is still a buyer of them.
     expect(ownerIds(db, vase.id)).toEqual([art.id])
     expect(ownerIds(db, book.id)).toEqual([art.id])
     expect(ownerIds(db, copy.id)).toEqual([lot.id])
     expect(wishIn(getListView(db, A, lot.id), vase.id)).toMatchObject({ role: 'buyer', bought: 2 })
 
-    // Once per account: Lotte can't take them again, someone else can.
     expect(codeOf(() => acceptInvite(db, lot.id, invite, { newList: 'Nog eens' }))).toBe('invite_closed')
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ state: 'used', wishes: [] })
     expect(listOwnedLists(db, lot.id)).toHaveLength(1)
@@ -309,7 +296,6 @@ describe('a link that gives copies', () => {
     expect(db.select({ mode: invites.mode, expiresAt: invites.expiresAt }).from(invites).orderBy(invites.id).all()).toEqual([
       { mode: 'copy', expiresAt: new Date(Date.now() + 30 * day) },
       { mode: 'linked', expiresAt: null },
-      // An invitation to the list ends too, sooner (see "an invitation link for a list").
       { mode: 'linked', expiresAt: new Date(Date.now() + INVITE_LINK_DAYS * day) },
     ])
     vi.setSystemTime(new Date(Date.now() + 30 * day - 1))
@@ -317,13 +303,11 @@ describe('a link that gives copies', () => {
     acceptInvite(db, lot.id, copy, { list: L })
     vi.setSystemTime(new Date(Date.now() + 1))
     expect(getInviteView(db, copy, mom.id)).toMatchObject({ state: 'expired', wishes: [] })
-    // Also for its maker, and for someone who used it in time: nobody is told to send it on.
     expect(getInviteView(db, copy, art.id)).toMatchObject({ state: 'expired', yours: true })
     expect(getInviteView(db, copy, lot.id)).toMatchObject({ state: 'expired', yours: false })
     expect(codeOf(() => acceptInvite(db, mom.id, copy, { newList: 'Van mama' }))).toBe('invite_closed')
     expect(listOwnedLists(db, mom.id)).toEqual([])
     expect(getInviteView(db, linked, mom.id)).toMatchObject({ state: 'open' })
-    // An invitation to the list ended long before: it has 7 days.
     expect(getInviteView(db, forList, mom.id)).toMatchObject({ state: 'expired', mode: 'linked' })
   })
 
@@ -389,7 +373,6 @@ describe('a link that gives copies', () => {
       later()
       made.push(createInvite(db, art.id, A, { kind: 'wishes', mode: 'copy', wishIds: [game.id] }).invite)
     }
-    // A copy link someone used is still open for everyone else, so it still counts.
     acceptInvite(db, lot.id, made[1]!, { newList: 'Kopie' })
     later()
     createInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id] })
@@ -397,7 +380,6 @@ describe('a link that gives copies', () => {
     expect(getInviteView(db, made[1]!, lot.id)).toMatchObject({ state: 'used' })
     expect(inviteRows(db)).toBe(20)
 
-    // Expired ones have stopped counting: nothing is dropped to make room for a new one.
     vi.setSystemTime(new Date(Date.now() + 31 * day))
     const fresh = createInvite(db, art.id, A, { kind: 'wishes', mode: 'copy', wishIds: [game.id] }).invite
     expect(inviteRows(db)).toBe(21)
@@ -422,7 +404,6 @@ describe('choosing which wishes to take', () => {
     expect(ownerIds(db, game.id)).toEqual([art.id])
     expect(ownerIds(db, book.id)).toEqual([art.id, lot.id])
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'joint_link_used', actor: 'Lot', title: 'Boek', more: 1, wishId: book.id }])
-    // What was left behind goes with the link: it worked once.
     expect(codeOf(() => acceptInvite(db, mom.id, invite, { newList: 'Van mama' }, [game.id]))).toBe('invite_closed')
     expectOwnersSettled(db)
   })
@@ -433,7 +414,6 @@ describe('choosing which wishes to take', () => {
     later()
     acceptInvite(db, lot.id, invite, { list: L }, [game.id])
     expect(titles(getListView(db, L, lot.id))).toEqual(['Bordspel'])
-    // The rest can't be fetched later: the link is used for this account.
     expect(codeOf(() => acceptInvite(db, lot.id, invite, { list: L }, [book.id]))).toBe('invite_closed')
     expect(noticeRows(db)).toBe(0)
   })
@@ -453,7 +433,6 @@ describe('choosing which wishes to take', () => {
     expect(noticeRows(db)).toBe(0)
     expect(db.select().from(inviteUses).all()).toEqual([])
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ state: 'open', wishes: [{ id: game.id }] })
-    // A refusal must not have made the new list either.
     expect(codeOf(() => acceptInvite(db, lot.id, invite, { newList: 'Nieuw' }, [lamp.id]))).toBe('not_found')
     expect(listOwnedLists(db, lot.id)).toHaveLength(1)
   })
@@ -545,8 +524,7 @@ describe('a joint list', () => {
     expect(getListView(db, A, lot.id)).toMatchObject({ viewerOwnsList: false, owners: ['Art'] })
     expect(codeOf(() => leaveList(db, lot.id, A))).toBe('not_found')
     expect(codeOf(() => deleteWish(db, lot.id, A, book.id))).toBe('not_found')
-    expect(noticeRows(db)).toBe(1) // only Art's "list_joined"
-    // With one owner left, the list can be deleted again.
+    expect(noticeRows(db)).toBe(1)
     deleteList(db, art.id, A)
     expect(ownerIds(db, game.id)).toEqual([lot.id])
     expectOwnersSettled(db)
@@ -604,13 +582,10 @@ describe('an invitation link for a list', () => {
     const { invite } = listInviteLink(db, art.id, A)
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ state: 'open', joined: null })
     acceptInvite(db, lot.id, invite, null)
-    // The link in the group chat is how she finds the list again: it leads there, not to an invitation.
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ joined: A })
     expect(getInviteView(db, invite, mom.id)).toMatchObject({ state: 'open', joined: null })
     expect(JSON.stringify(getInviteView(db, invite, mom.id))).not.toContain(A)
-    // Its maker still gets their own link to send on.
     expect(getInviteView(db, invite, art.id)).toMatchObject({ state: 'own', joined: null })
-    // Also once it ended, she is not told to ask for a new one.
     vi.setSystemTime(new Date(Date.now() + 8 * day))
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ state: 'expired', joined: A })
   })
@@ -651,11 +626,9 @@ describe('an invitation link for a list', () => {
 
   it('without an end date is closed', () => {
     const { db, art, lot, A } = setup()
-    // What every unused link for a list was before it worked for several people.
     db.insert(invites).values({ token: 'old-link-without-end-0', kind: 'list', listId: ownedListId(db, art.id, A), createdBy: art.id, mode: 'linked', expiresAt: null }).run()
     expect(getInviteView(db, 'old-link-without-end-0', lot.id)).toMatchObject({ state: 'closed' })
     expect(codeOf(() => acceptInvite(db, lot.id, 'old-link-without-end-0', null))).toBe('invite_closed')
-    // And asking for the link doesn't hand that one out again.
     expect(listInviteLink(db, art.id, A).invite).not.toBe('old-link-without-end-0')
   })
 
@@ -676,7 +649,6 @@ describe('an invitation link for a list', () => {
     const byLot = listInviteLink(db, lot.id, A).invite
     leaveList(db, lot.id, A)
     expect(getInviteView(db, byLot, mom.id)).toBeUndefined()
-    // Joining again doesn't bring it back.
     acceptInvite(db, lot.id, byArt, null)
     expect(getInviteView(db, byLot, mom.id)).toBeUndefined()
     expect(getInviteView(db, byArt, mom.id)).toMatchObject({ state: 'open' })
@@ -691,11 +663,9 @@ describe('an invitation link for a list', () => {
     }
     later()
     const { invite } = listInviteLink(db, art.id, A)
-    // Making the invitation dropped none of the 20.
     expect(getInviteView(db, first, lot.id)).toMatchObject({ state: 'open' })
     later()
     createInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id] })
-    // The 21st wish link dropped the oldest wish link, not the invitation.
     expect(getInviteView(db, first, lot.id)).toBeUndefined()
     expect(getInviteView(db, invite, lot.id)).toMatchObject({ state: 'open' })
   })
@@ -713,13 +683,11 @@ describe('share links of a list that got a new link', () => {
     const { token } = relinkList(db, art.id, A)
     expect(getInviteView(db, forWishes, lot.id)).toMatchObject({ state: 'open', wishes: [{ title: 'Bordspel' }] })
     expect(acceptInvite(db, lot.id, forWishes, { list: L })).toEqual({ token: L })
-    // A new link is the stop button for the invitation that was going round.
     expect(getInviteView(db, before, mom.id)).toBeUndefined()
     const forList = createInvite(db, art.id, token, { kind: 'list' }).invite
     expect(forList).not.toBe(before)
     expect(acceptInvite(db, mom.id, forList, null)).toEqual({ token })
     expect(getListView(db, token, mom.id)).toMatchObject({ viewerOwnsList: true })
-    // What the link's use tells Art points at the list where it is now.
     expect(listNotices(db, art.id).find(notice => notice.kind === 'list_joined')).toMatchObject({ token })
   })
 })

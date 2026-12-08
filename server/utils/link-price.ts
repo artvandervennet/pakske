@@ -1,23 +1,13 @@
 import { isCurrency, type Price, priceCents } from '../../shared/utils/price'
 import { attributesAt, ownMarkup } from './link-cover'
 
-// What a shop's page says its product costs, read from what the page tells search engines and
-// the sites that show its link. Nothing is taken from the text people read: a page is full of
-// amounts, and only these fields say which one is the price.
-
 const PRODUCT_TYPES = new Set(['product', 'productgroup', 'individualproduct', 'book'])
 
-/** A field of something a page's data holds; undefined where it isn't an object. */
 function field(value: unknown, key: string): unknown {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>)[key] : undefined
 }
 
-/**
- * The products a page describes to search engines (JSON-LD), in the page's order: on their own,
- * among other things, in a `@graph`, or as what the page is about. Data that isn't JSON after
- * all is skipped. Each script is skipped as a whole, so every character of the page is looked
- * at once.
- */
+/** Each script is skipped as a whole, so every character of the page is looked at once. */
 export function productsIn(html: string): unknown[] {
   const found: unknown[] = []
   const collect = (data: unknown, depth: number): void => {
@@ -46,16 +36,11 @@ export function productsIn(html: string): unknown[] {
     try {
       collect(JSON.parse(html.slice(parsed.end, close.index)), 0)
     }
-    catch { /* not JSON after all: on to the next one */ }
+    catch {}
   }
   return found
 }
 
-/**
- * An amount and a currency as a page gives them, as a price. Null without a currency: the
- * server doesn't guess one. A page's data should write a point for the cents; a comma is read
- * where that gives no amount.
- */
 function asPrice(amount: unknown, currency: unknown): Price | null {
   if (typeof currency !== 'string') return null
   const code = currency.trim().toUpperCase()
@@ -66,7 +51,6 @@ function asPrice(amount: unknown, currency: unknown): Price | null {
   return cents === null ? null : { cents, currency: code }
 }
 
-/** The price of one offer: its own, the lowest of an offer that covers several, or the one it spells out apart. */
 function offerPrice(offer: unknown): Price | null {
   const currency = field(offer, 'priceCurrency')
   const apart = [field(offer, 'priceSpecification')].flat()[0]
@@ -75,7 +59,6 @@ function offerPrice(offer: unknown): Price | null {
     ?? asPrice(field(apart, 'price'), field(apart, 'priceCurrency') ?? currency)
 }
 
-/** The price of a product in a page's data: its first offer that names one, else its first variant's. */
 function productPrice(product: unknown, depth = 0): Price | null {
   for (const offer of [field(product, 'offers')].flat().slice(0, 20)) {
     const price = offerPrice(offer)
@@ -89,17 +72,12 @@ function productPrice(product: unknown, depth = 0): Price | null {
   return null
 }
 
-/** Where a page's tags may name its price, as an amount and its currency. */
 const PRICE_TAGS = [
   ['product:price:amount', 'product:price:currency'],
   ['og:price:amount', 'og:price:currency'],
   ['price', 'pricecurrency'],
 ] as const
 
-/**
- * What the product on a page costs, or null when the page doesn't say: from its JSON-LD, else
- * from its `product:price`, `og:price` or `itemprop="price"` tags.
- */
 export function pagePrice(html: string): Price | null {
   for (const product of productsIn(html)) {
     const price = productPrice(product)

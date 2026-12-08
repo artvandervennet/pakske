@@ -2,21 +2,9 @@
 import type { ListSection } from '#shared/schemas/list'
 import type { Step } from '#shared/utils/list-layout'
 
-// What a group's handle opens in an owner's edit mode: move the group to the top, one up, one
-// down or to the bottom, whether it opens folded for everyone, and deleting it. One menu serves
-// every group; it hangs from the handle that opened it (Gesso's .menu.anchored, the page names
-// that handle --section-handle). The page does what is chosen.
-//
-// Unlike the wish's move menu, which is a few buttons, this is a menu in ARIA's sense, because
-// "Dichtgevouwen tonen" is a checkbox among its items and only a menu can hold one: the arrow
-// keys, Home and End walk the items, Tab leaves and closes it, Escape closes it and the focus
-// goes back to the handle. The focus going elsewhere closes it too. Enter on the checkbox changes it and closes the menu; Space and a
-// pointer change it and leave the menu open, so the new state shows.
 const props = defineProps<{
   section: ListSection | null
-  /** The steps that move the group somewhere: the others are dimmed. */
   steps: Record<Step, boolean>
-  /** Whether the group opens folded, as it is about to be saved. */
   folded: boolean
 }>()
 const emit = defineEmits<{
@@ -33,10 +21,8 @@ const LABELS = { top: 'moveTop', up: 'moveUp', down: 'moveDown', bottom: 'moveBo
 const menu = useTemplateRef<HTMLElement>('menu')
 const items = () => [...(menu.value?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])') ?? [])]
 
-// The handle that opened the menu: the focus may go back to it while the menu is open.
 let source: HTMLElement | null = null
 
-/** Opens the menu under `from`; a keyboard goes into it, a pointer stays where it is. */
 function open(from: HTMLElement, byKeyboard: boolean) {
   source = from
   menu.value?.showPopover({ source: from })
@@ -59,7 +45,6 @@ function onKey(event: KeyboardEvent) {
   all[(next + all.length) % all.length]?.focus()
 }
 
-// The focus going anywhere but the menu and its handle, by Tab or by a click, closes the menu.
 function onFocusIn(event: FocusEvent) {
   const target = event.target as Node
   if (!menu.value?.contains(target) && target !== source) hide()

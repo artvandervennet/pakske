@@ -2,11 +2,6 @@
 import type { ListTarget } from '#shared/schemas/input'
 import type { InviteView } from '#shared/schemas/list'
 
-// The page a share link opens. Someone who isn't logged in logs in first and comes back here.
-// A link for wishes shows them with a box each, all ticked: the person unticks what they don't
-// want, chooses one of their lists and takes the rest in one press, as copies or as wishes they
-// then share, whichever the link's maker chose. A link for a list makes the person a co-owner.
-// Afterwards they are on that list. A link that can't be used says why in a sentence.
 definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
@@ -20,16 +15,12 @@ const { data, error } = await useFetch<InviteView>(address)
 if (error.value || !data.value) {
   throw pageError(error.value?.statusCode ?? 404)
 }
-// Someone who owns the list already has nothing to accept: the link takes them to their list.
 if (data.value.joined) await navigateTo(localePath(`/l/${data.value.joined}`), { replace: true })
-// A copy of its own, so the page can fetch the link again without the first answer's errors
-// taking the page away.
 const invite = ref<InviteView>(data.value)
 watch(data, (fresh) => {
   if (fresh) invite.value = fresh
 })
 
-// The link was dropped for newer ones of its list between opening and pressing: it reads as closed.
 const goneNow = ref(false)
 const state = computed(() => (goneNow.value ? 'closed' : invite.value.state))
 
@@ -40,10 +31,8 @@ const title = computed(() => {
 })
 const lead = computed(() => {
   const { from, yours } = invite.value
-  // The maker can't ask themselves for a new link.
   const next = yours ? t('invite.makeNew') : t('invite.askNew', { from })
   if (state.value === 'closed') return `${t('invite.closed')} ${next}`
-  // A copy link had 30 days, an invitation to a list 7.
   if (state.value === 'expired') return `${t(invite.value.kind === 'list' ? 'invite.expiredList' : 'invite.expired')} ${next}`
   if (state.value === 'used') return t('invite.used')
   if (state.value === 'own') return t('invite.own')
@@ -51,14 +40,11 @@ const lead = computed(() => {
 })
 useHead({ title })
 
-/** What taking the wishes means, which depends on how the maker shared them. */
 const explain = computed(() => {
   const { mode, from, wishes } = invite.value
   return mode === 'copy' ? t('invite.copyLead', { from }, wishes.length) : t('invite.linkedLead', wishes.length)
 })
 
-// Sharing a wish the person already owns would change nothing, so its box is off and can't be
-// ticked. A copy of it is still a new wish, so a copy link leaves every box free.
 const locked = (wish: InviteView['wishes'][number]) => invite.value.mode === 'linked' && wish.owned
 const takeable = computed(() => invite.value.wishes.filter(wish => !locked(wish)))
 const ticked = reactive(new Set(takeable.value.map(wish => wish.id)))
@@ -78,21 +64,13 @@ function tickAll(on: boolean) {
 const target = ref<ListTarget | null>(null)
 const nameError = ref('')
 const message = ref('')
-// An owner of the list who opens a link to it: there is nothing to join.
 const alreadyOwner = ref(false)
 const busy = ref(false)
 const chooser = useTemplateRef<{ focus: () => void }>('chooser')
 const pageTitle = useTemplateRef<HTMLElement>('pageTitle')
 
-// A name typed for a new list clears what was said about the empty one.
 watch(target, () => (nameError.value = ''))
 
-/**
- * The link was refused as closed or changed: fetches it again, so the page says what it is now.
- * Still open means one of the ticked wishes left the list; the ticks keep what is still there
- * and the person is asked to look again. When nothing is left to take, the button they pressed
- * is gone, and the focus goes to the heading.
- */
 async function reload() {
   try {
     invite.value = await $fetch<InviteView>(address.value)
@@ -149,13 +127,10 @@ async function accept() {
   <div>
     <PageHead :title="title">
       <template #title>
-        <!-- The sentence is the heading's description, so it is read when the focus comes here
-             after the link turned out to be closed. -->
         <h1 ref="pageTitle" tabindex="-1" :aria-describedby="lead ? 'invite-state' : undefined">{{ title }}</h1>
         <p v-if="lead" id="invite-state" class="lead">{{ lead }}</p>
       </template>
     </PageHead>
-    <!-- One column: Gesso's .section would put all of this in its narrow title column. -->
     <section class="band wide invite" data-paint="1">
       <div class="inner">
         <div v-if="state === 'open'" class="invite-body">

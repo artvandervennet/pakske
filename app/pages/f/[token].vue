@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import type { FriendLinkView } from '#shared/schemas/friends'
 
-// The page behind a friend link. Whoever made the link already said yes by making it, so one
-// button is the whole answer. It stands in the title band, where the question is; under the band
-// the page says in three lines what being friends means here, so nobody has to say yes to
-// something they can't picture. Afterwards the person is on their friends page, at the new
-// friend's row, where nothing is switched on yet. A link that is used, expired or made up says
-// so. It needs a login: a friendship is between two accounts.
 definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
@@ -15,7 +9,6 @@ const localePath = useLocalePath()
 const { parse } = useApiError()
 
 const token = String(route.params.token)
-// A token that matches no link answers 404; the page then has nothing, which reads as "closed".
 const { data: link } = await useFetch<FriendLinkView>(`/api/friends/links/${encodeURIComponent(token)}`)
 const state = computed(() => link.value?.state ?? 'closed')
 const from = computed(() => link.value?.from ?? '')
@@ -28,7 +21,6 @@ const title = computed(() => ({
 })[state.value])
 const lead = computed(() => ({
   open: t('friends.linkLead'),
-  // Its own sentence stands with the address, in the box that copies it.
   own: null,
   friends: t('friends.linkFriends', { name: from.value }),
   closed: t('friends.linkGone'),

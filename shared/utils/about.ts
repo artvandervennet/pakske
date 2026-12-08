@@ -1,7 +1,3 @@
-// What the about page says, as an outline of sentences from the locale files
-// (`about.<section>.<name>`), made like the privacy page's (legal.ts). Each section is a band of
-// its own on the page, in this order. A link that starts with `/` is a page of this site.
-
 import { section, type LegalSection } from './legal'
 import { SOURCE_URL } from './source'
 

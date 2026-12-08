@@ -5,8 +5,7 @@ const HOUR = 60 * 60 * 1000
 
 export default defineEventHandler(async (event) => {
   const key = `register:${clientIp(event)}`
-  // Per address, counting accounts that were made. A family signing up from one house shares
-  // an address, so the limit leaves room for that.
+  // A family signing up from one house shares an address, so the limit leaves room for that.
   if (isLimited(key, 20)) fail(429, 'rate_limited')
 
   const input = await readInput(event, registerInput)

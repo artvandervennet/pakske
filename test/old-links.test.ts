@@ -9,13 +9,6 @@ import type { ListView } from '../shared/schemas/list'
 import { buyerWishSchema } from '../shared/schemas/list'
 import { addList, addUser, addWishTo, codeOf, makeDb, purchaseRows, titles, wishIn } from './helpers'
 
-// A list that got a new link. Its old address no longer opens it; it only still shows someone
-// what they themselves were giving from it, so they can lower that or take it back.
-
-/**
- * Art's "Kerst" with socks (1), glasses (4) and a book (1). Mom ticks the socks, takes two
- * glasses and writes a note; Sis ticks the book; Lotte only looked. Then Art gives it a new link.
- */
 function setup() {
   const db = makeDb()
   const art = addUser(db, 'art')
@@ -53,7 +46,6 @@ describe('the old address of a list that got a new link', () => {
     expect(titles(oldLinkView(db, old, mom.id) as ListView)).toEqual(['Sokken', 'Glazen'])
     vi.setSystemTime(new Date('2026-12-31T10:00:00Z'))
     expect(titles(oldLinkView(db, old, mom.id) as ListView)).toEqual(['Glazen'])
-    // A year on, the glasses are still on the list, so the tick on them is still hers to take back.
     vi.setSystemTime(new Date('2027-12-31T10:00:00Z'))
     expect(titles(oldLinkView(db, old, mom.id) as ListView)).toEqual(['Glazen'])
   })
@@ -78,7 +70,6 @@ describe('the old address of a list that got a new link', () => {
       { title: 'Glazen', role: 'buyer', removed: true, mine: 2, bought: 2, sharedWith: [], notes: [], purchases: [{ mine: true, quantity: 2 }] },
     ])
     for (const wish of forMom.wishes) expect(() => buyerWishSchema.parse(wish)).not.toThrow()
-    // Nothing of the others, and not the new address.
     const json = JSON.stringify(forMom)
     for (const secret of ['Sis', 'Boek', 'Maat 43', 'Art']) expect(json).not.toContain(secret)
   })
@@ -98,16 +89,13 @@ describe('the old address of a list that got a new link', () => {
     expect(purchaseRows(db, glazen.id)).toEqual([{ userId: mom.id, quantity: 1 }])
     removePurchase(db, old, sokken.id, mom.id)
     removePurchase(db, old, glazen.id, mom.id)
-    // Nothing of hers is left there, so the address is nothing to her any more.
     expect(oldLinkView(db, old, mom.id)).toBeUndefined()
-    // At the new address the others see the socks free again.
     expect(wishIn(getListView(db, token, sis.id), sokken.id)).toMatchObject({ bought: 0, removed: false })
   })
 
   it('gives nobody anything more', () => {
     const { db, mom, lot, old, momList, sokken, glazen, boek } = setup()
     expect(codeOf(() => setPurchase(db, old, glazen.id, mom.id, 3))).toBe('wish_removed')
-    // A wish she never ticked, and someone who ticked nothing: as if the address didn't exist.
     expect(codeOf(() => setPurchase(db, old, boek.id, mom.id, 1))).toBe('not_found')
     expect(codeOf(() => setPurchase(db, old, sokken.id, lot.id, 1))).toBe('not_found')
     expect(codeOf(() => addNote(db, old, sokken.id, mom.id, 'x'))).toBe('not_found')
@@ -120,12 +108,9 @@ describe('the old address of a list that got a new link', () => {
 
   it('answers taking back nothing like an address that never existed', () => {
     const { db, mom, lot, old, token, sokken, boek } = setup()
-    // Someone who ticked nothing there, and Mom on a wish she never ticked: both learn nothing,
-    // not even that the list still has that wish.
     expect(codeOf(() => removePurchase(db, old, sokken.id, lot.id))).toBe('not_found')
     expect(codeOf(() => removePurchase(db, old, boek.id, mom.id))).toBe('not_found')
     expect(codeOf(() => removePurchase(db, 'no-such-list-token-000', sokken.id, lot.id))).toBe('not_found')
-    // Through the address the list has now, removing nothing is still no error.
     expect(codeOf(() => removePurchase(db, token, sokken.id, lot.id))).toBeUndefined()
     expect(purchaseRows(db, sokken.id)).toEqual([{ userId: mom.id, quantity: 1 }])
   })
