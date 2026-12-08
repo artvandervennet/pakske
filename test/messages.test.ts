@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { friendships, listMessages, listThreads, notices, users } from '../server/db/schema'
 import { getListView } from '../server/domain/list-view'
 import { deleteList, relinkList } from '../server/domain/lists'
-import { deleteMessage, deleteThread, sendMessage, threadsFor } from '../server/domain/messages'
+import { deleteMessage, deleteThread, editMessage, sendMessage, threadsFor } from '../server/domain/messages'
 import { listNotices } from '../server/domain/notices'
 import { setPurchase } from '../server/domain/purchases'
 import { deleteUser } from '../server/domain/users'
@@ -148,6 +148,43 @@ describe('writing to the owners of a list', () => {
     for (let i = 1; i < 200; i++) sendMessage(db, i % 2 ? art.id : mom.id, token, `Bericht ${i}`, i % 2 ? thread : undefined)
     expect(codeOf(() => sendMessage(db, mom.id, token, 'Te veel'))).toBe('message_limit')
     expect(codeOf(() => sendMessage(db, art.id, token, 'Te veel', thread))).toBe('message_limit')
+  })
+})
+
+describe('changing what was written', () => {
+  const marks = (db: ReturnType<typeof makeDb>, userId: number, token: string) =>
+    threadsFor(db, userId, token).map(thread => thread.messages.map(message => `${message.body}${message.edited ? ' (edited)' : ''}`))
+
+  it('lets the writer change their own message, and nobody else', () => {
+    const { db, art, mom, sis, token } = setup()
+    const first = sendMessage(db, mom.id, token, 'Welke maat?')
+    const answer = sendMessage(db, art.id, token, 'Medium.', first.thread)
+    expect(codeOf(() => editMessage(db, art.id, first.id, 'Gezien'))).toBe('not_found')
+    expect(codeOf(() => editMessage(db, sis.id, first.id, 'Gezien'))).toBe('not_found')
+    expect(codeOf(() => editMessage(db, mom.id, answer.id, 'Gezien'))).toBe('not_found')
+    expect(codeOf(() => editMessage(db, mom.id, crypto.randomUUID(), 'Gezien'))).toBe('not_found')
+    expect(marks(db, art.id, token)).toEqual([['Welke maat?', 'Medium.']])
+    editMessage(db, mom.id, first.id, 'Welke maat draagt hij?')
+    editMessage(db, art.id, answer.id, 'Large.')
+    expect(marks(db, art.id, token)).toEqual([['Welke maat draagt hij? (edited)', 'Large. (edited)']])
+    expect(read(db, mom.id, token)).toEqual([['me: Welke maat draagt hij?', 'Art: Large.']])
+  })
+
+  it('does not mark a message edited when the same words are saved again', () => {
+    const { db, art, mom, token } = setup()
+    const first = sendMessage(db, mom.id, token, 'Welke maat?')
+    editMessage(db, mom.id, first.id, 'Welke maat?')
+    expect(marks(db, art.id, token)).toEqual([['Welke maat?']])
+  })
+
+  it('tells nobody of an edit', () => {
+    const { db, art, mom, token } = setup()
+    const first = sendMessage(db, mom.id, token, 'Welke maat?')
+    const answer = sendMessage(db, art.id, token, 'Medium.', first.thread)
+    db.delete(notices).run()
+    editMessage(db, mom.id, first.id, 'Welke maat draagt hij?')
+    editMessage(db, art.id, answer.id, 'Large.')
+    expect(db.select().from(notices).all()).toEqual([])
   })
 })
 

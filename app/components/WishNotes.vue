@@ -41,6 +41,7 @@ useRefusedDraft({
 })
 
 const root = useTemplateRef<HTMLElement>('root')
+const edits = useCommentEdit(() => root.value, (id, text) => changes.editNote(props.wish.id, id, text))
 async function remove(id: string) {
   message.value = ''
   const failed = changes.removeNote(props.wish.id, id)
@@ -60,6 +61,18 @@ async function remove(id: string) {
         <header>
           <strong>{{ note.mine ? t('purchase.you') : note.author ?? t('purchase.someone') }}</strong>
           <NuxtTime :datetime="note.createdAt" :locale="locale" date-style="medium" time-style="short" />
+          <span v-if="note.edited" class="note-edited">{{ t('notes.edited') }}</span>
+          <button
+            v-if="note.mine && !edits.isOpen(note.id)"
+            type="button"
+            class="icon-button"
+            :data-edits="changes.keyOf(note.id)"
+            :aria-label="t('notes.edit')"
+            :title="t('notes.edit')"
+            @click="edits.start(note.id)"
+          >
+            <AppIcon name="pencil" />
+          </button>
           <button
             v-if="note.mine"
             type="button"
@@ -71,7 +84,19 @@ async function remove(id: string) {
             <AppIcon name="close" />
           </button>
         </header>
-        <p>{{ note.body }}</p>
+        <EditableText
+          v-if="note.mine && edits.isOpen(note.id)"
+          class="note-edit"
+          kind="text"
+          :value="note.body"
+          :label="t('notes.editLabel')"
+          :save="(text, saved) => edits.save(note.id, text, saved)"
+          :failure="edits.failureOf(note.id)"
+          :maxlength="1000"
+          instant
+          @done="edits.done(note.id, $event)"
+        />
+        <p v-else>{{ note.body }}</p>
       </li>
     </ul>
 

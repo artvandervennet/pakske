@@ -72,6 +72,7 @@ export const buyerWishSchema = z.strictObject({
     body: z.string(),
     createdAt: z.string(),
     mine: z.boolean(),
+    edited: z.boolean(),
   })),
 })
 
@@ -87,6 +88,7 @@ export interface ThreadMessage {
   mine: boolean
   body: string
   createdAt: string
+  edited: boolean
 }
 
 export interface ListThread {

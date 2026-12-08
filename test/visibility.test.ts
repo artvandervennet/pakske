@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wishes } from '../server/db/schema'
 import { getListView, oldLinkView } from '../server/domain/list-view'
 import { changeList, deleteList, listOwnedLists, ownedListId, relinkList } from '../server/domain/lists'
-import { addNote } from '../server/domain/notes'
+import { addNote, editNote } from '../server/domain/notes'
 import { listNotices } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
 import { removePurchase, setPurchase } from '../server/domain/purchases'
@@ -52,7 +52,9 @@ function world(buyersActive: boolean) {
     setPurchase(db, token, book.id, sis.id, 2)
     setPurchase(db, token, socks.id, mom.id, 1)
     addNote(db, token, plugs.id, mom.id, 'Ik neem er een.')
-    addNote(db, token, socks.id, sis.id, 'Al gekocht!')
+    const written = addNote(db, token, socks.id, sis.id, 'Gekocht!')
+    vi.advanceTimersByTime(60_000)
+    editNote(db, written.id, sis.id, 'Al gekocht!')
     vi.setSystemTime(START)
   }
 
@@ -189,7 +191,7 @@ describe('a logged-in visitor who is not an owner', () => {
       { name: 'Sis', quantity: 1, mine: false, anonymous: false },
     ])
     expect(wish.notes).toEqual([
-      { id: expect.any(String), author: 'Mom', body: 'Ik neem er een.', createdAt: expect.any(String), mine: true },
+      { id: expect.any(String), author: 'Mom', body: 'Ik neem er een.', createdAt: expect.any(String), mine: true, edited: false },
     ])
     for (const other of view.wishes) expect(() => buyerWishSchema.parse(other)).not.toThrow()
   })
@@ -199,7 +201,7 @@ describe('a logged-in visitor who is not an owner', () => {
     const view = getListView(db, token, mom.id)
     expect(titles(view)).toEqual(['Slimme stekkers', 'Puzzels', 'Boek', 'Sokken'])
     expect(wishIn(view, socks.id)).toMatchObject({ role: 'buyer', removed: true, bought: 1, mine: 1 })
-    expect(wishIn(view, socks.id)).toMatchObject({ notes: [{ author: 'Sis', body: 'Al gekocht!', mine: false }] })
+    expect(wishIn(view, socks.id)).toMatchObject({ notes: [{ author: 'Sis', body: 'Al gekocht!', mine: false, edited: true }] })
   })
 
   it('hides a deleted wish from a buyer who bought none of it, whoever else did', () => {

@@ -48,7 +48,7 @@ Two things to check once at these companies: that Google Analytics is off for th
 Answer within a month. Reply to the email address of their account, so you know it is them.
 
 - **A copy**: Settings has "Download your data", a file with everything the site keeps about them.
-- **A correction**: they change their name, address, lists and wishes themselves. Notes and messages can only be deleted and written again.
+- **A correction**: they change their name, address, lists and wishes themselves. They can also change the words of a note or a message they wrote; the old words are not kept.
 - **Erasing**: Settings has "Delete account". The lists that were theirs alone go with it, and the server erases those for good 30 days later. Their notes on other people's wishes and what they wrote to the owners of a list stay without a name. Nothing ties those rows to them any more, so to erase one on request you need the list and the words from them; then delete that row from `notes` or `list_messages` by hand.
 - **Someone who can't log in** asks for a new password on the login page first. An account you delete in the Firebase console keeps its row here; delete the account from Settings instead, or remove the row from `users` by hand.
 

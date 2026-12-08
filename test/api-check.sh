@@ -176,6 +176,10 @@ req art POST "/api/lists/$TOKEN/wishes/$PLUGS/notes" '{"body":"Wat kopen jullie?
 req art DELETE "/api/notes/$NOTE"; check "art gets 'not found' for mom's note" 404
 req art DELETE "/api/notes/00000000-0000-0000-0000-000000000000"; check "… the same as for a note that doesn't exist" 404
 req sis DELETE "/api/notes/$NOTE"; check "sis cannot delete mom's note" 404
+req art PATCH "/api/notes/$NOTE" '{"body":"Gezien"}'; check "art gets 'not found' when he edits mom's note" 404
+req sis PATCH "/api/notes/$NOTE" '{"body":"Gezien"}'; check "sis cannot edit mom's note" 404
+req mom PATCH "/api/notes/$NOTE" '{"body":" "}'; check "an emptied note is refused" 422
+req mom PATCH "/api/notes/$NOTE" '{"body":"Ik neem er twee, geheimpje!"}'; check "mom edits her note" 204
 
 echo "── what each viewer gets"
 req mom GET "/api/lists/$TOKEN"; check "mom opens art's list" 200
@@ -873,11 +877,13 @@ req mom GET /api/lists/$ASK; has "mom reads the answer, with the owner's name" '
 lacks "… and nothing of what sis wrote" fiets
 req mom GET /api/notices; has "mom gets a notice about the answer" '"kind":"message_answered","actor":"Art"'
 req sis GET /api/lists/$ASK; lacks "sis reads nothing of mom's conversation" maat
+req art PATCH /api/messages/$ASK_MSG '{"body":"Gezien"}'; check "the owner can't edit what mom wrote" 404
+req mom PATCH /api/messages/$ASK_MSG '{"body":"Welke maat draagt hij?"}'; check "mom edits her message" 204
 req art DELETE /api/messages/$ASK_MSG; check "the owner can't delete what mom wrote" 404
 req sis DELETE /api/messages/$ASK_MSG; check "… and neither can sis" 404
 req sis DELETE /api/lists/$ASK/threads/$ASK_THREAD; check "only an owner deletes a conversation" 404
 req mom DELETE /api/messages/$ASK_MSG; check "mom deletes her own message" 204
-req art GET /api/lists/$ASK; lacks "… and it is gone for the owner" 'Welke maat?'
+req art GET /api/lists/$ASK; lacks "… and it is gone for the owner" 'Welke maat'
 req art DELETE /api/lists/$ASK/threads/$ASK_THREAD; check "the owner deletes the conversation" 204
 req mom GET /api/lists/$ASK; has "… and mom's is gone with it" '"threads":[]'
 req art DELETE /api/lists/$ASK '{}'; check "art deletes the list" 204

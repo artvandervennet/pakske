@@ -128,8 +128,8 @@ describe('a list as it shows while changes are on their way', () => {
 
   it('leaves out a note of the viewer’s own that is being deleted', () => {
     const notes = [
-      { id: 'a', author: 'Jo', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: false },
-      { id: 'b', author: 'Art', body: 'Goed', createdAt: base.createdAt, mine: true },
+      { id: 'a', author: 'Jo', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: false, edited: false },
+      { id: 'b', author: 'Art', body: 'Goed', createdAt: base.createdAt, mine: true, edited: false },
     ]
     const shown = overlayList(view({ wishes: [buyer(1, { notes })] }), { wishes: new Map([[1, { notesGone: ['b'] }]]) })
     expect((shown.wishes[0] as BuyerWish).notes.map(note => note.id)).toEqual(['a'])
@@ -142,7 +142,7 @@ describe('a list as it shows while changes are on their way', () => {
   })
 
   it('leaves the names of a buyer’s row alone when an unlink is on its way, and an owner’s notes', () => {
-    const notes = [{ id: 'b', author: 'Art', body: 'Goed', createdAt: base.createdAt, mine: true }]
+    const notes = [{ id: 'b', author: 'Art', body: 'Goed', createdAt: base.createdAt, mine: true, edited: false }]
     const buyerRow = buyer(1, { notes, sharedWith: ['Jo'] })
     const ownerRow = owner(2, null, { sharedWith: ['Jo'], coOwners: [{ id: 9, name: 'Jo', canUnlink: true }] })
     const shown = overlayList(view({ wishes: [buyerRow, ownerRow] }), { wishes: new Map([[1, { unlinked: [9] }], [2, { notesGone: ['b'] }]]) })
@@ -159,7 +159,7 @@ describe('a list as it shows while changes are on their way', () => {
   })
 
   it('leaves out a message of the viewer’s own that is being deleted, and a conversation that has none left', () => {
-    const message = (id: string, mine: boolean) => ({ id, fromOwner: mine, owner: mine ? 'Art' : null, mine, body: 'Hoi', createdAt: base.createdAt })
+    const message = (id: string, mine: boolean) => ({ id, fromOwner: mine, owner: mine ? 'Art' : null, mine, body: 'Hoi', createdAt: base.createdAt, edited: false })
     const threads = [
       { id: 't1', messages: [message('a', false), message('b', true)] },
       { id: 't2', messages: [message('c', true)] },
@@ -200,7 +200,7 @@ describe('a list as it shows while changes are on their way', () => {
   })
 
   it('adds a note of the viewer’s own under the others, on a buyer’s row only', () => {
-    const note = { id: 'tmp-1', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true }
+    const note = { id: 'tmp-1', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true, edited: false }
     const earlier = { ...note, id: 'n1', mine: false, author: 'Papa' }
     const shown = overlayList(view({ wishes: [buyer(1, { notes: [earlier] }), owner(2)] }), {
       wishes: new Map([[1, { notesAdded: [note] }], [2, { notesAdded: [note] }]]),
@@ -213,13 +213,47 @@ describe('a list as it shows while changes are on their way', () => {
   })
 
   it('leaves out a note or a message the viewer wrote and is deleting again', () => {
-    const note = { id: 'n2', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true }
+    const note = { id: 'n2', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true, edited: false }
     const shown = overlayList(view({ wishes: [buyer(1)] }), { wishes: new Map([[1, { notesAdded: [note], notesGone: ['n2'] }]]) })
     expect((shown.wishes[0] as BuyerWish).notes).toEqual([])
-    const message = { id: 'm1', fromOwner: false, owner: null, mine: true, body: 'Hoi', createdAt: base.createdAt }
+    const message = { id: 'm1', fromOwner: false, owner: null, mine: true, body: 'Hoi', createdAt: base.createdAt, edited: false }
     const own = { id: 't1', messages: [{ ...message, id: 'a' }] }
     const threads = overlayList(view({ viewerOwnsList: false, threads: [own] }), { messagesAdded: [{ thread: 't1', message }], messagesGone: ['m1'] }).threads
     expect(threads).toEqual([own])
+  })
+
+  it('shows a note the viewer is editing with its new words, marked edited', () => {
+    const notes = [
+      { id: 'a', author: 'Jo', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: false, edited: false },
+      { id: 'b', author: 'Art', body: 'Goed', createdAt: base.createdAt, mine: true, edited: false },
+    ]
+    const served = view({ wishes: [buyer(1, { notes }), owner(2)] })
+    const shown = overlayList(served, { wishes: new Map([[1, { notesEdited: [{ id: 'b', body: 'Prima' }] }], [2, { notesEdited: [{ id: 'b', body: 'Prima' }] }]]) })
+    expect((shown.wishes[0] as BuyerWish).notes).toEqual([notes[0], { ...notes[1], body: 'Prima', edited: true }])
+    expect(shown.wishes[1]).not.toHaveProperty('notes')
+    const same = overlayList(served, { wishes: new Map([[1, { notesEdited: [{ id: 'b', body: 'Goed' }] }]]) })
+    expect((same.wishes[0] as BuyerWish).notes).toEqual(notes)
+  })
+
+  it('edits a note that is still being added, and leaves out one that is being deleted', () => {
+    const note = { id: 'tmp-1', author: 'Mama', body: 'Ik neem de blauwe', createdAt: base.createdAt, mine: true, edited: false }
+    const shown = overlayList(view({ wishes: [buyer(1)] }), { wishes: new Map([[1, { notesAdded: [note], notesEdited: [{ id: 'tmp-1', body: 'De rode' }] }]]) })
+    expect((shown.wishes[0] as BuyerWish).notes).toEqual([{ ...note, body: 'De rode', edited: true }])
+    const gone = overlayList(view({ wishes: [buyer(1, { notes: [note] })] }), { wishes: new Map([[1, { notesGone: ['tmp-1'], notesEdited: [{ id: 'tmp-1', body: 'De rode' }] }]]) })
+    expect((gone.wishes[0] as BuyerWish).notes).toEqual([])
+  })
+
+  it('shows a message the viewer is editing with its new words, one still being sent too', () => {
+    const message = (id: string, mine: boolean) => ({ id, fromOwner: false, owner: null, mine, body: 'Hoi', createdAt: base.createdAt, edited: false })
+    const threads = [{ id: 't1', messages: [message('a', true), message('b', false)] }]
+    const served = view({ viewerOwnsList: false, threads })
+    const shown = overlayList(served, { messagesEdited: [{ id: 'a', body: 'Dag' }] })
+    expect(shown.threads).toEqual([{ id: 't1', messages: [{ ...message('a', true), body: 'Dag', edited: true }, message('b', false)] }])
+    expect(shown.threads![0]!.messages[1]).toBe(threads[0]!.messages[1])
+    expect(overlayList(served, { messagesEdited: [{ id: 'a', body: 'Hoi' }] }).threads).toEqual(threads)
+    const sending = overlayList(served, { messagesAdded: [{ thread: 't1', message: message('tmp-1', true) }], messagesEdited: [{ id: 'tmp-1', body: 'Dag' }] })
+    expect(sending.threads![0]!.messages.at(-1)).toEqual({ ...message('tmp-1', true), body: 'Dag', edited: true })
+    expect(overlayList(served, { messagesGone: ['a'], messagesEdited: [{ id: 'a', body: 'Dag' }] }).threads).toEqual([{ id: 't1', messages: [message('b', false)] }])
   })
 
   it('shows a photo that is being removed as gone, the shop’s cover too', () => {
@@ -228,7 +262,7 @@ describe('a list as it shows while changes are on their way', () => {
   })
 
   it('adds a message to its conversation, and starts the viewer’s own when they have none', () => {
-    const message = (id: string, mine = true) => ({ id, fromOwner: false, owner: null, mine, body: 'Hoi', createdAt: base.createdAt })
+    const message = (id: string, mine = true) => ({ id, fromOwner: false, owner: null, mine, body: 'Hoi', createdAt: base.createdAt, edited: false })
     const first = overlayList(view({ viewerOwnsList: false, threads: [] }), { messagesAdded: [{ thread: 'tmp-2', message: message('tmp-1') }] })
     expect(first.threads).toEqual([{ id: 'tmp-2', messages: [message('tmp-1')] }])
     const own = { id: 't1', messages: [message('a')] }

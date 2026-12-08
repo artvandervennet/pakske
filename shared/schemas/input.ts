@@ -227,6 +227,8 @@ export const messageInput = z.strictObject({
   thread: z.string('invalid').regex(/^[0-9a-f-]{36}$/, 'invalid').optional(),
 })
 
+export const messageEditInput = z.strictObject({ body: requiredText(1000) })
+
 export const noticeIdsInput = z.strictObject({
   ids: z.array(z.string('invalid').min(1, 'invalid').max(64, 'too_long'), 'required').min(1, 'required').max(500, 'too_long'),
 })

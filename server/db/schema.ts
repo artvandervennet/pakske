@@ -118,6 +118,7 @@ export const notes = sqliteTable('notes', {
   userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
   body: text('body').notNull(),
   createdAt: createdAt(),
+  editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
 }, t => [
   index('notes_wish_idx').on(t.wishId),
 ])
@@ -266,6 +267,7 @@ export const listMessages = sqliteTable('list_messages', {
   userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
   body: text('body').notNull(),
   createdAt: createdAt(),
+  editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
 }, t => [
   index('list_messages_thread_idx').on(t.threadId),
 ])

@@ -79,16 +79,16 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       .from(purchases).innerJoin(wishes, eq(wishes.id, purchases.wishId))
       .where(eq(purchases.userId, userId)).orderBy(asc(purchases.id)).all()
       .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, since: iso(row.since) })),
-    notes: db.select({ title: wishes.title, body: notes.body, writtenAt: notes.createdAt })
+    notes: db.select({ title: wishes.title, body: notes.body, writtenAt: notes.createdAt, editedAt: notes.editedAt })
       .from(notes).innerJoin(wishes, eq(wishes.id, notes.wishId))
       .where(eq(notes.userId, userId)).orderBy(asc(notes.createdAt)).all()
-      .map(row => ({ wish: row.title, body: row.body, writtenAt: iso(row.writtenAt) })),
-    messages: db.select({ title: lists.title, deletedAt: lists.deletedAt, fromOwner: listMessages.fromOwner, body: listMessages.body, writtenAt: listMessages.createdAt })
+      .map(row => ({ wish: row.title, body: row.body, writtenAt: iso(row.writtenAt), editedAt: iso(row.editedAt) })),
+    messages: db.select({ title: lists.title, deletedAt: lists.deletedAt, fromOwner: listMessages.fromOwner, body: listMessages.body, writtenAt: listMessages.createdAt, editedAt: listMessages.editedAt })
       .from(listMessages)
       .innerJoin(listThreads, eq(listThreads.id, listMessages.threadId))
       .innerJoin(lists, eq(lists.id, listThreads.listId))
       .where(eq(listMessages.userId, userId)).orderBy(asc(listMessages.createdAt)).all()
-      .map(row => ({ list: liveTitle(row.title, row.deletedAt), asOwner: row.fromOwner, body: row.body, writtenAt: iso(row.writtenAt) })),
+      .map(row => ({ list: liveTitle(row.title, row.deletedAt), asOwner: row.fromOwner, body: row.body, writtenAt: iso(row.writtenAt), editedAt: iso(row.editedAt) })),
     visitedLists: db.select({ title: lists.title, deletedAt: lists.deletedAt, openedAt: listVisits.openedAt })
       .from(listVisits).innerJoin(lists, eq(lists.id, listVisits.listId))
       .where(eq(listVisits.userId, userId)).orderBy(asc(listVisits.openedAt)).all()

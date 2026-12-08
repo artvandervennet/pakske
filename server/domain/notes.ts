@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, ne } from 'drizzle-orm'
 import { keptForBuyers, leftListAt } from '../../shared/utils/kept-for-buyers'
 import type { Db } from '../db/client'
 import { listOwners, notes, purchases, wishOwners } from '../db/schema'
@@ -33,4 +33,12 @@ export function addNote(db: Db, token: string, wishId: number, userId: number, b
 export function deleteNote(db: Db, noteId: string, userId: number): void {
   const row = db.delete(notes).where(and(eq(notes.id, noteId), eq(notes.userId, userId))).returning({ id: notes.id }).get()
   if (!row) throw new DomainError('not_found')
+}
+
+export function editNote(db: Db, noteId: string, userId: number, body: string): void {
+  db.transaction((tx) => {
+    const own = and(eq(notes.id, noteId), eq(notes.userId, userId))
+    if (!tx.select({ id: notes.id }).from(notes).where(own).get()) throw new DomainError('not_found')
+    tx.update(notes).set({ body, editedAt: new Date() }).where(and(own, ne(notes.body, body))).run()
+  }, { behavior: 'immediate' })
 }

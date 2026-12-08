@@ -2,6 +2,8 @@ import type { BuyerWish, ListSection, ListThread, ListView, ThreadMessage, WishV
 
 // Nothing here adds a name or a number the list didn't have, so the page never shows anyone more than the server sent them.
 
+export interface Reworded { id: string, body: string }
+
 export interface WishPending {
   title?: string
   description?: string | null
@@ -12,6 +14,7 @@ export interface WishPending {
   unlinked?: number[]
   notesGone?: string[]
   notesAdded?: BuyerWish['notes']
+  notesEdited?: Reworded[]
   image?: null
 }
 
@@ -33,6 +36,7 @@ export interface ListPending {
   wishesAdded?: WishView[]
   sectionsAdded?: ListSection[]
   messagesAdded?: { thread: string, message: ThreadMessage }[]
+  messagesEdited?: Reworded[]
 }
 
 const has = <T extends object>(pending: T, key: keyof T) => Object.hasOwn(pending, key)
@@ -48,6 +52,12 @@ export function goneFrom(answer: ListView | { movedTo: string } | null, what: { 
 function withoutName(names: string[], name: string, at: number): string[] {
   const index = names[at] === name ? at : names.lastIndexOf(name)
   return index === -1 ? names : names.filter((_, other) => other !== index)
+}
+
+/** Marked edited only when the words differ, as the server does. */
+function reword<T extends { id: string, body: string, edited: boolean }>(row: T, edits: Reworded[]): T {
+  const edit = edits.findLast(one => one.id === row.id)
+  return edit && edit.body !== row.body ? { ...row, body: edit.body, edited: true } : row
 }
 
 function overlayWish(wish: WishView, pending: WishPending): WishView {
@@ -77,6 +87,9 @@ function overlayWish(wish: WishView, pending: WishPending): WishView {
     const known = new Set(wish.role === 'buyer' ? wish.notes.map(note => note.id) : [])
     shown.notes = [...shown.notes, ...pending.notesAdded.filter(note => !known.has(note.id) && !pending.notesGone?.includes(note.id))]
   }
+  if (shown.role === 'buyer' && pending.notesEdited?.length) {
+    shown.notes = shown.notes.map(note => reword(note, pending.notesEdited!))
+  }
   return shown
 }
 
@@ -91,9 +104,10 @@ export function overlayList(
   const wishesAdded = (pending.wishesAdded ?? []).filter(wish => !view.wishes.some(other => other.id === wish.id))
   const sectionsAdded = (pending.sectionsAdded ?? []).filter(section => !view.sections.some(other => other.id === section.id))
   const messagesAdded = pending.messagesAdded ?? []
+  const messagesEdited = pending.messagesEdited ?? []
   if (!has(pending, 'title') && !has(pending, 'note') && !ownersGone.length && !wishes.size && !sections.size
     && !pending.messagesGone?.length && !pending.threadsGone?.length
-    && !wishesAdded.length && !sectionsAdded.length && !messagesAdded.length) return view
+    && !wishesAdded.length && !sectionsAdded.length && !messagesAdded.length && !messagesEdited.length) return view
 
   const shown: ListView = { ...view }
   if (has(pending, 'title')) shown.title = pending.title!
@@ -154,7 +168,7 @@ export function overlayList(
 
   const messagesGone = pending.messagesGone ?? []
   const threadsGone = pending.threadsGone ?? []
-  if (view.threads && (messagesGone.length || threadsGone.length || messagesAdded.length)) {
+  if (view.threads && (messagesGone.length || threadsGone.length || messagesAdded.length || messagesEdited.length)) {
     let threads = view.threads.flatMap((thread): ListThread[] => {
       if (threadsGone.includes(thread.id)) return []
       if (!thread.messages.some(message => messagesGone.includes(message.id))) return [thread]
@@ -171,6 +185,12 @@ export function overlayList(
       const target = threads[at]
       if (!target || target.messages.some(other => other.id === message.id)) continue
       threads = threads.with(at, { ...target, messages: [...target.messages, message] })
+    }
+    if (messagesEdited.length) {
+      threads = threads.map((thread) => {
+        const messages = thread.messages.map(message => reword(message, messagesEdited))
+        return messages.some((message, at) => message !== thread.messages[at]) ? { ...thread, messages } : thread
+      })
     }
     shown.threads = threads
   }
