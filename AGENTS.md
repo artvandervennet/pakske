@@ -11,3 +11,13 @@ Nothing in this repository, or in its pull requests and issues, says that an AI 
 - Code, comments and docs get no such note either.
 
 Claude Code adds the first two by default: leave them off.
+
+## Conventional commits
+
+Every commit subject and every pull request title starts with `feat: `, `fix: ` or `chore: `, then one sentence in the imperative, with a small first letter and no full stop.
+
+- `feat:` adds something a person using the site can do or see.
+- `fix:` repairs something that was wrong for them.
+- `chore:` is everything else: docs, CI, tests, dependencies, tidying up.
+
+No other type and no scope: `fix: keep the scroll bar's colours`, not `fix(ui): …` or `refactor: …`. A `feat` or a `fix` comes with a changeset. A pull request is squashed, so its title is the commit that lands on `main`: CI checks the title and the commits, and a ruleset on `main` refuses a commit that doesn't match.

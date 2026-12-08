@@ -11,7 +11,7 @@ concurrency: release
 
 permissions:
   contents: write # the pull request's branch, the tag and the release page
-  pull-requests: write # the "Version Packages" pull request
+  pull-requests: write # the "chore: version packages" pull request
 
 jobs:
   release:
@@ -39,3 +39,5 @@ jobs:
           # A package script and not the two commands: the action runs this without a shell.
           version-script: pnpm release:version
           publish-script: pnpm changeset publish
+          commit-message: "chore: version packages"
+          pr-title: "chore: version packages"

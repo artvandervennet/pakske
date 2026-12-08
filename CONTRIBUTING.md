@@ -57,12 +57,15 @@ A bug fix comes with the test that would have caught it.
 
 ## Commits and pull requests
 
-A commit subject is one sentence in the imperative that says what changes for the person using the site, not which file changed:
+A commit subject and a pull request title start with `feat: `, `fix: ` or `chore: `, and go on with one sentence in the imperative that says what changes for the person using the site, not which file changed:
 
 ```text
-Let the buttons in an opened wish's head take their own clicks
-Hold a DELETE that sends a body to the same size limit as the rest
+feat: set a budget on someone else's list
+fix: let the buttons in an opened wish's head take their own clicks
+chore: use Gesso 1.10.4
 ```
+
+`feat` adds something people can do or see, `fix` repairs something, and `chore` is everything else (docs, CI, tests, dependencies, tidying up). There is no other type and no scope. A pull request is squashed into one commit named after its title, so CI checks both the title and the commits.
 
 Keep a pull request to one change. Say what it does, why, and how you checked it. A change to what people see gets a screenshot.
 
