@@ -20,4 +20,4 @@ Every commit subject and every pull request title starts with `feat: `, `fix: ` 
 - `fix:` repairs something that was wrong for them.
 - `chore:` is everything else: docs, CI, tests, dependencies, tidying up.
 
-No other type and no scope: `fix: keep the scroll bar's colours`, not `fix(ui): …` or `refactor: …`. A `feat` or a `fix` comes with a changeset. A pull request is squashed, so its title is the commit that lands on `main`: CI checks the title and the commits, and a ruleset on `main` refuses a commit that doesn't match.
+No other type and no scope: `fix: keep the scroll bar's colours`, not `fix(ui): …` or `refactor: …`. A `feat` or a `fix` comes with a changeset. A pull request is squashed, so its title is the commit that lands on `main`: CI checks the title and the commits.
