@@ -50,7 +50,9 @@ const { form, pending, message: failure, errors, run } = useForm(async () => {
 const root = useTemplateRef<HTMLElement>('root')
 const edits = useCommentEdit(() => root.value, (id, text) => changes.editMessage(id, text))
 
-async function remove(id: string) {
+const confirm = useTemplateRef('confirm')
+async function remove(id: string, from: HTMLElement) {
+  if (!await confirm.value?.ask(from)) return
   if (props.owns && props.thread?.messages.length === 1) return emit('removeLast', id)
   failure.value = ''
   sent.value = ''
@@ -89,7 +91,7 @@ async function remove(id: string) {
             class="icon-button"
             :aria-label="t('messages.delete')"
             :title="t('messages.delete')"
-            @click="remove(message.id)"
+            @click="remove(message.id, $event.currentTarget as HTMLElement)"
           >
             <AppIcon name="close" />
           </button>
@@ -100,6 +102,7 @@ async function remove(id: string) {
           :value="message.body"
           :label="t('messages.editLabel')"
           :save-label="t('messages.save')"
+          :cancel-label="t('messages.cancel')"
           :save="(text, saved) => edits.save(message.id, text, saved)"
           :failure="edits.failureOf(message.id)"
           @done="edits.done(message.id, $event)"
@@ -132,5 +135,6 @@ async function remove(id: string) {
         <p class="thread-sent" role="status">{{ sent }}</p>
       </div>
     </form>
+    <ConfirmDialog ref="confirm" :title="t('messages.deleteTitle')" :body="t('messages.deleteBody')" :confirm="t('messages.delete')" />
   </div>
 </template>

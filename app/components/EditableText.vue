@@ -172,6 +172,7 @@ defineExpose({
     if (select) field.value?.select()
   },
   save: () => commit('enter'),
+  cancel: () => (saving.value ? (escapeAfterSave = true) : restore()),
 })
 </script>
 

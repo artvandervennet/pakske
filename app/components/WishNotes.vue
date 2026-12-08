@@ -42,7 +42,9 @@ useRefusedDraft({
 
 const root = useTemplateRef<HTMLElement>('root')
 const edits = useCommentEdit(() => root.value, (id, text) => changes.editNote(props.wish.id, id, text))
-async function remove(id: string) {
+const confirm = useTemplateRef('confirm')
+async function remove(id: string, from: HTMLElement) {
+  if (!await confirm.value?.ask(from)) return
   message.value = ''
   const failed = changes.removeNote(props.wish.id, id)
   const row = root.value?.closest('.wish-row')
@@ -81,7 +83,7 @@ async function remove(id: string) {
             class="icon-button"
             :aria-label="t('notes.delete')"
             :title="t('notes.delete')"
-            @click="remove(note.id)"
+            @click="remove(note.id, $event.currentTarget as HTMLElement)"
           >
             <AppIcon name="close" />
           </button>
@@ -92,6 +94,7 @@ async function remove(id: string) {
           :value="note.body"
           :label="t('notes.editLabel')"
           :save-label="t('notes.save')"
+          :cancel-label="t('notes.cancel')"
           :save="(text, saved) => edits.save(note.id, text, saved)"
           :failure="edits.failureOf(note.id)"
           @done="edits.done(note.id, $event)"
@@ -120,5 +123,6 @@ async function remove(id: string) {
         </art-button>
       </div>
     </form>
+    <ConfirmDialog ref="confirm" :title="t('notes.deleteTitle')" :body="t('notes.deleteBody')" :confirm="t('notes.delete')" />
   </div>
 </template>

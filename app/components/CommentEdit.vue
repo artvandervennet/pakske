@@ -3,6 +3,7 @@ defineProps<{
   value: string
   label: string
   saveLabel: string
+  cancelLabel: string
   save: (text: string, saved: string) => Promise<string | null>
   failure: { text: string, reason: string } | null
 }>()
@@ -28,6 +29,9 @@ const field = useTemplateRef('field')
       <art-button size="s">
         <!-- The press must not take the focus: leaving the field saves too, and would close it under the button. -->
         <button type="button" @mousedown.prevent @click="field?.save()">{{ saveLabel }}</button>
+      </art-button>
+      <art-button variant="quiet" size="s">
+        <button type="button" @mousedown.prevent @click="field?.cancel()">{{ cancelLabel }}</button>
       </art-button>
     </div>
   </div>
