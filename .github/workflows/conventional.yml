@@ -1,0 +1,42 @@
+name: Conventional commits
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: conventional-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  conventional:
+    name: Title and commits start with feat, fix or chore
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      # The title and the subjects come from the pull request: they reach the script as data, never as part of it.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          pattern='^(feat|fix|chore): [^ ].*$'
+          failed=0
+          if ! printf '%s\n' "$TITLE" | grep -Eq "$pattern"; then
+            echo "::error::The pull request title must start with \"feat: \", \"fix: \" or \"chore: \": $TITLE"
+            failed=1
+          fi
+          while IFS= read -r subject; do
+            if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+              echo "::error::A commit subject must start with \"feat: \", \"fix: \" or \"chore: \": $subject"
+              failed=1
+            fi
+          done < <(git log --no-merges --format=%s "$BASE..HEAD")
+          exit "$failed"
