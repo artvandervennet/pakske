@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { notes } from '../server/db/schema'
-import { addNote, deleteNote } from '../server/domain/notes'
+import { getListView } from '../server/domain/list-view'
+import { addNote, deleteNote, editNote } from '../server/domain/notes'
 import { setPurchase } from '../server/domain/purchases'
 import { deleteWish } from '../server/domain/wishes'
-import { addList, addUser, addWishTo, codeOf, makeDb } from './helpers'
+import { addList, addUser, addWishTo, codeOf, makeDb, wishIn } from './helpers'
 
 function setup() {
   const db = makeDb()
@@ -118,5 +119,44 @@ describe('notes between buyers', () => {
     expect(codeOf(() => deleteNote(db, note.id, sis.id))).toBe('not_found')
     expect(codeOf(() => deleteNote(db, 'no-such-note', art.id))).toBe('not_found')
     expect(noteRows()).toHaveLength(1)
+  })
+
+  it('lets the author change their note, and marks it edited', () => {
+    const { db, token, wish, mom, sis, noteRows } = setup()
+    const note = addNote(db, token, wish.id, mom.id, 'Ik neem de blauwe.')
+    const shown = () => {
+      const row = wishIn(getListView(db, token, sis.id), wish.id)
+      return row.role === 'buyer' ? row.notes.map(({ body, edited }) => ({ body, edited })) : []
+    }
+    expect(shown()).toEqual([{ body: 'Ik neem de blauwe.', edited: false }])
+    editNote(db, note.id, mom.id, 'Ik neem de rode.')
+    expect(noteRows()).toEqual([{ userId: mom.id, body: 'Ik neem de rode.' }])
+    expect(shown()).toEqual([{ body: 'Ik neem de rode.', edited: true }])
+  })
+
+  it('does not mark a note edited when the same words are saved again', () => {
+    const { db, token, wish, mom } = setup()
+    const note = addNote(db, token, wish.id, mom.id, 'Ik neem de blauwe.')
+    editNote(db, note.id, mom.id, 'Ik neem de blauwe.')
+    expect(db.select({ editedAt: notes.editedAt }).from(notes).all()).toEqual([{ editedAt: null }])
+  })
+
+  it('answers "not found" to anyone else who edits, and leaves the note as it was', () => {
+    const { db, token, wish, art, mom, sis, noteRows } = setup()
+    const note = addNote(db, token, wish.id, mom.id, 'Geheim')
+    expect(codeOf(() => editNote(db, note.id, art.id, 'Gezien'))).toBe('not_found')
+    expect(codeOf(() => editNote(db, note.id, sis.id, 'Gezien'))).toBe('not_found')
+    expect(codeOf(() => editNote(db, 'no-such-note', art.id, 'Gezien'))).toBe('not_found')
+    expect(noteRows()).toEqual([{ userId: mom.id, body: 'Geheim' }])
+  })
+
+  it('leaves the owner’s list as it was when a note is edited', () => {
+    const { db, token, wish, art, mom } = setup()
+    const note = addNote(db, token, wish.id, mom.id, 'Ik neem de blauwe.')
+    const before = getListView(db, token, art.id)
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.now() + 60_000)
+    editNote(db, note.id, mom.id, 'Ik neem de rode.')
+    expect(getListView(db, token, art.id)).toEqual(before)
   })
 })

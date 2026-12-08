@@ -41,7 +41,10 @@ useRefusedDraft({
 })
 
 const root = useTemplateRef<HTMLElement>('root')
-async function remove(id: string) {
+const edits = useCommentEdit(() => root.value, (id, text) => changes.editNote(props.wish.id, id, text))
+const confirm = useTemplateRef('confirm')
+async function remove(id: string, from: HTMLElement) {
+  if (!await confirm.value?.ask(from)) return
   message.value = ''
   const failed = changes.removeNote(props.wish.id, id)
   const row = root.value?.closest('.wish-row')
@@ -59,19 +62,44 @@ async function remove(id: string) {
       <li v-for="note in wish.notes" :key="changes.keyOf(note.id)" class="note">
         <header>
           <strong>{{ note.mine ? t('purchase.you') : note.author ?? t('purchase.someone') }}</strong>
-          <NuxtTime :datetime="note.createdAt" :locale="locale" date-style="medium" time-style="short" />
+          <span class="note-when">
+            <NuxtTime :datetime="note.createdAt" :locale="locale" date-style="medium" time-style="short" />
+            <span v-if="note.edited">({{ t('notes.edited') }})</span>
+          </span>
+          <button
+            v-if="note.mine && !edits.isOpen(note.id)"
+            type="button"
+            class="icon-button"
+            :data-edits="changes.keyOf(note.id)"
+            :aria-label="t('notes.edit')"
+            :title="t('notes.edit')"
+            @click="edits.start(note.id)"
+          >
+            <AppIcon name="pencil" />
+          </button>
           <button
             v-if="note.mine"
             type="button"
             class="icon-button"
             :aria-label="t('notes.delete')"
             :title="t('notes.delete')"
-            @click="remove(note.id)"
+            @click="remove(note.id, $event.currentTarget as HTMLElement)"
           >
             <AppIcon name="close" />
           </button>
         </header>
-        <p>{{ note.body }}</p>
+        <CommentEdit
+          v-if="note.mine && edits.isOpen(note.id)"
+          :data-edit="changes.keyOf(note.id)"
+          :value="note.body"
+          :label="t('notes.editLabel')"
+          :save-label="t('notes.save')"
+          :cancel-label="t('notes.cancel')"
+          :save="(text, saved) => edits.save(note.id, text, saved)"
+          :failure="edits.failureOf(note.id)"
+          @done="edits.done(note.id, $event)"
+        />
+        <p v-else>{{ note.body }}</p>
       </li>
     </ul>
 
@@ -95,5 +123,6 @@ async function remove(id: string) {
         </art-button>
       </div>
     </form>
+    <ConfirmDialog ref="confirm" :title="t('notes.deleteTitle')" :body="t('notes.deleteBody')" :confirm="t('notes.delete')" />
   </div>
 </template>

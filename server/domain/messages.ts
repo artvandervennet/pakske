@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm'
 import type { ListThread, NoticeKind } from '../../shared/schemas/list'
 import type { Db } from '../db/client'
 import { listMessages, listThreads, lists, notices, users } from '../db/schema'
@@ -73,6 +73,7 @@ export function threadsFor(db: Db, viewerId: number, token: string): ListThread[
     name: users.displayName,
     body: listMessages.body,
     createdAt: listMessages.createdAt,
+    editedAt: listMessages.editedAt,
   }).from(listMessages)
     .innerJoin(listThreads, eq(listThreads.id, listMessages.threadId))
     // Only an owner's name is looked up: the other side's never leaves the table.
@@ -93,9 +94,19 @@ export function threadsFor(db: Db, viewerId: number, token: string): ListThread[
       mine: row.userId === viewerId,
       body: row.body,
       createdAt: row.createdAt.toISOString(),
+      // Whether, not when: an owner reads this without a name, and a time is one more thing to match a person by.
+      edited: row.editedAt !== null,
     })
   }
   return [...threads.values()].reverse()
+}
+
+export function editMessage(db: Db, userId: number, messageId: string, body: string): void {
+  db.transaction((tx) => {
+    const own = and(eq(listMessages.id, messageId), eq(listMessages.userId, userId))
+    if (!tx.select({ id: listMessages.id }).from(listMessages).where(own).get()) throw new DomainError('not_found')
+    tx.update(listMessages).set({ body, editedAt: new Date() }).where(and(own, ne(listMessages.body, body))).run()
+  }, { behavior: 'immediate' })
 }
 
 export function deleteMessage(db: Db, userId: number, messageId: string): void {

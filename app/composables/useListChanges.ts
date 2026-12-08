@@ -10,7 +10,7 @@ export type ChangeFailure = unknown
 
 export const NOT_FOUND = { data: { code: 'not_found' } }
 
-type Draft = Required<Pick<ListPending, 'ownersGone' | 'messagesGone' | 'threadsGone' | 'wishesAdded' | 'sectionsAdded' | 'messagesAdded'>> & ListPending & {
+type Draft = Required<Pick<ListPending, 'ownersGone' | 'messagesGone' | 'threadsGone' | 'wishesAdded' | 'sectionsAdded' | 'messagesAdded' | 'messagesEdited'>> & ListPending & {
   wishes: Map<number, WishPending>
   sections: Map<number, SectionPending>
 }
@@ -105,6 +105,7 @@ export function useListChanges(options: {
       wishesAdded: [],
       sectionsAdded: [],
       messagesAdded: [],
+      messagesEdited: [],
       wishes: new Map(),
       sections: new Map(),
     }
@@ -235,6 +236,20 @@ export function useListChanges(options: {
       wish.notesGone = [...(wish.notesGone ?? []), now(noteId)]
     })
 
+  const going = (key: string) => !!entries.get(key)?.sync.held?.value
+
+  /** A note that is being deleted too counts as edited: the two requests can arrive in either order. */
+  const editNote = (wishId: number, noteId: string, body: string) => change(`note:${now(noteId)}:body`, body.trim(),
+    async value => $fetch(`/api/notes/${await realId(noteId)}`, { method: 'PATCH', body: { body: value } })
+      .catch((error) => {
+        if (!going(`note:${noteId}:gone`) && !going(`note:${now(noteId)}:gone`)) throw error
+        notFoundIsDone(error)
+      }),
+    (draft, value) => {
+      const wish = wishOf(draft, wishId)
+      wish.notesEdited = [...(wish.notesEdited ?? []), { id: now(noteId), body: value }]
+    })
+
   const removeOwner = (ownerId: number) => change(`owner:${ownerId}:gone`, true,
     () => $fetch(`${listUrl()}/owners/${ownerId}`, { method: 'DELETE' }),
     (draft, gone) => {
@@ -286,6 +301,16 @@ export function useListChanges(options: {
     (draft, gone) => {
       if (gone) draft.messagesGone.push(now(messageId))
     }))
+
+  const editMessage = (messageId: string, body: string) => change(`message:${now(messageId)}:body`, body.trim(),
+    async value => $fetch(`/api/messages/${await realId(messageId)}`, { method: 'PATCH', body: { body: value } })
+      .catch((error) => {
+        if (!going(`message:${messageId}:gone`) && !going(`message:${now(messageId)}:gone`)) throw error
+        notFoundIsDone(error)
+      }),
+    (draft, value) => {
+      draft.messagesEdited.push({ id: now(messageId), body: value })
+    })
 
   const removeThread = (threadId: string) => removals.add(change(`thread:${threadId}:gone`, true,
     () => $fetch(`${listUrl()}/threads/${threadId}`, { method: 'DELETE' }),
@@ -355,7 +380,7 @@ export function useListChanges(options: {
 
   function addNote(wishId: number, body: string, about: string): Promise<ChangeFailure | null> {
     const id = temp.text()
-    const note: BuyerWish['notes'][number] = { id, author: user.value?.displayName ?? null, body, createdAt: new Date().toISOString(), mine: true }
+    const note: BuyerWish['notes'][number] = { id, author: user.value?.displayName ?? null, body, createdAt: new Date().toISOString(), mine: true, edited: false }
     return change<typeof note | null>(`added:${id}`, note,
       () => inLine(`notes:${wishId}`, () => adding(id, async () => $fetch<{ id: string }>(`${await wishUrl(wishId)}/notes`, { method: 'POST', body: { body } }))),
       (draft, value) => {
@@ -375,7 +400,7 @@ export function useListChanges(options: {
   function sendMessage(body: string, thread?: string): Promise<ChangeFailure | null> {
     const id = temp.text()
     const fromOwner = thread !== undefined
-    const message: ThreadMessage = { id, fromOwner, owner: fromOwner ? user.value?.displayName ?? null : null, mine: true, body, createdAt: new Date().toISOString() }
+    const message: ThreadMessage = { id, fromOwner, owner: fromOwner ? user.value?.displayName ?? null : null, mine: true, body, createdAt: new Date().toISOString(), edited: false }
     type Sent = { thread: string, message: ThreadMessage }
     // The deletes on their way now, not later ones: this message's own delete waits for its id.
     const deletesBefore = removals.before()
@@ -402,11 +427,14 @@ export function useListChanges(options: {
   }
 
   const cardErrors = reactive(new Map<number, string>())
+  // Kept here, not in the component: the wish can be folded before the server answers.
+  const refusedEdits = reactive(new Map<RowId, { text: string, reason: string }>())
 
   return {
     list,
     servedAt,
     cardErrors,
+    refusedEdits,
     drafts,
     refused,
     renameList,
@@ -417,11 +445,13 @@ export function useListChanges(options: {
     removeWishes,
     unlinkOwner,
     removeNote,
+    editNote,
     removeOwner,
     renameSection,
     foldSection,
     deleteSection,
     removeMessage,
+    editMessage,
     removeThread,
     addWish,
     addSection,

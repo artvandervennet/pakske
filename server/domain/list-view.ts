@@ -104,7 +104,7 @@ function buyerWishes(
     .orderBy(asc(purchases.createdAt), asc(purchases.id))
     .all()
   const written = db
-    .select({ id: notes.id, wishId: notes.wishId, userId: notes.userId, author: users.displayName, body: notes.body, createdAt: notes.createdAt })
+    .select({ id: notes.id, wishId: notes.wishId, userId: notes.userId, author: users.displayName, body: notes.body, createdAt: notes.createdAt, editedAt: notes.editedAt })
     .from(notes)
     .leftJoin(users, eq(users.id, notes.userId))
     .where(inArray(notes.wishId, ids))
@@ -133,6 +133,7 @@ function buyerWishes(
         body: n.body,
         createdAt: n.createdAt.toISOString(),
         mine: n.userId === viewerId,
+        edited: n.editedAt !== null,
       })),
     }]
   })

@@ -63,8 +63,10 @@ async function onFile() {
   }
 }
 
-async function remove() {
+const confirm = useTemplateRef('confirm')
+async function remove(from: HTMLElement) {
   if (busy.value || removing.value) return
+  if (!await confirm.value?.ask(from)) return
   removing.value = true
   error.value = ''
   status.value = t('settings.pictureRemoved')
@@ -97,12 +99,13 @@ async function remove() {
           </button>
         </art-button>
         <art-button v-if="picture" variant="quiet" size="s">
-          <button type="button" :aria-disabled="busy || undefined" @click="remove">{{ t('settings.pictureRemove') }}</button>
+          <button type="button" :aria-disabled="busy || undefined" @click="remove($event.currentTarget as HTMLElement)">{{ t('settings.pictureRemove') }}</button>
         </art-button>
       </div>
       <input ref="input" type="file" accept="image/*" class="visually-hidden" tabindex="-1" aria-hidden="true" @change="onFile">
       <p v-if="error" class="form-message" role="alert">{{ error }}</p>
       <p class="visually-hidden" role="status">{{ status }}</p>
     </div>
+    <ConfirmDialog ref="confirm" :title="t('settings.pictureRemoveTitle')" :body="t('settings.pictureRemoveBody')" :confirm="t('settings.pictureRemove')" />
   </div>
 </template>
