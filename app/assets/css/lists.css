@@ -57,7 +57,8 @@
 .bought-box:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .bought-box input:focus-visible { outline: none; }
 .bought-word { padding-inline-end: var(--space-1); }
-.given-row > art-tape + .bought-box { margin-inline-start: 0; }
+.given-row > art-tape + .bought-box, .given-row > .icon-button + .bought-box { margin-inline-start: 0; }
+.given-row > .icon-button { margin-inline-start: auto; margin-block: calc(var(--space-2) * -1); color: var(--ink-muted); }
 /* On a phone the word would push the box under the gift's name: the box alone stays beside it,
    and the word stands once above each person's boxes, as the title of their column. */
 .bought-title { display: none; flex: none; font-size: var(--step--1); font-weight: var(--weight-medium); color: var(--ink-muted); }
@@ -70,6 +71,8 @@
   .given-row > art-tape + .bought-box { margin-inline-start: auto; }
   .given > .tabs { gap: var(--space-4); }
 }
+.own-gift-add { margin-block-start: var(--space-6); }
+.given > .quick-add { margin-block-start: var(--space-2); }
 
 .row.picking > .tick-box { margin: calc(var(--space-2) * -1); margin-inline-end: calc(var(--space-3) * -1); }
 .row.picking label { cursor: pointer; }

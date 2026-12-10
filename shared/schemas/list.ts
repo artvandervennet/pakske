@@ -189,6 +189,17 @@ export interface GivenGroup {
   wishes: GivenWish[]
 }
 
+export interface OwnGift {
+  id: number
+  title: string
+  forName: string
+  inHand: boolean
+}
+
+export interface GivingGroup extends GivenGroup {
+  own: OwnGift[]
+}
+
 export const HOME_LISTS = 5
 
 export interface HomeView {
@@ -196,7 +207,7 @@ export interface HomeView {
   ownedTotal: number
   opened: OpenedList[]
   openedTotal: number
-  given: GivenGroup[]
+  given: GivingGroup[]
   santa: SantaGroupRow[]
 }
 

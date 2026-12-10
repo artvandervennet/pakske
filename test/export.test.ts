@@ -6,6 +6,7 @@ import { answerRequest, askFriend, setShownTo } from '../server/domain/friends'
 import { changeList } from '../server/domain/lists'
 import { sendMessage } from '../server/domain/messages'
 import { addNote } from '../server/domain/notes'
+import { addOwnGift } from '../server/domain/own-gifts'
 import { setInHand, setPurchase } from '../server/domain/purchases'
 import { createGroup, drawNames, joinGroup } from '../server/domain/santa'
 import { setPicture } from '../server/domain/users'
@@ -29,6 +30,7 @@ function setup() {
   rememberList(db, mom.id, token)
   setPurchase(db, token, sokken.id, mom.id, 1, true)
   setInHand(db, sokken.id, mom.id, true)
+  addOwnGift(db, mom.id, { title: 'Sjaal', forName: 'Oma', inHand: false })
   addNote(db, token, sokken.id, mom.id, 'Maat 43.')
   const { thread } = sendMessage(db, mom.id, token, 'Welke kleur?')
   sendMessage(db, art.id, token, 'Blauw.', thread)
@@ -96,6 +98,7 @@ describe('the copy of an account\'s data', () => {
     const { db, mom } = setup()
     const copy = exportAccount(db, mom.id)
     expect(copy.giving).toMatchObject([{ wish: 'Sokken', quantity: 1, anonymous: true, bought: true }])
+    expect(copy.ownGifts).toMatchObject([{ title: 'Sjaal', for: 'Oma', bought: false }])
     expect(copy.notes).toMatchObject([{ wish: 'Sokken', body: 'Maat 43.' }])
     expect(copy.messages).toMatchObject([{ list: 'Kerst', asOwner: false, body: 'Welke kleur?' }])
     expect(copy.friendRequests.received).toMatchObject([{ from: 'Art', declined: true }])
@@ -106,7 +109,9 @@ describe('the copy of an account\'s data', () => {
     const copy = exportAccount(db, art.id)
     const text = JSON.stringify(copy)
     expect(copy.giving).toEqual([])
+    expect(copy.ownGifts).toEqual([])
     expect(copy.notes).toEqual([])
+    expect(text).not.toContain('Sjaal')
     expect(text).not.toContain('Maat 43.')
     expect(text).not.toContain('Welke kleur?')
   })

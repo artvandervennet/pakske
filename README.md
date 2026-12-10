@@ -13,7 +13,7 @@ Built with Nuxt 4 and [Gesso](https://github.com/artvandervennet/gesso), in Dutc
 
 - **Lists behind a link.** No page lists other people's lists; the link is the only way in.
 - **Giving without spoiling it.** Buyers see who gives what and can write notes to each other. A wish's owners never see purchases or notes. [Who sees what](docs/who-sees-what.md) has the rules, how the server keeps them, and the one limit.
-- **What you give, in one place.** The home page lists everything you ticked, under the name of who it is for. You mark what you have bought and see what is still to buy.
+- **What you give, in one place.** The home page lists everything you ticked, under the name of who it is for. You mark what you have bought, see what is still to buy, and write down gifts that are on no list.
 - **Giving anonymously.** A buyer can give without their name, per wish or as their account's default.
 - **Asking without giving it away.** Anyone who opened a list can write to its owners, who read the message without a name and answer with theirs.
 - **One, several or without a limit.** A wish asks for a number, and each buyer takes their share of it.

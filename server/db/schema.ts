@@ -112,6 +112,19 @@ export const purchases = sqliteTable('purchases', {
   check('purchases_quantity_check', sql`${t.quantity} >= 1`),
 ])
 
+// What someone gives that is on no list, written down for themselves. The name is words, not an
+// account: the person it is for may have none, and is never told.
+export const ownGifts = sqliteTable('own_gifts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  forName: text('for_name').notNull(),
+  inHand: integer('in_hand', { mode: 'boolean' }).notNull().default(false),
+  createdAt: createdAt(),
+}, t => [
+  index('own_gifts_user_idx').on(t.userId),
+])
+
 export const notes = sqliteTable('notes', {
   // Random, not sequential: a gap in a sequence would tell an owner that notes were written
   // somewhere they can't look.

@@ -222,6 +222,12 @@ export const purchaseInput = z.object({ quantity: amount, anonymous: z.boolean('
 
 export const inHandInput = z.strictObject({ inHand: z.boolean('invalid') })
 
+export const ownGiftInput = z.strictObject({
+  title: requiredText(WISH_TITLE_MAX),
+  forName: requiredText(60),
+  inHand: z.boolean('invalid').default(true),
+})
+
 export const noteInput = z.object({ body: requiredText(1000) })
 
 export const messageInput = z.strictObject({
