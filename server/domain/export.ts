@@ -75,10 +75,10 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
           addedAt: iso(addedAt),
         })),
     })),
-    giving: db.select({ title: wishes.title, quantity: purchases.quantity, anonymous: purchases.anonymous, since: purchases.createdAt })
+    giving: db.select({ title: wishes.title, quantity: purchases.quantity, anonymous: purchases.anonymous, inHand: purchases.inHand, since: purchases.createdAt })
       .from(purchases).innerJoin(wishes, eq(wishes.id, purchases.wishId))
       .where(eq(purchases.userId, userId)).orderBy(asc(purchases.id)).all()
-      .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, since: iso(row.since) })),
+      .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, bought: row.inHand, since: iso(row.since) })),
     notes: db.select({ title: wishes.title, body: notes.body, writtenAt: notes.createdAt, editedAt: notes.editedAt })
       .from(notes).innerJoin(wishes, eq(wishes.id, notes.wishId))
       .where(eq(notes.userId, userId)).orderBy(asc(notes.createdAt)).all()

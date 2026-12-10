@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { answerRequest, askFriend, listRequests, setShownToOne } from '../server/domain/friends'
 import { deleteList, ownedListId, relinkList } from '../server/domain/lists'
 import { putOnList } from '../server/domain/placement'
-import { listGiven, removePurchase, setPurchase } from '../server/domain/purchases'
+import { listGiven, removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
 import { deleteUser } from '../server/domain/users'
 import { forgetList, rememberList } from '../server/domain/visits'
 import { deleteWish } from '../server/domain/wishes'
 import { KEPT_FOR_BUYERS_DAYS } from '../shared/utils/kept-for-buyers'
-import { addList, addUser, addWishTo, makeDb } from './helpers'
+import { addList, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -46,7 +46,7 @@ describe('what someone gives, on their home page', () => {
     setPurchase(db, kerst, plugs.id, mom.id, 2)
     expect(listGiven(db, mom.id)).toEqual([{
       names: ['Art'],
-      wishes: [{ id: plugs.id, title: 'Slimme stekkers', image: null, mine: 2, quantity: 3, token: kerst, listTitle: 'Kerst', removed: false }],
+      wishes: [{ id: plugs.id, title: 'Slimme stekkers', image: null, mine: 2, inHand: false, quantity: 3, token: kerst, listTitle: 'Kerst', removed: false }],
     }])
   })
 
@@ -90,6 +90,58 @@ describe('what someone gives, on their home page', () => {
     later()
     setPurchase(db, second, socks.id, mom.id, 1)
     expect(outline(listGiven(db, mom.id))).toEqual([[['Art'], ['Sokken']], [['Art'], ['Slimme stekkers']]])
+  })
+})
+
+describe('what is bought already', () => {
+  const marks = (groups: ReturnType<typeof listGiven>) => groups.flatMap(group => group.wishes.map(wish => [wish.title, wish.inHand]))
+
+  it('is marked by the person who gives it, and unmarked again', () => {
+    const { db, mom, kerst, plugs, book } = setup()
+    setPurchase(db, kerst, plugs.id, mom.id, 1)
+    later()
+    setPurchase(db, kerst, book.id, mom.id, 1)
+    setInHand(db, book.id, mom.id, true)
+    expect(marks(listGiven(db, mom.id))).toEqual([['Boek', true], ['Slimme stekkers', false]])
+    setInHand(db, book.id, mom.id, false)
+    expect(marks(listGiven(db, mom.id))).toEqual([['Boek', false], ['Slimme stekkers', false]])
+  })
+
+  it('is each person\'s own: one buyer\'s mark says nothing about another\'s', () => {
+    const { db, mom, sis, kerst, plugs } = setup()
+    rememberList(db, sis.id, kerst)
+    setPurchase(db, kerst, plugs.id, mom.id, 1)
+    setPurchase(db, kerst, plugs.id, sis.id, 1)
+    setInHand(db, plugs.id, mom.id, true)
+    expect(marks(listGiven(db, mom.id))).toEqual([['Slimme stekkers', true]])
+    expect(marks(listGiven(db, sis.id))).toEqual([['Slimme stekkers', false]])
+  })
+
+  it('is refused for a wish the person doesn\'t give', () => {
+    const { db, mom, sis, kerst, plugs } = setup()
+    setPurchase(db, kerst, plugs.id, mom.id, 1)
+    expect(codeOf(() => setInHand(db, plugs.id, sis.id, true))).toBe('not_found')
+    expect(codeOf(() => setInHand(db, 999, mom.id, true))).toBe('not_found')
+  })
+
+  it('stays when they give fewer or change how they give, and goes when they give more', () => {
+    const { db, mom, kerst, plugs } = setup()
+    setPurchase(db, kerst, plugs.id, mom.id, 2)
+    setInHand(db, plugs.id, mom.id, true)
+    setPurchase(db, kerst, plugs.id, mom.id, 1)
+    setPurchase(db, kerst, plugs.id, mom.id, 1, true)
+    expect(marks(listGiven(db, mom.id))).toEqual([['Slimme stekkers', true]])
+    setPurchase(db, kerst, plugs.id, mom.id, 3)
+    expect(marks(listGiven(db, mom.id))).toEqual([['Slimme stekkers', false]])
+  })
+
+  it('goes with the tick, so a wish ticked again starts unmarked', () => {
+    const { db, mom, kerst, plugs } = setup()
+    setPurchase(db, kerst, plugs.id, mom.id, 1)
+    setInHand(db, plugs.id, mom.id, true)
+    removePurchase(db, kerst, plugs.id, mom.id)
+    setPurchase(db, kerst, plugs.id, mom.id, 1)
+    expect(marks(listGiven(db, mom.id))).toEqual([['Slimme stekkers', false]])
   })
 })
 

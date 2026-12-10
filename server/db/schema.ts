@@ -103,6 +103,8 @@ export const purchases = sqliteTable('purchases', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   quantity: integer('quantity').notNull(),
   anonymous: integer('anonymous', { mode: 'boolean' }).notNull().default(false),
+  // The buyer's own mark that they have it at home. Only their home page reads it.
+  inHand: integer('in_hand', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, t => [
