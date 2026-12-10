@@ -1,18 +1,34 @@
 <script setup lang="ts">
 defineProps<{ title: string, checked: boolean }>()
-defineEmits<{ mark: [inHand: boolean] }>()
+const emit = defineEmits<{ mark: [inHand: boolean] }>()
 
 const { t } = useI18n()
+
+// The same landing and lifting as the tick on a wish.
+const root = useTemplateRef<HTMLElement>('root')
+const { motion, mark, onAnimationDone } = useTickMotion(() => root.value)
+
+function onChange(event: Event) {
+  const inHand = (event.target as HTMLInputElement).checked
+  emit('mark', inHand)
+  mark(inHand ? 0 : 1, inHand ? 1 : 0)
+}
 </script>
 
 <template>
-  <label class="bought-box">
+  <label
+    ref="root"
+    class="bought-box"
+    :data-tick="motion ?? undefined"
+    @animationend="onAnimationDone"
+    @animationcancel="onAnimationDone"
+  >
     <span class="tick-box drawn">
       <input
         type="checkbox"
         :checked="checked"
         :aria-label="t('home.boughtOf', { title })"
-        @change="$emit('mark', ($event.target as HTMLInputElement).checked)"
+        @change="onChange"
       >
       <AppIcon name="check" />
     </span>

@@ -280,6 +280,23 @@ export function groupListIds(db: Db, userId: number): Set<number> {
 
 const drawnBy = (userId: number) => and(eq(santaMembers.userId, userId), isNotNull(santaMembers.givesTo))
 
+/**
+ * Whom this person drew: the group it was in, and the list that person put in it. Like every
+ * read of `givesTo`, only for the person themselves.
+ */
+export function listDrawn(db: Db, userId: number): { id: number, name: string, list: { id: number, token: string, title: string } | null }[] {
+  return db.select({ groupId: santaMembers.groupId, givesTo: santaMembers.givesTo })
+    .from(santaMembers)
+    .innerJoin(santaGroups, eq(santaGroups.id, santaMembers.groupId))
+    .where(drawnBy(userId))
+    .orderBy(desc(santaMembers.joinedAt), desc(santaGroups.id))
+    .all()
+    .flatMap(({ groupId, givesTo }) => {
+      const drew = membersOf(db, groupId).find(member => member.userId === givesTo)
+      return drew ? [{ id: drew.userId, name: drew.name, list: listOf(db, drew.userId, drew.listId) }] : []
+    })
+}
+
 export function drewAnOwnerOf(db: Db, userId: number, wishId: number): boolean {
   return db.select({ userId: wishOwners.userId }).from(santaMembers)
     .innerJoin(wishOwners, eq(wishOwners.userId, santaMembers.givesTo))

@@ -200,6 +200,30 @@ export interface GivingGroup extends GivenGroup {
   own: OwnGift[]
 }
 
+export interface ListLink {
+  token: string
+  title: string
+}
+
+/**
+ * Someone the person may still look for a present for: an account with a list on their page
+ * or whom they drew, or a name they added themselves.
+ */
+export type ToFindPerson =
+  | { kind: 'person', id: number, name: string, lists: ListLink[] }
+  | { kind: 'name', id: number, name: string }
+
+export interface SkippedPerson {
+  id: number
+  name: string
+}
+
+export interface ToFind {
+  people: ToFindPerson[]
+  /** Whom they took off, who would be in `people` otherwise: to put back by name. */
+  skipped: SkippedPerson[]
+}
+
 export const HOME_LISTS = 5
 
 export interface HomeView {
@@ -208,6 +232,7 @@ export interface HomeView {
   opened: OpenedList[]
   openedTotal: number
   given: GivingGroup[]
+  toFind: ToFind
   santa: SantaGroupRow[]
 }
 

@@ -170,6 +170,19 @@ req mom PUT "/api/home/gifts/$GIFT" '{"inHand":false}'; check "mom says she hasn
 req mom DELETE "/api/home/gifts/$GIFT"; check "… and deletes it" 204
 req mom PUT "/api/home/given/$SOCKS" '{"inHand":false}'; check "mom takes the mark off the socks" 204
 
+echo "── who someone still looks for a present for"
+req mom POST /api/home/to-find/names '{"name":"Oma"}'; check "mom adds a name of her own" 201; NAME=$(json .id)
+req mom POST /api/home/to-find/names '{"name":" oma "}'; same "… which is kept once, whatever the capitals" ".id" "$NAME"
+req mom POST /api/home/to-find/names '{"name":""}'; check "a name can't be empty" 422
+req mom GET /api/home; same "… and it is on her page" ".toFind.people.filter(p=>p.kind==='name').map(p=>p.name).join(', ')" "Oma"
+req art GET /api/home; same "art's page has none of it" ".toFind.people.filter(p=>p.kind==='name').length" 0
+req art DELETE "/api/home/to-find/names/$NAME"; check "art cannot take mom's name off" 404
+req mom PUT "/api/home/to-find/skipped/999999"; check "nobody is taken off who isn't on the page" 404
+req anon POST /api/home/to-find/names '{"name":"Oma"}'; check "a visitor keeps no names" 401
+req mom DELETE "/api/home/to-find/skipped/999999"; check "putting back someone who isn't off is fine" 204
+req anon DELETE "/api/home/to-find/skipped/1"; check "a visitor puts nobody back" 401
+req mom DELETE "/api/home/to-find/names/$NAME"; check "mom takes the name off" 204
+
 echo "── two buyers at the same moment"
 req art POST "/api/lists/$TOKEN/wishes" '{"title":"Laatste exemplaar","quantity":1}'; LAST=$(json .id)
 for who in mom sis; do

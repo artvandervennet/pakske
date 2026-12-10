@@ -8,32 +8,11 @@ const { t } = useI18n()
 const countId = computed(() => `wish-${props.wish.id}-tick-count`)
 const own = computed(() => props.wish.role === 'owner')
 
-const motion = ref<'on' | 'off' | 'up' | null>(null)
-const was = ref(0)
 const root = useTemplateRef<HTMLElement>('root')
+const { motion, was, mark: move, still, onAnimationDone } = useTickMotion(() => root.value)
+const mark = (before: number) => move(before, props.tick.mine)
 
-const moving = () => root.value?.getAnimations({ subtree: true })
-  .some(animation => animation instanceof CSSAnimation && animation.playState === 'running') ?? false
-
-async function mark(before: number) {
-  const after = props.tick.mine
-  if (after === before) return
-  was.value = before
-  motion.value = after === 0 ? 'off' : before === 0 ? 'on' : 'up'
-  await nextTick()
-  if (!moving()) motion.value = null
-}
-
-watch(() => props.tick.rollbacks, () => {
-  motion.value = null
-})
-
-// For both `animationend` and `animationcancel`. The box and its check end at different times,
-// and a second press cancels the first motion while the next one still needs the mark, so it
-// goes only once nothing in the tick is moving any more.
-function onAnimationDone() {
-  if (!moving()) motion.value = null
-}
+watch(() => props.tick.rollbacks, still)
 
 // The box shows the tick's number, which mostly changes at the press itself: then the browser's
 // own toggle is that change. When it doesn't (before hydration, nothing left to take, or an

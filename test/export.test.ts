@@ -9,6 +9,7 @@ import { addNote } from '../server/domain/notes'
 import { addOwnGift } from '../server/domain/own-gifts'
 import { setInHand, setPurchase } from '../server/domain/purchases'
 import { createGroup, drawNames, joinGroup } from '../server/domain/santa'
+import { addToFindName, takeOffToFind } from '../server/domain/to-find'
 import { setPicture } from '../server/domain/users'
 import { addSection } from '../server/domain/sections'
 import { rememberList } from '../server/domain/visits'
@@ -50,6 +51,9 @@ function setup() {
   joinGroup(db, lotte.id, group, null)
   joinGroup(db, mom.id, group, null)
   drawNames(db, art.id, group)
+
+  addToFindName(db, lotte.id, 'Opa')
+  takeOffToFind(db, lotte.id, art.id)
   return { db, art, lotte, mom, token }
 }
 
@@ -104,6 +108,11 @@ describe('the copy of an account\'s data', () => {
     expect(copy.friendRequests.received).toMatchObject([{ from: 'Art', declined: true }])
   })
 
+  it('holds whom the person still looks for a present for: the names they added and whom they took off', () => {
+    const { db, lotte } = setup()
+    expect(exportAccount(db, lotte.id).stillToFind).toMatchObject({ names: [{ name: 'Opa' }], takenOff: [{ name: 'Art' }] })
+  })
+
   it('tells an owner nothing about who gives their wishes or who wrote to them', () => {
     const { db, art } = setup()
     const copy = exportAccount(db, art.id)
@@ -112,6 +121,8 @@ describe('the copy of an account\'s data', () => {
     expect(copy.ownGifts).toEqual([])
     expect(copy.notes).toEqual([])
     expect(text).not.toContain('Sjaal')
+    expect(copy.stillToFind).toEqual({ names: [], takenOff: [] })
+    expect(text).not.toContain('Opa')
     expect(text).not.toContain('Maat 43.')
     expect(text).not.toContain('Welke kleur?')
   })

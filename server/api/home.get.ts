@@ -2,8 +2,9 @@ import { HOME_LISTS, type HomeView } from '../../shared/schemas/list'
 import { withOwnGifts } from '../../shared/utils/giving'
 import { listOwnedLists } from '../domain/lists'
 import { listOwnGifts } from '../domain/own-gifts'
-import { listGiven } from '../domain/purchases'
+import { listGivenTo } from '../domain/purchases'
 import { listGroups } from '../domain/santa'
+import { listToFind } from '../domain/to-find'
 import { describeLists, listOthersLists } from '../domain/visits'
 
 export default defineEventHandler(async (event): Promise<HomeView> => {
@@ -11,12 +12,16 @@ export default defineEventHandler(async (event): Promise<HomeView> => {
   const db = useDb()
   const owned = userId === null ? [] : listOwnedLists(db, userId)
   const opened = userId === null ? describeLists(db, readOpened(event)) : listOthersLists(db, userId)
+  // The accounts each group is for stay here: the page gets the names.
+  const givenTo = userId === null ? [] : listGivenTo(db, userId)
+  const gifts = userId === null ? [] : listOwnGifts(db, userId)
   return {
     owned: owned.slice(0, HOME_LISTS),
     ownedTotal: owned.length,
     opened: opened.slice(0, HOME_LISTS),
     openedTotal: opened.length,
-    given: userId === null ? [] : withOwnGifts(listGiven(db, userId), listOwnGifts(db, userId)),
+    given: withOwnGifts(givenTo.map(({ names, wishes }) => ({ names, wishes })), gifts),
+    toFind: userId === null ? { people: [], skipped: [] } : listToFind(db, userId, givenTo, gifts),
     santa: userId === null ? [] : listGroups(db, userId),
   }
 })

@@ -752,16 +752,16 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 .wish-title-edit .inline-edit { font: var(--weight-bold) var(--step-0)/1.3 var(--font-body); }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.wish-group-body, .wish-details) { grid-template-rows: 1fr; }
-  :is(.wish-group-body[hidden], .wish-group-body[data-fold="closing"], .wish-row[data-fold="closing"] > .wish-details) { grid-template-rows: 0fr; }
+  :is(.wish-group-body, .wish-details, .given-body) { grid-template-rows: 1fr; }
+  :is(:is(.wish-group-body, .given-body):is([hidden], [data-fold="closing"]), .wish-row[data-fold="closing"] > .wish-details) { grid-template-rows: 0fr; }
   @starting-style {
-    :is(.wish-group-body[data-fold="opening"], .wish-row[data-fold="opening"] > .wish-details) { grid-template-rows: 0fr; }
+    :is(:is(.wish-group-body, .given-body)[data-fold="opening"], .wish-row[data-fold="opening"] > .wish-details) { grid-template-rows: 0fr; }
   }
-  :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) {
+  :is(:is(.wish-group-body, .given-body)[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) {
     display: grid;
     transition: grid-template-rows var(--dur-fold) var(--ease-brush);
   }
-  :is(.wish-group-body[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) > * { min-block-size: 0; overflow: clip; }
+  :is(:is(.wish-group-body, .given-body)[data-fold], .wish-row[data-fold] > .wish-details):not([hidden]) > * { min-block-size: 0; overflow: clip; }
   .wish-row[data-fold] {
     transition-property: margin, background-color, box-shadow, border-radius, border-width;
     transition-duration: var(--dur-fold);
@@ -790,10 +790,15 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
     display: grid;
     place-items: center;
   }
+  /* A lower number comes up from below, as above. A higher one rolls the other way: it drops
+     in from above, and the one before leaves below. */
+  :is([data-tick="on"], [data-tick="up"]) .tick-count-figure { animation-name: tick-roll-down; }
+  :is([data-tick="on"], [data-tick="up"]) .tick-count-figure::after { inset: 100% 0 -100%; }
   @keyframes tick-land { from { scale: 0.8; } }
   @keyframes tick-press { from { scale: 0.9; } }
   @keyframes tick-draw { from { stroke-dashoffset: 22; } }
   @keyframes tick-roll { from { translate: 0 100%; } }
+  @keyframes tick-roll-down { from { translate: 0 -100%; } }
 }
 
 .wish-details { container-type: inline-size; }
