@@ -74,7 +74,13 @@ export function useLongPress(target: Ref<HTMLElement | null>, options: {
   }
 
   function onContextMenu(event: Event) {
-    if (options.enabled() && rowOf(event.target as Element) !== null) event.preventDefault()
+    if (!options.enabled() || rowOf(event.target as Element) === null) return
+    // A name that is selected keeps its menu: that is where a mouse finds "Copy". A finger
+    // can't select the name of a row it can move, so the menu of a long press still stays away.
+    const title = (event.target as Element).closest('.wish-title')
+    const selection = window.getSelection()
+    if (title && selection && !selection.isCollapsed && selection.containsNode(title, true)) return
+    event.preventDefault()
   }
 
   // The list can appear after the page mounts (its first wish), so its listeners follow the ref.
