@@ -61,6 +61,23 @@ const details = useTemplateRef<HTMLElement>('details')
 const { motion, press, onTransitionDone } = useFoldMotion({ shown: () => props.open, part: () => details.value, stop: () => !!props.editMode })
 const shown = computed(() => props.open || motion.value === 'closing')
 
+// A drag that selects the name ends in a click too. The row stays as it is then: opening it
+// would replace the head, and the selection with it. Only the press that began on the name
+// counts, so a selection that is still there doesn't keep the rest of the row from opening,
+// and a key press always opens.
+let pressedOnTitle = false
+function onTogglePress(event: PointerEvent) {
+  pressedOnTitle = (event.target as Element).closest('.wish-title') !== null
+}
+function onToggleClick(event: MouseEvent) {
+  const selecting = pressedOnTitle && event.detail > 0
+  pressedOnTitle = false
+  const selection = window.getSelection()
+  const title = toggleButton.value?.querySelector('.wish-title')
+  if (selecting && title && selection && !selection.isCollapsed && selection.containsNode(title, true)) return
+  toggle()
+}
+
 async function toggle() {
   if (isTemp(props.wish.id)) {
     if ((await listChanges.real(props.wish.id)) === null) return
@@ -140,7 +157,8 @@ defineExpose({ settle })
         class="wish-toggle"
         aria-expanded="false"
         :aria-controls="detailsId"
-        @click="toggle"
+        @pointerdown="onTogglePress"
+        @click="onToggleClick"
       >
         <span class="wish-title">{{ wish.title }}</span>
         <span v-if="line" class="wish-line">{{ line }}</span>

@@ -412,6 +412,15 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 .wish-toggle::after { content: ""; position: absolute; inset: 0; }
 .wish-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .wish-title { font-weight: var(--weight-medium); hyphens: auto; hyphenate-limit-chars: 12 4 4; overflow-wrap: anywhere; }
+/* A wish's name can be selected, to copy it: it lies over the row's press target, as wide as
+   its words, and a press on it still opens the row. */
+button.wish-toggle > .wish-title {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  -webkit-user-select: text;
+  user-select: text;
+}
 .wish-chevron {
   flex: none;
   display: grid;
@@ -705,6 +714,9 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
   min-block-size: 2.75rem;
 }
 .wish-card-title {
+  /* Over the fold button's press target, so the name can be selected. */
+  position: relative;
+  z-index: 1;
   font: var(--weight-bold) var(--step-0)/1.3 var(--font-body);
   letter-spacing: 0;
   overflow-wrap: anywhere;
@@ -1276,6 +1288,11 @@ html:has(.joint-bar) art-header::part(drips) { display: none; }
   -webkit-touch-callout: none;
 }
 .wish-list.manageable .wish-head :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+/* Holding a finger on a row of your own list moves it, so there the name isn't selected: the
+   opened wish has it as a field. A mouse selects by dragging, which a long press never is. */
+@media (pointer: coarse) {
+  .wish-list.manageable button.wish-toggle > .wish-title { -webkit-user-select: none; user-select: none; }
+}
 .wish-list.manageable .wish-head img { -webkit-user-drag: none; }
 
 .wish-handle {
