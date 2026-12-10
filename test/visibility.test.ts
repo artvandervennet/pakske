@@ -6,7 +6,7 @@ import { changeList, deleteList, listOwnedLists, ownedListId, relinkList } from 
 import { addNote, editNote } from '../server/domain/notes'
 import { listNotices } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
-import { removePurchase, setPurchase } from '../server/domain/purchases'
+import { removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
 import { undoLink } from '../server/domain/undo'
 import { createUser } from '../server/domain/users'
@@ -51,6 +51,7 @@ function world(buyersActive: boolean) {
     setPurchase(db, token, plugs.id, sis.id, 1)
     setPurchase(db, token, book.id, sis.id, 2)
     setPurchase(db, token, socks.id, mom.id, 1)
+    setInHand(db, socks.id, mom.id, true)
     addNote(db, token, plugs.id, mom.id, 'Ik neem er een.')
     const written = addNote(db, token, socks.id, sis.id, 'Gekocht!')
     vi.advanceTimersByTime(60_000)

@@ -39,7 +39,9 @@ export function setPurchase(db: Db, token: string, wishId: number, userId: numbe
     }
 
     if (mine) {
-      tx.update(purchases).set({ quantity, anonymous: anonymous ?? mine.anonymous, updatedAt: new Date() }).where(eq(purchases.id, mine.id)).run()
+      // Giving more leaves something to buy, so the mark that it is bought goes.
+      const inHand = mine.inHand && quantity <= mine.quantity
+      tx.update(purchases).set({ quantity, anonymous: anonymous ?? mine.anonymous, inHand, updatedAt: new Date() }).where(eq(purchases.id, mine.id)).run()
       return
     }
     const buyer = tx.select({ anonymousDefault: users.anonymousDefault }).from(users).where(eq(users.id, userId)).get()
@@ -61,8 +63,19 @@ export function removePurchase(db: Db, token: string, wishId: number, userId: nu
   }, { behavior: 'immediate' })
 }
 
+/**
+ * The buyer's own mark that they bought what they ticked. It reads and writes their own row
+ * only, and leaves `updatedAt` alone: nothing an owner can reach changes with it.
+ */
+export function setInHand(db: Db, wishId: number, userId: number, inHand: boolean): void {
+  const marked = db.update(purchases).set({ inHand })
+    .where(and(eq(purchases.wishId, wishId), eq(purchases.userId, userId)))
+    .returning({ id: purchases.id }).get()
+  if (!marked) throw new DomainError('not_found')
+}
+
 export function listGiven(db: Db, userId: number, now = new Date()): GivenGroup[] {
-  const ticked = db.select({ wish: wishes, mine: purchases.quantity, tickedAt: purchases.createdAt, purchaseId: purchases.id })
+  const ticked = db.select({ wish: wishes, mine: purchases.quantity, inHand: purchases.inHand, tickedAt: purchases.createdAt, purchaseId: purchases.id })
     .from(purchases)
     .innerJoin(wishes, eq(wishes.id, purchases.wishId))
     .where(eq(purchases.userId, userId))
@@ -99,7 +112,7 @@ export function listGiven(db: Db, userId: number, now = new Date()): GivenGroup[
   }
 
   const groups = new Map<string, GivenGroup>()
-  for (const { wish, mine } of ticked) {
+  for (const { wish, mine, inHand } of ticked) {
     if (owned.has(wish.id)) continue
     const place = placements
       .filter(row => row.wishId === wish.id)
@@ -128,6 +141,7 @@ export function listGiven(db: Db, userId: number, now = new Date()): GivenGroup[
       title: wish.title,
       image: wish.imageFile ? `/uploads/${wish.imageFile}` : null,
       mine,
+      inHand,
       quantity: wish.quantity,
       token: place.list.token,
       listTitle: place.list.title,

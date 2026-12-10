@@ -220,6 +220,8 @@ export const importInput = z.strictObject({
 
 export const purchaseInput = z.object({ quantity: amount, anonymous: z.boolean('invalid').optional() })
 
+export const inHandInput = z.strictObject({ inHand: z.boolean('invalid') })
+
 export const noteInput = z.object({ body: requiredText(1000) })
 
 export const messageInput = z.strictObject({

@@ -1,0 +1,1 @@
+ALTER TABLE `purchases` ADD `in_hand` integer DEFAULT false NOT NULL;

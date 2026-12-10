@@ -155,6 +155,13 @@ lacks "… and nothing of what sis gives" Puzzels
 req art GET /api/home; same "art's home page has nothing he gives, whatever was bought for him" ".given.length" 0
 req anon GET /api/home; same "… and neither has a visitor's" ".given.length" 0
 
+echo "── what is bought already"
+req mom PUT "/api/home/given/$SOCKS" '{"inHand":true}'; check "mom marks the socks as bought" 204
+req mom GET /api/home; same "… and her home page says so, for the socks alone" ".given[0].wishes.map(w=>w.title+' '+w.inHand).join(', ')" "Sokken true, Slimme stekkers false"
+req sis PUT "/api/home/given/$SOCKS" '{"inHand":true}'; check "sis, who doesn't give the socks, cannot mark them" 404
+req anon PUT "/api/home/given/$SOCKS" '{"inHand":true}'; check "… and neither can a visitor" 401
+req mom PUT "/api/home/given/$SOCKS" '{"inHand":false}'; check "mom takes the mark off the socks" 204
+
 echo "── two buyers at the same moment"
 req art POST "/api/lists/$TOKEN/wishes" '{"title":"Laatste exemplaar","quantity":1}'; LAST=$(json .id)
 for who in mom sis; do

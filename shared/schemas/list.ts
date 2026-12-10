@@ -177,6 +177,7 @@ export interface GivenWish {
   title: string
   image: string | null
   mine: number
+  inHand: boolean
   quantity: number | null
   token: string
   listTitle: string

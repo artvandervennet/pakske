@@ -65,6 +65,7 @@ The home page shows someone what they give, per person it is for (`listGiven` in
 - The purchases table is read for that person's own rows only, so what anyone else ticked can't change it, and an owner's home page says nothing about what was bought for them. A wish they own themselves is left out: that tick means "I have this".
 - A row links to a list that shows the wish, and only to one the person opened or that a friend shows them. A wish that no such list shows is left out, also when a list they never had the link of shows it. So what is on a list they took off their page is gone from the overview until they open that list again, and so is what is on a list that got a new link.
 - A wish that left its list stays in the overview, marked "Taken off the list", for as long as it stays on the list's page for its buyer, and goes at the same moment.
+- The mark that something is bought (`purchases.in_hand`) is the buyer's own note. `setInHand` writes their own row and leaves `updated_at` alone. `listGiven`, the copy of someone's own data, and `setPurchase` for the buyer's own row are the only code that read it, and no list selects it. So neither an owner nor another buyer learns whether something is bought yet.
 
 Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purchases or notes. Tests read the sources of the files behind wishes, lists, placements, sharing, undo, links and notices to keep it that way.
 

@@ -39,8 +39,55 @@ const opened = computed(() => (home.value?.opened ?? []).filter(list => !changes
 const ownedTotal = computed(() => (home.value?.ownedTotal ?? 0) - (home.value?.owned ?? []).filter(list => leaving.hides(`list:${list.token}`)).length)
 const openedTotal = computed(() => (home.value?.openedTotal ?? 0) - (home.value?.opened ?? []).filter(list => changes.gone(`list:${list.token}`)).length)
 const allLists = (shown: number, total: number) => (total > shown ? t('home.allListsOf', { n: total }) : t('home.allLists'))
-const given = computed(() => home.value?.given ?? [])
 const names = useNames()
+
+// A mark shows at the press, and the request goes out behind it: `changes` holds what was
+// asked for until the page's answer agrees.
+const giving = computed(() => (home.value?.given ?? []).map((group, key) => ({
+  key,
+  names: group.names,
+  wishes: group.wishes.map(wish => ({ ...wish, inHand: changes.shown(`given:${wish.id}`, wish.inHand) })),
+})))
+const givenBought = computed(() => giving.value.flatMap(group => group.wishes).map(wish => wish.inHand))
+
+type GivenFilter = 'all' | 'toBuy' | 'bought'
+const givenFilter = ref<GivenFilter>('all')
+const givenFilters = computed(() => [
+  { id: 'all' as const, label: t('home.filterAll'), count: givenBought.value.length },
+  { id: 'toBuy' as const, label: t('home.filterToBuy'), count: givenBought.value.filter(bought => !bought).length },
+  { id: 'bought' as const, label: t('home.filterBought'), count: givenBought.value.filter(bought => bought).length },
+])
+// What was marked since the filter was chosen stays in view until the next
+// choice: a row that left at the press would take the box, and the focus on it, along.
+const givenKept = ref(new Set<string>())
+const fitsFilter = (key: string, inHand: boolean) =>
+  givenFilter.value === 'all' || (givenFilter.value === 'bought') === inHand || givenKept.value.has(key)
+const given = computed(() => giving.value
+  .map(group => ({ ...group, wishes: group.wishes.filter(wish => fitsFilter(`given:${wish.id}`, wish.inHand)) }))
+  .filter(group => group.wishes.length > 0))
+
+const filterButtons = useTemplateRef<HTMLButtonElement[]>('filterButton')
+function showGiven(next: GivenFilter) {
+  givenFilter.value = next
+  givenKept.value = new Set()
+}
+function onFilterKey(event: KeyboardEvent) {
+  const last = givenFilters.value.length - 1
+  const at = givenFilters.value.findIndex(({ id }) => id === givenFilter.value)
+  const to = { ArrowRight: at === last ? 0 : at + 1, ArrowLeft: at === 0 ? last : at - 1, Home: 0, End: last }[event.key]
+  if (to === undefined) return
+  event.preventDefault()
+  showGiven(givenFilters.value[to]!.id)
+  filterButtons.value?.[to]?.focus()
+}
+
+const givenError = ref('')
+async function markBought(key: string, path: string, inHand: boolean) {
+  givenError.value = ''
+  givenKept.value.add(key)
+  const failure = await changes.change(key, inHand, value => $fetch(path, { method: 'PUT', body: { inHand: value } }))
+  if (failure !== null) givenError.value = parse(failure).message
+}
 const santa = computed(() => (home.value?.santa ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
 const loadError = computed(() => (homeError.value ? parse(homeError.value).message : ''))
 
@@ -60,7 +107,7 @@ const paints = computed(() => {
   return {
     yours: loggedIn.value ? ++paint : 0,
     opened: showOpened.value ? ++paint : 0,
-    given: given.value.length ? ++paint : 0,
+    given: givenBought.value.length ? ++paint : 0,
     santa: santa.value.length ? ++paint : 0,
     how: loggedIn.value ? 0 : ++paint,
     more: loggedIn.value ? 0 : ++paint,
@@ -132,18 +179,47 @@ const paints = computed(() => {
       </div>
     </section>
 
-    <section v-if="given.length" class="band section" :data-paint="paints.given" aria-labelledby="given-title">
+    <section v-if="givenBought.length" class="band section" :data-paint="paints.given" aria-labelledby="given-title">
       <div class="inner">
         <div class="section-head">
           <h2 id="given-title" class="section-title">{{ t('home.given') }}</h2>
         </div>
         <div class="section-body given">
-          <template v-for="(group, index) in given" :key="index">
-            <h3 :id="`given-for-${index}`" class="given-for">{{ group.names.length ? t('home.givenFor', { names: names(group.names) }) : t('home.givenForNobody') }}</h3>
-            <ul class="rows" :aria-labelledby="`given-for-${index}`">
-              <GivenRow v-for="wish in group.wishes" :key="wish.id" :wish="wish" />
-            </ul>
-          </template>
+          <p v-if="givenError" class="form-message" role="alert">{{ givenError }}</p>
+          <div class="tabs" role="tablist" :aria-label="t('home.filter')" @keydown="onFilterKey">
+            <button
+              v-for="item in givenFilters"
+              :id="`given-tab-${item.id}`"
+              :key="item.id"
+              ref="filterButton"
+              type="button"
+              role="tab"
+              aria-controls="given-panel"
+              :aria-selected="item.id === givenFilter"
+              :tabindex="item.id === givenFilter ? 0 : -1"
+              @click="showGiven(item.id)"
+            >
+              {{ item.label }} ({{ item.count }})
+            </button>
+          </div>
+          <div id="given-panel" class="given-panel" role="tabpanel" :aria-labelledby="`given-tab-${givenFilter}`" :tabindex="given.length ? undefined : 0">
+            <p v-if="!given.length" class="lists-none">{{ t(givenFilter === 'bought' ? 'home.noneBought' : 'home.noneToBuy') }}</p>
+            <template v-for="group in given" :key="group.key">
+              <div class="given-head">
+                <h3 :id="`given-for-${group.key}`" class="given-for">{{ group.names.length ? t('home.givenFor', { names: names(group.names) }) : t('home.givenForNobody') }}</h3>
+                <!-- Each box is named with its gift; this is the same word for the eye, where a narrow row has no room for it. -->
+                <span class="bought-title" aria-hidden="true">{{ t('home.bought') }}</span>
+              </div>
+              <ul class="rows" :aria-labelledby="`given-for-${group.key}`">
+                <GivenRow
+                  v-for="wish in group.wishes"
+                  :key="wish.id"
+                  :wish="wish"
+                  @mark="inHand => markBought(`given:${wish.id}`, `/api/home/given/${wish.id}`, inHand)"
+                />
+              </ul>
+            </template>
+          </div>
         </div>
       </div>
     </section>
