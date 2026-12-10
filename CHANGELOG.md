@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0
+
+### Minor Changes
+
+- f0e4f53: "Wat je geeft" on the home page keeps track of what you still have to buy. Every row has a box, "Gekocht", and three tabs above the rows show everything, what is "Nog te kopen", or what is "Gekocht". Only you see those marks. Giving more of a wish takes its mark off again.
+- 4fc0d50: With "Iets noteren dat op geen lijst staat", under "Wat je geeft" on the home page, you write down a gift that is on nobody's list, and who it is for. A name is enough, so it also works for someone without an account, and that person never sees it. It goes under that person's name beside what you ticked for them, with the same "Gekocht" box.
+
+### Patch Changes
+
+- 0f67f91: A wish's name can be selected, to copy it: drag over it in the row, or double-click it in the opened wish. On a phone you hold a finger on it. On a list of your own that still moves the row, and there the opened wish has the name as a field.
+
 ## 1.6.0
 
 ### Minor Changes
