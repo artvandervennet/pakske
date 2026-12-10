@@ -25,6 +25,7 @@
     "given": "Wat je geeft",
     "givenFor": "Voor {names}",
     "givenForNobody": "Voor iemand die geen account meer heeft",
+    "givenHint": "Wat je aanvinkt op de lijsten van anderen, komt hier te staan. Wat op geen lijst staat, noteer je zelf.",
     "bought": "Gekocht",
     "boughtOf": "Gekocht: {title}",
     "filter": "Wat je geeft filteren",
@@ -32,7 +33,18 @@
     "filterToBuy": "Nog te kopen",
     "filterBought": "Gekocht",
     "noneToBuy": "Alles is gekocht.",
-    "noneBought": "Je vinkte nog niets aan als gekocht."
+    "noneBought": "Je vinkte nog niets aan als gekocht.",
+    "ownGift": "Zelf genoteerd",
+    "ownAdd": "Iets noteren dat op geen lijst staat",
+    "ownAddTitle": "Iets noteren",
+    "ownTitle": "Wat geef je?",
+    "ownFor": "Voor wie?",
+    "ownForHint": "Een naam volstaat. Die persoon ziet dit niet, ook niet met een account.",
+    "ownBought": "Al gekocht",
+    "ownSave": "Noteren",
+    "ownDelete": "Verwijderen",
+    "ownDeleteTitle": "“{title}” verwijderen?",
+    "ownDeleteBody": "Je notitie verdwijnt uit “Wat je geeft”. Dat kun je niet ongedaan maken."
   },
   "landing": {
     "how": {
@@ -827,7 +839,7 @@
       "anonymous": "Met “Anoniem geven” zien de anderen niet dat jij het bent. In je instellingen maak je dat de standaard.",
       "notes": "Bij een wens schrijf je een notitie voor de andere gevers, om bijvoorbeeld samen te leggen. De eigenaars van de lijst zien die niet.",
       "message": "Een vraag voor de eigenaars schrijf je onderaan hun lijst. Zij zien niet van wie het bericht komt.",
-      "overview": "Op de beginpagina staat onder “Wat je geeft” alles wat je aanvinkte, per persoon. Daar vink je aan wat je al kocht. Alleen jij ziet dat."
+      "overview": "Op de beginpagina staat onder “Wat je geeft” alles wat je aanvinkte, per persoon. Daar vink je aan wat je al kocht, en noteer je wat je geeft dat op geen lijst staat. Alleen jij ziet dat."
     },
     "together": {
       "title": "Samen",
@@ -870,7 +882,7 @@
       "intro": "Wat je er zelf op zet, en het weinige dat de site nodig heeft om te werken:",
       "account": "Je account: je naam, je e-mailadres, je profielfoto als je er een kiest, en wanneer je het maakte. Log je in met Google, dan ook het nummer waaronder Google je account kent.",
       "lists": "Je lijsten en wensen: titels, de notitie bij een lijst, de namen van groepen, beschrijvingen, links en foto’s.",
-      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, of je het al kocht, en de notities die je daar schrijft.",
+      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
       "sharing": "De links die je maakte om wensen of een lijst te delen, de links die je gebruikte, en de meldingen over wie een wens of een lijst met je deelt.",
@@ -1065,6 +1077,7 @@
     "wish_limit_ever": "Deze lijst heeft te veel wensen gehad. Maak een nieuwe lijst.",
     "section_limit": "Een lijst kan hoogstens 30 groepen hebben.",
     "note_limit": "Deze wens heeft te veel notities. Verwijder eerst een van je eigen notities.",
+    "gift_limit": "Meer kun je hier niet noteren. Verwijder eerst iets dat je zelf noteerde.",
     "message_limit": "Hier passen geen berichten meer bij. Verwijder eerst een van je eigen berichten.",
     "wrong_password": "Je huidige wachtwoord klopt niet.",
     "too_large": "Dat is te groot. Kies een kleinere afbeelding of kort je tekst in.",

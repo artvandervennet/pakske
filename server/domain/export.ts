@@ -4,7 +4,7 @@ import { plainAmount } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import {
   friendLinks, friendRequests, friendships, invites, inviteUses, listFriends, listMessages, listOwners, lists,
-  listSections, listThreads, listVisits, listWishes, notes, notices, purchases, santaGroups, santaMembers, users, wishes,
+  listSections, listThreads, listVisits, listWishes, notes, notices, ownGifts, purchases, santaGroups, santaMembers, users, wishes,
 } from '../db/schema'
 import { DomainError } from './errors'
 import { inListOrder, onListNow } from './placement'
@@ -79,6 +79,8 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       .from(purchases).innerJoin(wishes, eq(wishes.id, purchases.wishId))
       .where(eq(purchases.userId, userId)).orderBy(asc(purchases.id)).all()
       .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, bought: row.inHand, since: iso(row.since) })),
+    ownGifts: db.select().from(ownGifts).where(eq(ownGifts.userId, userId)).orderBy(asc(ownGifts.id)).all()
+      .map(row => ({ title: row.title, for: row.forName, bought: row.inHand, writtenAt: iso(row.createdAt) })),
     notes: db.select({ title: wishes.title, body: notes.body, writtenAt: notes.createdAt, editedAt: notes.editedAt })
       .from(notes).innerJoin(wishes, eq(wishes.id, notes.wishId))
       .where(eq(notes.userId, userId)).orderBy(asc(notes.createdAt)).all()

@@ -155,11 +155,19 @@ lacks "… and nothing of what sis gives" Puzzels
 req art GET /api/home; same "art's home page has nothing he gives, whatever was bought for him" ".given.length" 0
 req anon GET /api/home; same "… and neither has a visitor's" ".given.length" 0
 
-echo "── what is bought already"
+echo "── what is bought already, and gifts that are on no list"
 req mom PUT "/api/home/given/$SOCKS" '{"inHand":true}'; check "mom marks the socks as bought" 204
 req mom GET /api/home; same "… and her home page says so, for the socks alone" ".given[0].wishes.map(w=>w.title+' '+w.inHand).join(', ')" "Sokken true, Slimme stekkers false"
 req sis PUT "/api/home/given/$SOCKS" '{"inHand":true}'; check "sis, who doesn't give the socks, cannot mark them" 404
 req anon PUT "/api/home/given/$SOCKS" '{"inHand":true}'; check "… and neither can a visitor" 401
+req mom POST /api/home/gifts '{"title":"Sjaal","forName":"art"}'; check "mom writes down a scarf for art, which is on no list" 201; GIFT=$(json .id)
+req mom GET /api/home; same "… and it is under his name, as bought" ".given[0].own.map(g=>g.title+' '+g.inHand).join(', ')" "Sjaal true"
+req mom POST /api/home/gifts '{"title":"Sjaal"}'; check "a gift needs someone it is for" 422
+req art GET /api/home; same "art's home page still has nothing he gives" ".given.length" 0
+req art PUT "/api/home/gifts/$GIFT" '{"inHand":false}'; check "art cannot mark what mom wrote down" 404
+req art DELETE "/api/home/gifts/$GIFT"; check "… or delete it" 404
+req mom PUT "/api/home/gifts/$GIFT" '{"inHand":false}'; check "mom says she hasn't bought it yet" 204
+req mom DELETE "/api/home/gifts/$GIFT"; check "… and deletes it" 204
 req mom PUT "/api/home/given/$SOCKS" '{"inHand":false}'; check "mom takes the mark off the socks" 204
 
 echo "── two buyers at the same moment"

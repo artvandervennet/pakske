@@ -1,5 +1,7 @@
 import { HOME_LISTS, type HomeView } from '../../shared/schemas/list'
+import { withOwnGifts } from '../../shared/utils/giving'
 import { listOwnedLists } from '../domain/lists'
+import { listOwnGifts } from '../domain/own-gifts'
 import { listGiven } from '../domain/purchases'
 import { listGroups } from '../domain/santa'
 import { describeLists, listOthersLists } from '../domain/visits'
@@ -14,7 +16,7 @@ export default defineEventHandler(async (event): Promise<HomeView> => {
     ownedTotal: owned.length,
     opened: opened.slice(0, HOME_LISTS),
     openedTotal: opened.length,
-    given: userId === null ? [] : listGiven(db, userId),
+    given: userId === null ? [] : withOwnGifts(listGiven(db, userId), listOwnGifts(db, userId)),
     santa: userId === null ? [] : listGroups(db, userId),
   }
 })

@@ -25,6 +25,7 @@
     "given": "What you’re giving",
     "givenFor": "For {names}",
     "givenForNobody": "For someone whose account is gone",
+    "givenHint": "What you tick on other people’s lists shows up here. What’s on no list, you write down yourself.",
     "bought": "Bought",
     "boughtOf": "Bought: {title}",
     "filter": "Filter what you’re giving",
@@ -32,7 +33,18 @@
     "filterToBuy": "Still to buy",
     "filterBought": "Bought",
     "noneToBuy": "Everything is bought.",
-    "noneBought": "You haven’t ticked anything as bought yet."
+    "noneBought": "You haven’t ticked anything as bought yet.",
+    "ownGift": "Written down by you",
+    "ownAdd": "Write down something that’s on no list",
+    "ownAddTitle": "Write something down",
+    "ownTitle": "What are you giving?",
+    "ownFor": "Who is it for?",
+    "ownForHint": "A name is enough. That person doesn’t see this, with an account or without.",
+    "ownBought": "Already bought",
+    "ownSave": "Write down",
+    "ownDelete": "Delete",
+    "ownDeleteTitle": "Delete “{title}”?",
+    "ownDeleteBody": "Your note goes from “What you’re giving”. You can’t undo that."
   },
   "landing": {
     "how": {
@@ -827,7 +839,7 @@
       "anonymous": "With “Give anonymously” the others don’t see it’s you. In your settings you can make that the default.",
       "notes": "On a wish you can write a note to the other givers, to club together, say. The list’s owners don’t see it.",
       "message": "A question for the owners goes at the bottom of their list. They don’t see who it’s from.",
-      "overview": "On the home page, “What you’re giving” has everything you’ve ticked, by person. There you tick what you’ve already bought. Only you see that."
+      "overview": "On the home page, “What you’re giving” has everything you’ve ticked, by person. There you tick what you’ve already bought, and write down what you’re giving that’s on no list. Only you see that."
     },
     "together": {
       "title": "Together",
@@ -870,7 +882,7 @@
       "intro": "What you put on it yourself, and the little the site needs to work:",
       "account": "Your account: your name, your email address, your profile picture if you choose one, and when you made it. If you log in with Google, also the number Google knows your account by.",
       "lists": "Your lists and wishes: their titles, the note on a list, the names of groups, descriptions, links and pictures.",
-      "giving": "What you tick on other people’s lists: which wish, how many, whether you give anonymously, whether you’ve bought it yet, and the notes you write there.",
+      "giving": "What you tick on other people’s lists: which wish, how many, whether you give anonymously, whether you’ve bought it yet, and the notes you write there. And what you write down yourself under “What you’re giving”: what it is, who it’s for, and whether you’ve bought it yet.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
       "sharing": "The links you made to share wishes or a list, the ones you used, and the notices about who shares a wish or a list with you.",
@@ -1065,6 +1077,7 @@
     "wish_limit_ever": "This list has had too many wishes. Make a new list.",
     "section_limit": "A list can have at most 30 groups.",
     "note_limit": "This wish has too many notes. Delete one of your own notes first.",
+    "gift_limit": "You can’t write down any more here. Delete something you wrote down first.",
     "message_limit": "No more messages fit here. Delete one of your own first.",
     "wrong_password": "Your current password is wrong.",
     "too_large": "That is too large. Choose a smaller image or shorten your text.",

@@ -11,6 +11,7 @@ export type DomainErrorCode
     | 'wish_limit_ever'
     | 'section_limit'
     | 'note_limit'
+    | 'gift_limit'
     | 'message_limit'
     | 'quantity_exceeded'
     | 'wish_removed'
