@@ -228,6 +228,8 @@ export const ownGiftInput = z.strictObject({
   inHand: z.boolean('invalid').default(true),
 })
 
+export const toFindNameInput = z.strictObject({ name: requiredText(60) })
+
 export const noteInput = z.object({ body: requiredText(1000) })
 
 export const messageInput = z.strictObject({

@@ -9,6 +9,8 @@ import { putOnList } from '../server/domain/placement'
 import { addOwnGift } from '../server/domain/own-gifts'
 import { removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
+import { addToFindName, takeOffToFind } from '../server/domain/to-find'
+import { rememberList } from '../server/domain/visits'
 import { undoLink } from '../server/domain/undo'
 import { createUser } from '../server/domain/users'
 import { addSection, deleteSection, updateSection } from '../server/domain/sections'
@@ -54,6 +56,9 @@ function world(buyersActive: boolean) {
     setPurchase(db, token, socks.id, mom.id, 1)
     setInHand(db, socks.id, mom.id, true)
     addOwnGift(db, mom.id, { title: 'Sjaal', forName: 'Art', inHand: true })
+    addToFindName(db, mom.id, 'Art')
+    rememberList(db, sis.id, token)
+    takeOffToFind(db, sis.id, art.id)
     addNote(db, token, plugs.id, mom.id, 'Ik neem er een.')
     const written = addNote(db, token, socks.id, sis.id, 'Gekocht!')
     vi.advanceTimersByTime(60_000)

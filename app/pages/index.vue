@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { HomeView } from '#shared/schemas/list'
+import type { HomeView, SkippedPerson, ToFindPerson } from '#shared/schemas/list'
+import { givingLines, givingProgress, lineNamed, type GivingLine, type GivingState } from '#shared/utils/giving'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -43,58 +44,52 @@ const names = useNames()
 
 // A mark shows at the press, and the request goes out behind it: `changes` holds what was
 // asked for until the page's answer agrees.
-const giving = computed(() => (home.value?.given ?? []).map((group, key) => ({
-  key,
+const giving = computed(() => (home.value?.given ?? []).map(group => ({
   names: group.names,
   wishes: group.wishes.map(wish => ({ ...wish, inHand: changes.shown(`given:${wish.id}`, wish.inHand) })),
   own: group.own
     .filter(gift => !changes.gone(`gift-gone:${gift.id}`))
     .map(gift => ({ ...gift, inHand: changes.shown(`gift:${gift.id}`, gift.inHand) })),
 })))
-const givenBought = computed(() => giving.value.flatMap(group => [...group.wishes, ...group.own]).map(gift => gift.inHand))
 
-type GivenFilter = 'all' | 'toBuy' | 'bought'
-const givenFilter = ref<GivenFilter>('all')
-const givenFilters = computed(() => [
-  { id: 'all' as const, label: t('home.filterAll'), count: givenBought.value.length },
-  { id: 'toBuy' as const, label: t('home.filterToBuy'), count: givenBought.value.filter(bought => !bought).length },
-  { id: 'bought' as const, label: t('home.filterBought'), count: givenBought.value.filter(bought => bought).length },
-])
-// What was marked or written down since the filter was chosen stays in view until the next
-// choice: a row that left at the press would take the box, and the focus on it, along.
-const givenKept = ref(new Set<string>())
-const fitsFilter = (key: string, inHand: boolean) =>
-  givenFilter.value === 'all' || (givenFilter.value === 'bought') === inHand || givenKept.value.has(key)
-const given = computed(() => giving.value
-  .map(group => ({
-    ...group,
-    wishes: group.wishes.filter(wish => fitsFilter(`given:${wish.id}`, wish.inHand)),
-    own: group.own.filter(gift => fitsFilter(`gift:${gift.id}`, gift.inHand)),
-  }))
-  .filter(group => group.wishes.length + group.own.length > 0))
-// The names someone already gives to, to pick from when they write something down.
-const givenNames = computed(() => [...new Set(giving.value.flatMap(group => (group.names.length === 1 ? group.names : [])))])
+// Who there is nothing for yet. Someone taken off goes at the press, until the page's answer
+// says the same.
+const toFindKey = (person: ToFindPerson) => `to-find:${person.kind}:${person.id}`
+const toFindAll = computed(() => home.value?.toFind.people ?? [])
+const toFind = computed(() => toFindAll.value.filter(person => !changes.gone(toFindKey(person))))
 
-const filterButtons = useTemplateRef<HTMLButtonElement[]>('filterButton')
-function showGiven(next: GivenFilter) {
-  givenFilter.value = next
-  givenKept.value = new Set()
+// One line per person. A line keeps the place it had when the page first showed it: a box
+// that is ticked would otherwise take its line, and the focus on it, to another place. A
+// line that went and comes back is new, and gets the place of what it is then.
+const heldStates = new Map<string, GivingState>()
+const people = computed(() => {
+  const lines = givingLines(giving.value, toFind.value, heldStates)
+  const here = new Set(lines.map(line => line.key))
+  for (const key of heldStates.keys()) if (!here.has(key)) heldStates.delete(key)
+  for (const line of lines) if (!heldStates.has(line.key)) heldStates.set(line.key, line.state)
+  return lines
+})
+const progress = computed(() => {
+  const counts = givingProgress(people.value)
+  const share = (part: number) => `${part * 100}%`
+  return { ...counts, boughtShare: share(counts.boughtShare), foundShare: share(counts.foundShare) }
+})
+const lineLabel = (line: GivingLine) => (line.names.length ? names(line.names) : t('home.givenForNobody'))
+const lineRefs = new Map<string, { show: () => Promise<void> }>()
+function keepLine(key: string, line: unknown) {
+  if (line) lineRefs.set(key, line as { show: () => Promise<void> })
+  else lineRefs.delete(key)
 }
-function onFilterKey(event: KeyboardEvent) {
-  const last = givenFilters.value.length - 1
-  const at = givenFilters.value.findIndex(({ id }) => id === givenFilter.value)
-  const to = { ArrowRight: at === last ? 0 : at + 1, ArrowLeft: at === 0 ? last : at - 1, Home: 0, End: last }[event.key]
-  if (to === undefined) return
-  event.preventDefault()
-  showGiven(givenFilters.value[to]!.id)
-  filterButtons.value?.[to]?.focus()
-}
+
+// A line that is added later comes in with a motion; the ones the page starts with don't, so
+// the mark is set only once those are drawn.
+const givenLive = ref(false)
+onMounted(() => requestAnimationFrame(() => requestAnimationFrame(() => (givenLive.value = true))))
 
 const givenTitle = ref<HTMLElement>()
 const givenError = ref('')
 async function markBought(key: string, path: string, inHand: boolean) {
   givenError.value = ''
-  givenKept.value.add(key)
   const failure = await changes.change(key, inHand, value => $fetch(path, { method: 'PUT', body: { inHand: value } }))
   if (failure !== null) givenError.value = parse(failure).message
 }
@@ -106,9 +101,55 @@ async function deleteGift(id: number) {
   const failure = await done
   if (failure !== null) givenError.value = parse(failure).message
 }
-async function onGiftAdded(gift: { id: number }) {
-  givenKept.value.add(`gift:${gift.id}`)
-  await changes.reload()
+async function removeToFind(person: ToFindPerson) {
+  givenError.value = ''
+  const path = person.kind === 'name' ? `/api/home/to-find/names/${person.id}` : `/api/home/to-find/skipped/${person.id}`
+  const done = changes.change(toFindKey(person), true, () => $fetch(path, { method: person.kind === 'name' ? 'DELETE' : 'PUT' }).catch(notFoundIsDone))
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) givenTitle.value?.focus()
+  const failure = await done
+  if (failure !== null) givenError.value = parse(failure).message
+}
+
+// Whom they took off, to put back by name: the ones the page's answer names, and the ones
+// taken off since.
+const removed = computed(() => [
+  ...(home.value?.toFind.skipped ?? []),
+  ...toFindAll.value.filter(person => person.kind === 'person' && changes.gone(toFindKey(person))).map(({ id, name }) => ({ id, name })),
+])
+const personError = ref('')
+async function addPerson(name: string) {
+  personError.value = ''
+  // Someone who has a line already, alone or with someone else, is shown there and is not
+  // added a second time.
+  const same = lineNamed(people.value, name)
+  if (same) {
+    await lineRefs.get(same.key)?.show()
+    return true
+  }
+  try {
+    await $fetch('/api/home/to-find/names', { method: 'POST', body: { name } })
+    await changes.reload()
+    return true
+  }
+  catch (error) {
+    personError.value = parse(error).message
+    return false
+  }
+}
+async function putBack(person: SkippedPerson) {
+  personError.value = ''
+  try {
+    // Taking that person off may still be on its way.
+    await changes.settled()
+    await $fetch(`/api/home/to-find/skipped/${person.id}`, { method: 'DELETE' })
+    await changes.reload()
+    return true
+  }
+  catch (error) {
+    personError.value = parse(error).message
+    return false
+  }
 }
 const santa = computed(() => (home.value?.santa ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
 const loadError = computed(() => (homeError.value ? parse(homeError.value).message : ''))
@@ -208,51 +249,37 @@ const paints = computed(() => {
         </div>
         <div class="section-body given">
           <p v-if="givenError" class="form-message" role="alert">{{ givenError }}</p>
-          <p v-if="!givenBought.length" class="lists-none">{{ t('home.givenHint') }}</p>
+          <p v-if="!people.length" class="lists-none">{{ t('home.givenHint') }}</p>
           <template v-else>
-            <div class="tabs" role="tablist" :aria-label="t('home.filter')" @keydown="onFilterKey">
-              <button
-                v-for="item in givenFilters"
-                :id="`given-tab-${item.id}`"
-                :key="item.id"
-                ref="filterButton"
-                type="button"
-                role="tab"
-                aria-controls="given-panel"
-                :aria-selected="item.id === givenFilter"
-                :tabindex="item.id === givenFilter ? 0 : -1"
-                @click="showGiven(item.id)"
-              >
-                {{ item.label }} ({{ item.count }})
-              </button>
+            <p class="given-progress">
+              <span>{{ t('home.lineCount', { bought: progress.bought, total: progress.total }) }}</span>
+              <span class="given-progress-left">{{ progress.nothing ? t('home.progressLeft', progress.nothing) : t('home.progressDone') }}</span>
+            </p>
+            <!-- The numbers are in the sentence above; the bar and its legend are the same for the eye. -->
+            <div class="given-bar" aria-hidden="true">
+              <span class="bought" :style="{ inlineSize: progress.boughtShare }" />
+              <span class="found" :style="{ inlineSize: progress.foundShare }" />
             </div>
-            <div id="given-panel" class="given-panel" role="tabpanel" :aria-labelledby="`given-tab-${givenFilter}`" :tabindex="given.length ? undefined : 0">
-              <p v-if="!given.length" class="lists-none">{{ t(givenFilter === 'bought' ? 'home.noneBought' : 'home.noneToBuy') }}</p>
-              <template v-for="group in given" :key="group.key">
-                <div class="given-head">
-                  <h3 :id="`given-for-${group.key}`" class="given-for">{{ group.names.length ? t('home.givenFor', { names: names(group.names) }) : t('home.givenForNobody') }}</h3>
-                  <!-- Each box is named with its gift; this is the same word for the eye, where a narrow row has no room for it. -->
-                  <span class="bought-title" aria-hidden="true">{{ t('home.bought') }}</span>
-                </div>
-                <ul class="rows" :aria-labelledby="`given-for-${group.key}`">
-                  <GivenRow
-                    v-for="wish in group.wishes"
-                    :key="wish.id"
-                    :wish="wish"
-                    @mark="inHand => markBought(`given:${wish.id}`, `/api/home/given/${wish.id}`, inHand)"
-                  />
-                  <OwnGiftRow
-                    v-for="gift in group.own"
-                    :key="`own-${gift.id}`"
-                    :gift="gift"
-                    @mark="inHand => markBought(`gift:${gift.id}`, `/api/home/gifts/${gift.id}`, inHand)"
-                    @delete="deleteGift(gift.id)"
-                  />
-                </ul>
-              </template>
-            </div>
+            <p class="given-legend" aria-hidden="true">
+              <span class="bought">{{ t('home.legendBought') }}</span>
+              <span class="found">{{ t('home.legendFound') }}</span>
+              <span>{{ t('home.toFindNothing') }}</span>
+            </p>
+            <ul class="rows given-people" :class="{ live: givenLive }">
+              <PersonLine
+                v-for="line in people"
+                :key="line.key"
+                :ref="one => keepLine(line.key, one)"
+                :line="line"
+                :label="lineLabel(line)"
+                :reload="changes.reload"
+                @mark="markBought"
+                @delete-gift="deleteGift"
+                @remove="line.person && removeToFind(line.person)"
+              />
+            </ul>
           </template>
-          <OwnGiftAdd :names="givenNames" @added="onGiftAdded" />
+          <PersonAdd :removed="removed" :error="personError" :add="addPerson" :back="putBack" @closed="personError = ''" />
         </div>
       </div>
     </section>

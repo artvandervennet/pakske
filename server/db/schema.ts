@@ -125,6 +125,28 @@ export const ownGifts = sqliteTable('own_gifts', {
   index('own_gifts_user_idx').on(t.userId),
 ])
 
+// The names someone added of people they still look for a present for. Words, like the name
+// on a gift they wrote down: never matched to an account.
+export const toFindNames = sqliteTable('to_find_names', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  createdAt: createdAt(),
+}, t => [
+  index('to_find_names_user_idx').on(t.userId),
+])
+
+// People with a list on someone's page whom that person took off what is left to find. Only
+// ever read for `userId`: the person taken off is never told.
+export const toFindSkips = sqliteTable('to_find_skips', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  personId: integer('person_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+}, t => [
+  primaryKey({ columns: [t.userId, t.personId] }),
+  index('to_find_skips_person_idx').on(t.personId),
+])
+
 export const notes = sqliteTable('notes', {
   // Random, not sequential: a gap in a sequence would tell an owner that notes were written
   // somewhere they can't look.

@@ -74,7 +74,14 @@ export function setInHand(db: Db, wishId: number, userId: number, inHand: boolea
   if (!marked) throw new DomainError('not_found')
 }
 
+/** A group of `listGiven`, with the accounts it is for. The ids stay on the server. */
+export type GivenTo = GivenGroup & { ids: number[] }
+
 export function listGiven(db: Db, userId: number, now = new Date()): GivenGroup[] {
+  return listGivenTo(db, userId, now).map(({ names, wishes }) => ({ names, wishes }))
+}
+
+export function listGivenTo(db: Db, userId: number, now = new Date()): GivenTo[] {
   const ticked = db.select({ wish: wishes, mine: purchases.quantity, inHand: purchases.inHand, tickedAt: purchases.createdAt, purchaseId: purchases.id })
     .from(purchases)
     .innerJoin(wishes, eq(wishes.id, purchases.wishId))
@@ -111,7 +118,7 @@ export function listGiven(db: Db, userId: number, now = new Date()): GivenGroup[
     return ownersOf.get(listId)!
   }
 
-  const groups = new Map<string, GivenGroup>()
+  const groups = new Map<string, GivenTo>()
   for (const { wish, mine, inHand } of ticked) {
     if (owned.has(wish.id)) continue
     const place = placements
@@ -135,7 +142,7 @@ export function listGiven(db: Db, userId: number, now = new Date()): GivenGroup[
     }
 
     const key = people.map(person => person.id).sort((a, b) => a - b).join(' ')
-    if (!groups.has(key)) groups.set(key, { names: people.map(person => person.name), wishes: [] })
+    if (!groups.has(key)) groups.set(key, { ids: people.map(person => person.id), names: people.map(person => person.name), wishes: [] })
     const row: GivenWish = {
       id: wish.id,
       title: wish.title,
