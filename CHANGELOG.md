@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1
+
+### Patch Changes
+
+- c4bce2d: The home page gives search engines a second name for the site, its address `pakske.vandervennet.art`. Google shows that one when it won't show "Pakske" because another site may already go by it.
+
 ## 1.8.0
 
 ### Minor Changes
