@@ -16,7 +16,8 @@ useHead(() => ({
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
-        { '@type': 'WebSite', 'name': t('site.name'), 'url': `${origin}/`, 'inLanguage': SITE_LANGUAGES.map(language => language.language) },
+        // A second choice for the site name Google shows, for when it won't take "Pakske": another site may already go by it.
+        { '@type': 'WebSite', 'name': t('site.name'), 'alternateName': [new URL(origin).host], 'url': `${origin}/`, 'inLanguage': SITE_LANGUAGES.map(language => language.language) },
         {
           '@type': 'WebApplication',
           'name': t('site.name'),
