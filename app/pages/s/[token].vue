@@ -162,8 +162,22 @@ async function onDrawClose() {
 
 const shown = ref(false)
 const pickName = useTemplateRef<HTMLElement>('pickName')
+// The names that roll by before the drawn one shows: everyone in the group but you. Who joined
+// after the draw can't be the name, but rolls by all the same.
+const reelPeople = computed(() => group.value?.members.filter(member => !member.you) ?? [])
+const withReel = ref(false)
+const landed = ref(false)
+// The reel runs once for a drawn name. Shown again after Hide, which is for when someone looks
+// along, the name is there at once; a new draw gives a new name, and a new reel.
+let reelFor: number | null = null
 async function reveal() {
+  const pick = group.value?.pick
+  withReel.value = !!pick && pick.id !== reelFor && reelPeople.value.length > 1 && matchMedia('(prefers-reduced-motion: no-preference)').matches
+  reelFor = pick?.id ?? null
+  landed.value = false
   shown.value = true
+  // At the press, not at the landing: a screen reader reads the name at once, and the reel is
+  // only for the eye.
   await nextTick()
   pickName.value?.focus()
 }
@@ -285,18 +299,30 @@ function onEndClose() {
               </art-button>
             </template>
             <template v-else>
-              <div ref="pickName" class="santa-pick-card" tabindex="-1">
-                <PersonPicture :person="group.pick" />
-                <p class="santa-pick-who">
-                  <span class="santa-pick-for">{{ t('santa.pickFor') }}</span>
-                  <strong class="santa-pick-name">{{ group.pick.name }}</strong>
-                </p>
+              <div class="santa-pick-stage">
+                <!-- A splash of paint behind the card when the reel lands, outside it so that it
+                     stays behind the card's own paint. -->
+                <art-splatter v-if="landed" class="santa-pick-splash" pigment="complement" :seed="group.pick.id" aria-hidden="true" />
+                <div ref="pickName" class="santa-pick-card" :data-landed="landed || undefined" tabindex="-1">
+                  <SantaReel v-if="withReel" :people="reelPeople" :pick="group.pick" @landed="landed = true" />
+                  <template v-else>
+                    <PersonPicture :person="group.pick" />
+                    <p class="santa-pick-who">
+                      <span class="santa-pick-for">{{ t('santa.pickFor') }}</span>
+                      <!-- No white space inside art-stroke: it would show beside the name. -->
+                      <strong class="santa-pick-name"><art-stroke pigment="stroke" :seed="group.pick.id">{{ group.pick.name }}</art-stroke></strong>
+                    </p>
+                  </template>
+                </div>
               </div>
-              <art-button v-if="group.pick.list">
-                <NuxtLink :to="localePath(`/l/${group.pick.list.token}`)">{{ t('santa.pickList', { title: group.pick.list.title }) }}</NuxtLink>
-              </art-button>
-              <p v-else>{{ t('santa.pickNoList', { name: group.pick.name }) }}</p>
-              <p class="santa-pick-note">{{ t('santa.pickAnonymous', { name: group.pick.name }) }}</p>
+              <!-- The list's title can give the name away, so it waits for the reel. -->
+              <template v-if="!withReel || landed">
+                <art-button v-if="group.pick.list">
+                  <NuxtLink :to="localePath(`/l/${group.pick.list.token}`)">{{ t('santa.pickList', { title: group.pick.list.title }) }}</NuxtLink>
+                </art-button>
+                <p v-else>{{ t('santa.pickNoList', { name: group.pick.name }) }}</p>
+                <p class="santa-pick-note">{{ t('santa.pickAnonymous', { name: group.pick.name }) }}</p>
+              </template>
               <button type="button" class="word-button" @click="shown = false">{{ t('santa.hide') }}</button>
             </template>
           </div>
