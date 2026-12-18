@@ -5,6 +5,7 @@
 .santa-pick { display: grid; gap: var(--space-4); justify-items: start; max-inline-size: var(--measure); }
 .santa-pick > p { margin: 0; }
 .santa-pick-note { font-size: var(--step--1); color: var(--ink-muted); }
+.santa-pick-stage { position: relative; max-inline-size: 100%; --picture-size: 3.5rem; }
 .santa-pick-card {
   display: flex;
   align-items: center;
@@ -14,12 +15,72 @@
   border-radius: var(--radius-dab);
   background: var(--surface-raised);
   box-shadow: inset 0 0 0 1px var(--rule);
-  --picture-size: 3.5rem;
+  --art-stroke-paper: var(--surface-raised);
 }
 .santa-pick-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .santa-pick-who { display: grid; margin: 0; min-inline-size: 0; }
 .santa-pick-for { font-size: var(--step--1); color: var(--ink-muted); }
 .santa-pick-name { font: var(--weight-regular) var(--step-3)/var(--leading-tight) var(--font-display); overflow-wrap: anywhere; }
+
+/* The reel that rolls through the names before the drawn one shows (SantaReel.vue). Every name
+   lies in the window's one cell, unseen but for the one rolling, so the window is as large as
+   the largest of them. */
+.santa-reel { display: grid; }
+.santa-reel:not(.landed) { overflow: clip; }
+.santa-reel > * { grid-area: 1 / 1; }
+.santa-reel-size { visibility: hidden; }
+.santa-reel-disc { --study-a: var(--paint-1-rule); --study-b: var(--paint-4-rule); --study-angle: 45deg; }
+/* Paint that splashes out from behind the card's edge when the name lands. The band is its own
+   layer, so the paint lies on the band and under everything else on it, text included; and the
+   band clips what reaches past the screen's edge, so a phone doesn't scroll sideways. */
+.santa-pick-splash {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  translate: -50% -50%;
+  /* Smaller where the section's title stands right above the card. */
+  --art-splatter-size: 11rem;
+}
+@media (width >= 60rem) {
+  .santa-pick-splash { --art-splatter-size: 16rem; }
+}
+.band:has(.santa-pick-splash) { isolation: isolate; overflow-x: clip; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A name drops in from above over the time it stays, while the one before leaves below, as a
+     number does on a tick. The disc turns a notch with each. */
+  .santa-reel-name { position: relative; animation: tick-roll-down var(--reel-step) linear; }
+  .santa-reel-name[data-was]::after { content: attr(data-was); position: absolute; inset: 100% 0 -100%; }
+  .santa-reel-name[data-pace="fast"] { filter: blur(1px); }
+  .santa-reel-disc { transition: rotate var(--reel-step) linear; }
+  .santa-reel-disc:is([data-pace="hold"], [data-pace="land"]) { transition-timing-function: var(--ease-settle); }
+  /* The first step sets off from standing still and ends at the speed of the second, so the reel
+     eases into its run without a jolt: y = 1.8x² − 0.8x³, which ends 1.2 times as fast as its
+     average, as the second step (167 ms) is to the first (200 ms). */
+  .santa-reel-name[data-pace="start"] { animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.6); }
+  .santa-reel-disc[data-pace="start"] { transition-timing-function: cubic-bezier(0.33, 0, 0.67, 0.6); }
+  /* The name before the drawn one settles as if the reel stopped there, then shudders and tips over. */
+  .santa-reel-name[data-pace="hold"] {
+    animation:
+      tick-roll-down var(--dur-fold) var(--ease-settle),
+      santa-reel-shudder 320ms linear calc(var(--reel-step) - 320ms);
+  }
+  .santa-reel-name[data-pace="land"] { animation: santa-reel-land var(--reel-step) var(--ease-settle); }
+  .santa-pick-card[data-landed] { animation: santa-pick-land var(--dur-wash) var(--ease-settle); }
+  .santa-pick-splash { animation: santa-pick-splash var(--dur-wash) var(--ease-settle); }
+  @keyframes santa-reel-shudder {
+    25% { translate: 0 -6%; }
+    50% { translate: 0 4%; }
+    75% { translate: 0 -3%; }
+  }
+  @keyframes santa-reel-land {
+    from { translate: 0 -100%; }
+    60% { translate: 0 12%; }
+  }
+  @keyframes santa-pick-land { 50% { scale: 1.06; } }
+  @keyframes santa-pick-splash { from { scale: 0.2; opacity: 0; } }
+}
 
 @media (forced-colors: active) {
   .santa-pick-card { outline: 1px solid CanvasText; outline-offset: -1px; }
