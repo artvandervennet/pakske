@@ -18,37 +18,6 @@
   text-wrap: balance;
 }
 
-art-button:not(:defined) { display: inline-block; vertical-align: middle; }
-art-button:not(:defined) > :is(a, button) {
-  all: unset;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  padding: var(--space-2) var(--space-6);
-  font: var(--weight-bold) var(--step-0)/1.2 var(--font-body);
-  border-radius: var(--radius-dab);
-  background: var(--accent);
-  color: var(--on-accent);
-  cursor: pointer;
-}
-art-button[size="s"]:not(:defined) > :is(a, button) {
-  min-block-size: 2.25rem;
-  padding: var(--space-1) var(--space-4);
-  font-size: var(--step--1);
-}
-art-button[variant="secondary"]:not(:defined) > :is(a, button) {
-  background: transparent;
-  color: var(--accent);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-art-button[variant="quiet"]:not(:defined) > :is(a, button) {
-  background: transparent;
-  color: var(--accent);
-  padding-inline: var(--space-3);
-  text-decoration: underline;
-}
-art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-ratio: 1; }
 
 :is(.hero, .page-head) h1 { hyphens: auto; overflow-wrap: break-word; }
 .page-head .inner { padding-block: var(--space-12) var(--space-8); }
@@ -143,7 +112,7 @@ art-splatter:not(:defined) { display: inline-block; inline-size: 10rem; aspect-r
    rendered while empty. */
 .form-message[role="status"]:empty { display: block; position: absolute; padding: 0; border: 0; }
 
-art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, var(--danger) 12%, transparent); }
+:is(artui-button, .button).danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, var(--danger) 12%, transparent); }
 
 .rows { list-style: none; padding: 0; border-block-start: 1px solid var(--rule); }
 .rows > li { max-inline-size: none; border-block-end: 1px solid var(--rule); }
@@ -332,8 +301,8 @@ art-button.danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, 
 .profile-picture-text > .actions { margin-block-start: var(--space-2); }
 
 .sheet-action { display: flex; }
-.sheet-action > art-button { flex: 1; display: flex; }
-.sheet-action > art-button > button { flex: 1; justify-content: center; }
+.sheet-action > :is(artui-button, .button) { flex: 1; display: flex; }
+.sheet-action > artui-button > button { flex: 1; justify-content: center; }
 @media (max-width: 40rem) {
   .sheet {
     inline-size: 100%;
@@ -528,8 +497,7 @@ button.wish-toggle > .wish-title {
   opacity: 0.4;
   cursor: not-allowed;
 }
-art-button:has(> [aria-disabled="true"]) { opacity: 0.4; }
-art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
+.button[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .wish-tick-message {
   position: relative;
   z-index: 1;
@@ -624,7 +592,6 @@ art-button > :is(a, button)[aria-disabled="true"] { cursor: not-allowed; }
 .word-button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .word-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .word-button[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
-art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--space-2); }
 
 /* The part that folds has no box of its own: hidden "until found" it is drawn as nothing, and
    a display, a border or a margin on it would show through. */
@@ -935,8 +902,9 @@ art-button:not(:defined) > :is(a, button) > .icon { margin-inline-end: var(--spa
 
 .wish-give-block { display: grid; gap: var(--space-1); }
 .wish-give { display: grid; gap: var(--space-2); justify-items: start; min-inline-size: 0; }
-.wish-give > art-button { display: block; inline-size: 100%; }
-.wish-give > art-button > button { inline-size: 100%; min-block-size: 3rem; gap: var(--space-3); }
+.wish-give > artui-button { display: block; inline-size: 100%; }
+.wish-give > .button { display: flex; inline-size: 100%; }
+.wish-give > artui-button > button { inline-size: 100%; min-block-size: 3rem; gap: var(--space-3); }
 .give-box {
   flex: none;
   display: grid;
@@ -1258,13 +1226,13 @@ textarea.inline-edit { overflow: hidden; }
 .add-to-list { display: grid; gap: var(--space-4); justify-items: start; inline-size: 100%; }
 .add-to-list-ways { display: grid; gap: var(--space-3); list-style: none; padding: 0; }
 .add-to-list-ways > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); max-inline-size: none; }
-.add-to-list-ways art-button { flex: none; min-inline-size: 7rem; }
-.add-to-list-ways art-button > button { inline-size: 100%; justify-content: center; }
+.add-to-list-ways :is(artui-button, .button) { flex: none; min-inline-size: 7rem; }
+.add-to-list-ways artui-button > button { inline-size: 100%; justify-content: center; }
 .add-to-list-hint { flex: 1 1 16rem; font-size: var(--step--1); color: var(--ink-muted); }
 
 .joint-bar {
   position: sticky;
-  inset-block-start: var(--art-header-height, 3.5rem);
+  inset-block-start: var(--header-height, 3.5rem);
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
@@ -1277,11 +1245,11 @@ textarea.inline-edit { overflow: hidden; }
   box-shadow: inset 0 0 0 1px var(--rule);
 }
 .joint-bar-count { flex: 1 1 8rem; max-inline-size: none; font-weight: var(--weight-medium); }
-.joint-bar > art-button { flex: none; }
+.joint-bar > :is(artui-button, .button) { flex: none; }
 .joint-bar-actions { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 @media (width < 40rem) { .joint-bar { padding: var(--space-2) var(--space-3); } }
-html:has(.joint-bar) { scroll-padding-block-start: calc(var(--art-header-height, 3.5rem) + var(--edit-bar-height, 0px) + var(--space-4)); }
-html:has(.joint-bar) art-header::part(drips) { display: none; }
+html:has(.joint-bar) { scroll-padding-block-start: calc(var(--header-height, 3.5rem) + var(--edit-bar-height, 0px) + var(--space-4)); }
+html:has(.joint-bar) .header::before, html:has(.joint-bar) .header::after { display: none; }
 .list-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-4); margin-block-start: var(--space-4); }
 .list-actions > .form-message { flex: 1 1 16rem; }
 .joint-bar > .form-message { flex: 1 0 100%; }
@@ -1460,16 +1428,18 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .password-then-login > .forgot-link { grid-row: 1; justify-self: end; align-self: start; font-size: var(--step--1); line-height: calc(var(--step-0) * 1.6); }
 
 .actions.wide { display: grid; }
-:is(.actions.wide, .google-login) art-button { display: block; }
-:is(.actions.wide, .google-login) art-button > :is(a, button) { inline-size: 100%; justify-content: center; }
+:is(.actions.wide, .google-login) artui-button { display: block; }
+:is(.actions.wide, .google-login) .button { display: flex; }
+:is(.actions.wide, .google-login) :is(artui-button > button, .button) { inline-size: 100%; justify-content: center; }
 
 .google-login { display: grid; gap: var(--space-6); }
-.google-login art-button > a { gap: var(--space-3); }
+.google-login a.button { gap: var(--space-3); }
 .google-mark { inline-size: 1.15em; block-size: 1.15em; flex: none; }
 .google-or { display: flex; align-items: center; gap: var(--space-4); margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 .google-or::before, .google-or::after { content: ""; flex: 1; border-block-start: 1px solid var(--rule); }
 .google-settings .google-login { justify-items: start; }
-.google-settings .google-login art-button { display: inline-block; }
+.google-settings .google-login artui-button { display: inline-block; }
+.google-settings .google-login .button { display: inline-flex; }
 .google-settings { display: grid; gap: var(--space-4); justify-items: start; }
 .google-settings > p:not(.form-message) { margin: 0; }
 .form .actions:has(> .actions-link) { align-items: center; gap: var(--space-4) var(--space-6); }
@@ -1486,3 +1456,6 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .tick-box.drawn > .icon { color: HighlightText; }
   .wish-row.mine:not(.open) { border-inline-start: 4px solid Highlight; }
 }
+
+/* Logged out, the header holds one link: it fits a phone's bar, so nothing folds under a menu. */
+artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }

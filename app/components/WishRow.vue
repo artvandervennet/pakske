@@ -164,9 +164,9 @@ defineExpose({ settle })
         <span v-if="line" class="wish-line">{{ line }}</span>
       </button>
       <div v-if="amount || removed || ownerTag || price" class="wish-tags">
-        <art-tape v-if="removed" pigment="complement" :seed="`removed-${wish.id}`">{{ t('wish.removed') }}</art-tape>
-        <art-tape v-if="ownerTag" class="wish-owner-tag" :seed="`owners-${wish.id}`">{{ ownerTag }}</art-tape>
-        <art-tape v-if="amount" :seed="`wish-${wish.id}`">{{ amount }}</art-tape>
+        <span v-if="removed" class="tape" data-pigment="complement">{{ t('wish.removed') }}</span>
+        <span v-if="ownerTag" class="tape wish-owner-tag">{{ ownerTag }}</span>
+        <span v-if="amount" class="tape">{{ amount }}</span>
         <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price }}</span>
       </div>
       <span v-if="!editMode" class="wish-chevron"><AppIcon name="chevron" /></span>
@@ -182,9 +182,9 @@ defineExpose({ settle })
         </template>
         <h3 v-else class="wish-card-title">{{ wish.title }}</h3>
         <div v-if="cardAmount || removed || cardOwnerTag" class="wish-tags">
-          <art-tape v-if="removed" pigment="complement" :seed="`removed-${wish.id}`">{{ t('wish.removed') }}</art-tape>
-          <art-tape v-if="cardOwnerTag" class="wish-owner-tag" :seed="`owners-${wish.id}`">{{ cardOwnerTag }}</art-tape>
-          <art-tape v-if="cardAmount" :seed="`wish-${wish.id}`">{{ cardAmount }}</art-tape>
+          <span v-if="removed" class="tape" data-pigment="complement">{{ t('wish.removed') }}</span>
+          <span v-if="cardOwnerTag" class="tape wish-owner-tag">{{ cardOwnerTag }}</span>
+          <span v-if="cardAmount" class="tape">{{ cardAmount }}</span>
         </div>
       </div>
       <div class="wish-card-actions">

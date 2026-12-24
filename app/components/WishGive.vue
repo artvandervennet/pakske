@@ -20,12 +20,12 @@ const press = computed(() => ({
     <!-- aria-disabled instead of disabled: a button that turns disabled under the keyboard
          loses the focus, and the person pressing it would have to find their place again. -->
     <template v-if="tick.once">
-      <art-button v-if="!own">
+      <artui-button v-if="!own">
         <button v-bind="press" @click="tick.flip()">
           <span class="give-box" aria-hidden="true"><AppIcon v-if="tick.mine > 0" name="check" /></span>
           {{ t('tick.give') }}
         </button>
-      </art-button>
+      </artui-button>
       <button v-else v-bind="press" class="give-own" @click="tick.flip()">
         <span class="give-box" aria-hidden="true"><AppIcon v-if="tick.mine > 0" name="check" /></span>
         {{ t('tick.own') }}

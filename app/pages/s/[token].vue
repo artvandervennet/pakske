@@ -275,12 +275,12 @@ function onEndClose() {
         <span id="santa-rename-hint" class="visually-hidden">{{ t('santa.rename') }}</span>
       </template>
       <template #actions>
-        <art-button v-if="group.organiser && toDraw">
+        <artui-button v-if="group.organiser && toDraw">
           <button type="button" :aria-disabled="!canDraw || busy || undefined" @click="canDraw && !busy && drawDialog?.showModal()">{{ t(group.drawn ? 'santa.redraw' : 'santa.draw') }}</button>
-        </art-button>
-        <art-button variant="secondary">
-          <button type="button" @click="inviteSheet?.open($event.currentTarget as HTMLElement)"><AppIcon name="share" />{{ t('santa.invite') }}</button>
-        </art-button>
+        </artui-button>
+        <artui-button>
+          <button data-variant="secondary" type="button" @click="inviteSheet?.open($event.currentTarget as HTMLElement)"><AppIcon name="share" />{{ t('santa.invite') }}</button>
+        </artui-button>
       </template>
     </PageHead>
 
@@ -294,32 +294,30 @@ function onEndClose() {
             <p v-if="!group.pick">{{ t(group.waits === 'lapsed' ? 'santa.pickLapsed' : group.waits === 'late' ? 'santa.pickLate' : 'santa.pickGone') }}</p>
             <template v-else-if="!shown">
               <p class="santa-pick-note">{{ t('santa.pickHidden') }}</p>
-              <art-button>
+              <artui-button>
                 <button type="button" @click="reveal">{{ t('santa.reveal') }}</button>
-              </art-button>
+              </artui-button>
             </template>
             <template v-else>
               <div class="santa-pick-stage">
                 <!-- A splash of paint behind the card when the reel lands, outside it so that it
                      stays behind the card's own paint. -->
-                <art-splatter v-if="landed" class="santa-pick-splash" pigment="complement" :seed="group.pick.id" aria-hidden="true" />
+                <span v-if="landed" class="splatter santa-pick-splash" data-pigment="complement"></span>
                 <div ref="pickName" class="santa-pick-card" :data-landed="landed || undefined" tabindex="-1">
                   <SantaReel v-if="withReel" :people="reelPeople" :pick="group.pick" @landed="landed = true" />
                   <template v-else>
                     <PersonPicture :person="group.pick" />
                     <p class="santa-pick-who">
                       <span class="santa-pick-for">{{ t('santa.pickFor') }}</span>
-                      <!-- No white space inside art-stroke: it would show beside the name. -->
-                      <strong class="santa-pick-name"><art-stroke pigment="stroke" :seed="group.pick.id">{{ group.pick.name }}</art-stroke></strong>
+                      <!-- No white space inside the stroke: it would show beside the name. -->
+                      <strong class="santa-pick-name"><span class="stroke" data-pigment="stroke">{{ group.pick.name }}</span></strong>
                     </p>
                   </template>
                 </div>
               </div>
               <!-- The list's title can give the name away, so it waits for the reel. -->
               <template v-if="!withReel || landed">
-                <art-button v-if="group.pick.list">
-                  <NuxtLink :to="localePath(`/l/${group.pick.list.token}`)">{{ t('santa.pickList', { title: group.pick.list.title }) }}</NuxtLink>
-                </art-button>
+                <NuxtLink v-if="group.pick.list" class="button" :to="localePath(`/l/${group.pick.list.token}`)">{{ t('santa.pickList', { title: group.pick.list.title }) }}</NuxtLink>
                 <p v-else>{{ t('santa.pickNoList', { name: group.pick.name }) }}</p>
                 <p class="santa-pick-note">{{ t('santa.pickAnonymous', { name: group.pick.name }) }}</p>
               </template>
@@ -347,9 +345,9 @@ function onEndClose() {
                 <NuxtLink v-if="member.list" class="santa-member-list" :to="localePath(`/l/${member.list.token}`)" :aria-label="t('santa.memberList', { name: member.name, title: member.list.title })">{{ member.list.title }}</NuxtLink>
                 <span v-if="memberMeta(member)" class="row-meta">{{ memberMeta(member) }}</span>
               </div>
-              <art-button v-if="group.organiser && !member.you" variant="quiet" size="s">
-                <button type="button" :aria-describedby="`santa-member-${member.id}`" :aria-disabled="busy || undefined" @click="askToRemove(member)">{{ t('santa.remove') }}</button>
-              </art-button>
+              <artui-button v-if="group.organiser && !member.you">
+                <button data-variant="quiet" data-size="s" type="button" :aria-describedby="`santa-member-${member.id}`" :aria-disabled="busy || undefined" @click="askToRemove(member)">{{ t('santa.remove') }}</button>
+              </artui-button>
             </li>
           </ul>
         </div>
@@ -366,12 +364,12 @@ function onEndClose() {
           <p class="form-message" role="status">{{ listStatus }}</p>
           <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>
           <div class="list-actions">
-            <art-button v-if="group.members.length > 1" variant="quiet" size="s">
-              <button type="button" :aria-disabled="busy || undefined" @click="askToEnd('leave')">{{ t('santa.leave') }}</button>
-            </art-button>
-            <art-button v-if="group.organiser" variant="quiet" size="s">
-              <button type="button" :aria-disabled="busy || undefined" @click="askToEnd('delete')">{{ t('santa.delete') }}</button>
-            </art-button>
+            <artui-button v-if="group.members.length > 1">
+              <button data-variant="quiet" data-size="s" type="button" :aria-disabled="busy || undefined" @click="askToEnd('leave')">{{ t('santa.leave') }}</button>
+            </artui-button>
+            <artui-button v-if="group.organiser">
+              <button data-variant="quiet" data-size="s" type="button" :aria-disabled="busy || undefined" @click="askToEnd('delete')">{{ t('santa.delete') }}</button>
+            </artui-button>
           </div>
         </div>
       </div>
@@ -386,12 +384,12 @@ function onEndClose() {
         <template v-if="group.members.length === SANTA_MIN_MEMBERS">{{ ' ' + t('santa.drawBodyThree') }}</template>
       </p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('santa.cancel') }}</button>
-        </art-button>
-        <art-button>
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
+        </artui-button>
+        <artui-button>
           <button value="draw">{{ t(group.drawn ? 'santa.redraw' : 'santa.drawConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
 
@@ -399,12 +397,12 @@ function onEndClose() {
       <h2 id="santa-remove-title">{{ t('santa.removeTitle', { name: leaving?.name ?? '' }) }}</h2>
       <p id="santa-remove-text">{{ t(leaving && hasName(leaving) ? 'santa.removeBodyDrawn' : 'santa.removeBody', { name: leaving?.name ?? '' }) }}</p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('santa.cancel') }}</button>
-        </art-button>
-        <art-button class="danger">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
+        </artui-button>
+        <artui-button class="danger">
           <button value="remove">{{ t('santa.removeConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
 
@@ -426,12 +424,12 @@ function onEndClose() {
         </template>
       </p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('santa.cancel') }}</button>
-        </art-button>
-        <art-button class="danger">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
+        </artui-button>
+        <artui-button class="danger">
           <button :value="ending">{{ t(ending === 'delete' ? 'santa.deleteConfirm' : 'santa.leaveConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
   </div>
@@ -439,9 +437,7 @@ function onEndClose() {
   <div v-else>
     <PageHead :title="guestTitle" :lead="guestLead">
       <template #actions>
-        <art-button v-if="!guest || guest.state === 'full'" variant="secondary">
-          <NuxtLink :to="localePath('/santa')">{{ t('santa.all') }}</NuxtLink>
-        </art-button>
+        <NuxtLink v-if="!guest || guest.state === 'full'" class="button" data-variant="secondary" :to="localePath('/santa')">{{ t('santa.all') }}</NuxtLink>
       </template>
     </PageHead>
 
@@ -456,12 +452,10 @@ function onEndClose() {
             <SantaListChoice v-model="joinList" :lists="guest.mine.lists" :legend="t('santa.listLegend')" :hint="t('santa.listHint')" />
             <p v-if="joinError" class="form-message" role="alert">{{ joinError }}</p>
             <div class="actions">
-              <art-button>
+              <artui-button>
                 <button type="submit" :aria-disabled="joining || undefined">{{ joining ? t('auth.busy') : t('santa.join') }}</button>
-              </art-button>
-              <art-button variant="quiet">
-                <NuxtLink :to="localePath('/')">{{ t('santa.later') }}</NuxtLink>
-              </art-button>
+              </artui-button>
+              <NuxtLink class="button" data-variant="quiet" :to="localePath('/')">{{ t('santa.later') }}</NuxtLink>
             </div>
           </form>
         </div>

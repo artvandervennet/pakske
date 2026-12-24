@@ -78,9 +78,9 @@ const { form, pending, message, errors, run } = useForm(async () => {
             </template>
           </i18n-t>
           <div class="actions wide">
-            <art-button>
+            <artui-button>
               <button type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('auth.register') }}</button>
-            </art-button>
+            </artui-button>
           </div>
           <GoogleLogin :from="route.path" :next="next" :label="t('auth.google')" :or="t('auth.or')" />
           <p>

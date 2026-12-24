@@ -56,9 +56,7 @@ function enlarge(event: MouseEvent) {
       <p v-if="wish.price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price?.text }}<template v-if="price?.original">{{ ' ' }}<span class="wish-price-original">{{ t('wish.priceOriginal', { price: price.original }) }}</span></template></p>
       <ul v-if="wish.urls.length" class="wish-links">
         <li v-for="(url, index) in wish.urls" :key="url">
-          <art-button variant="secondary" size="s">
-            <a :href="url" target="_blank" rel="noopener noreferrer"><AppIcon name="link" />{{ t('wish.viewOn', { host: linkHosts[index] }) }}<span class="visually-hidden"> {{ t('wish.newTab') }}</span></a>
-          </art-button>
+          <a class="button" data-variant="secondary" data-size="s" :href="url" target="_blank" rel="noopener noreferrer"><AppIcon name="link" />{{ t('wish.viewOn', { host: linkHosts[index] }) }}<span class="visually-hidden"> {{ t('wish.newTab') }}</span></a>
         </li>
       </ul>
 

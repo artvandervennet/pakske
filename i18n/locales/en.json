@@ -6,6 +6,7 @@
   },
   "nav": {
     "label": "Main",
+    "menu": "Menu",
     "lists": "Lists",
     "settings": "Settings",
     "friends": "Friends",
@@ -538,6 +539,8 @@
     "haveAccount": "Already have an account?",
     "busy": "One moment",
     "showPassword": "Show password",
+    "passwordShown": "Password shown",
+    "passwordHidden": "Password hidden",
     "google": "Continue with Google",
     "or": "or",
     "forgotLink": "Forgot your password?",
@@ -793,6 +796,7 @@
   },
   "footer": {
     "label": "About this site",
+    "signed": "Signed: Art Van der Vennet, {year}",
     "about": "About",
     "changelog": "Changelog",
     "privacy": "Privacy",

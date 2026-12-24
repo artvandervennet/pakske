@@ -64,15 +64,15 @@ async function add(way: 'link' | 'copy') {
       <ListChooser ref="chooser" v-model="target" :lists="mine.lists" :last="mine.last" :legend="t('add.which')" :error="nameError" />
       <ul class="add-to-list-ways">
         <li v-if="canLink">
-          <art-button size="s">
-            <button type="button" :aria-describedby="`${id}-linked`" :aria-disabled="busy || undefined" @click="add('link')">{{ t('add.linked') }}</button>
-          </art-button>
+          <artui-button>
+            <button data-size="s" type="button" :aria-describedby="`${id}-linked`" :aria-disabled="busy || undefined" @click="add('link')">{{ t('add.linked') }}</button>
+          </artui-button>
           <p :id="`${id}-linked`" class="add-to-list-hint">{{ t('add.linkedHint') }}</p>
         </li>
         <li>
-          <art-button size="s">
-            <button type="button" :aria-describedby="`${id}-copy`" :aria-disabled="busy || undefined" @click="add('copy')">{{ t('add.copy') }}</button>
-          </art-button>
+          <artui-button>
+            <button data-size="s" type="button" :aria-describedby="`${id}-copy`" :aria-disabled="busy || undefined" @click="add('copy')">{{ t('add.copy') }}</button>
+          </artui-button>
           <p :id="`${id}-copy`" class="add-to-list-hint">{{ t('add.copyHint') }}</p>
         </li>
       </ul>

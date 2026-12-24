@@ -30,12 +30,12 @@ function destination(notice: NoticeView) {
         <p :id="`request-${request.id}`" class="notice-text">{{ t('friends.wants', { name: request.from }) }}</p>
         <p class="notice-meta"><template v-if="request.via">{{ t('friends.via', { title: request.via }) }} · </template>{{ when(request.createdAt) }}</p>
         <div class="notice-acts">
-          <art-button size="s">
-            <button type="button" :aria-describedby="`request-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="$emit('accept', request)">{{ t('friends.accept') }}</button>
-          </art-button>
-          <art-button size="s" variant="secondary">
-            <button type="button" :aria-describedby="`request-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="$emit('decline', request)">{{ t('friends.decline') }}</button>
-          </art-button>
+          <artui-button>
+            <button data-size="s" type="button" :aria-describedby="`request-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="$emit('accept', request)">{{ t('friends.accept') }}</button>
+          </artui-button>
+          <artui-button>
+            <button data-size="s" data-variant="secondary" type="button" :aria-describedby="`request-${request.id}`" :aria-disabled="busy ? 'true' : undefined" @click="$emit('decline', request)">{{ t('friends.decline') }}</button>
+          </artui-button>
         </div>
       </div>
     </li>
@@ -49,12 +49,10 @@ function destination(notice: NoticeView) {
         </p>
         <p class="notice-meta">{{ when(notice.createdAt) }}</p>
         <div v-if="notice.invite || notice.canUndo" class="notice-acts">
-          <art-button v-if="notice.invite" size="s">
-            <NuxtLink :to="localePath(`/j/${notice.invite}`)" :aria-describedby="`notice-${notice.id}`">{{ t('notice.view') }}</NuxtLink>
-          </art-button>
-          <art-button v-if="notice.canUndo" size="s" variant="secondary">
-            <button type="button" :aria-describedby="`notice-${notice.id}`" @click="$emit('undo', notice)">{{ t('notice.undo') }}</button>
-          </art-button>
+          <NuxtLink v-if="notice.invite" class="button" data-size="s" :to="localePath(`/j/${notice.invite}`)" :aria-describedby="`notice-${notice.id}`">{{ t('notice.view') }}</NuxtLink>
+          <artui-button v-if="notice.canUndo">
+            <button data-size="s" data-variant="secondary" type="button" :aria-describedby="`notice-${notice.id}`" @click="$emit('undo', notice)">{{ t('notice.undo') }}</button>
+          </artui-button>
         </div>
       </div>
       <button type="button" class="icon-button notice-close" :aria-label="t('notice.dismiss')" :aria-describedby="`notice-${notice.id}`" @click="$emit('dismiss', notice)">

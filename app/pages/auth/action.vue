@@ -95,9 +95,9 @@ useHead({ title })
               />
             </template>
             <div class="actions">
-              <art-button>
+              <artui-button>
                 <button type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : action }}</button>
-              </art-button>
+              </artui-button>
             </div>
           </form>
         </div>

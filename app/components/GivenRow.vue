@@ -22,7 +22,7 @@ const meta = computed(() => {
       <NuxtLink class="row-title" :to="{ path: localePath(`/l/${wish.token}`), hash: `#wish-${wish.id}` }">{{ wish.title }}</NuxtLink>
       <span class="row-meta">{{ meta }}</span>
     </div>
-    <art-tape v-if="wish.removed" pigment="complement" :seed="`removed-${wish.id}`">{{ t('wish.removed') }}</art-tape>
+    <span v-if="wish.removed" class="tape" data-pigment="complement">{{ t('wish.removed') }}</span>
     <BoughtBox :title="wish.title" :checked="wish.inHand" @mark="inHand => $emit('mark', inHand)" />
   </li>
 </template>

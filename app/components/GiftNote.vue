@@ -51,12 +51,12 @@ function onKeydown(event: KeyboardEvent) {
       <span>{{ t('home.ownBought') }}</span>
     </label>
     <div class="actions">
-      <art-button size="s">
-        <button type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('home.ownSave') }}</button>
-      </art-button>
-      <art-button size="s" variant="secondary">
-        <button type="button" :aria-disabled="pending || undefined" @click="pending || $emit('cancel')">{{ t('list.deleteCancel') }}</button>
-      </art-button>
+      <artui-button>
+        <button data-size="s" type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('home.ownSave') }}</button>
+      </artui-button>
+      <artui-button>
+        <button data-size="s" data-variant="secondary" type="button" :aria-disabled="pending || undefined" @click="pending || $emit('cancel')">{{ t('list.deleteCancel') }}</button>
+      </artui-button>
     </div>
   </form>
 </template>

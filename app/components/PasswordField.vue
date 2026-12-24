@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Password from '~/components/ui/vue/password.vue'
+
 defineProps<{
   id: string
   label: string
@@ -14,22 +16,23 @@ const { t } = useI18n()
 <template>
   <FormField :id="id" :label="label" :hint="hint" :error="error">
     <template #default="field">
-      <art-password :label="t('auth.showPassword')">
-        <input
-          :id="id"
-          v-model="model"
-          :name="id"
-          type="password"
-          :autocomplete="autocomplete"
-          :minlength="minlength"
-          maxlength="128"
-          required
-          autocapitalize="none"
-          spellcheck="false"
-          :aria-describedby="field.describedBy"
-          :aria-invalid="field.invalid"
-        >
-      </art-password>
+      <Password
+        :id="id"
+        v-model="model"
+        :name="id"
+        :autocomplete="autocomplete"
+        :aria-labelledby="`${id}-label`"
+        :toggle-label="t('auth.showPassword')"
+        :shown-message="t('auth.passwordShown')"
+        :hidden-message="t('auth.passwordHidden')"
+        :minlength="minlength"
+        maxlength="128"
+        required
+        autocapitalize="none"
+        spellcheck="false"
+        :aria-describedby="field.describedBy"
+        :aria-invalid="field.invalid"
+      />
     </template>
   </FormField>
 </template>

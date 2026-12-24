@@ -10,23 +10,23 @@ defineExpose({ share: openSheet })
 </script>
 
 <template>
-  <art-share
+  <artui-share
     ref="element"
     :url="path"
     :text="share?.text"
-    :heading="share?.title"
-    :nosheet="share ? undefined : ''"
+    :share-title="share?.title"
+    :copy-only="share ? undefined : ''"
     :copied-label="t('share.copied')"
     :manual-label="t('share.manual')"
   >
-    <art-button variant="secondary">
-      <button type="button">
+    <artui-button>
+      <button data-variant="secondary" type="button">
         <span class="wordings">
-          <span v-if="share" data-when="share"><AppIcon name="share" />{{ t('share.open') }}</span>
-          <span data-when="copy"><AppIcon name="share" />{{ t('share.copy') }}</span>
-          <span data-when="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
+          <span v-if="share" data-artui-wording="share"><AppIcon name="share" />{{ t('share.open') }}</span>
+          <span data-artui-wording="copy"><AppIcon name="share" />{{ t('share.copy') }}</span>
+          <span data-artui-wording="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
         </span>
       </button>
-    </art-button>
-  </art-share>
+    </artui-button>
+  </artui-share>
 </template>

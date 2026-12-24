@@ -6,6 +6,7 @@
   },
   "nav": {
     "label": "Hoofdmenu",
+    "menu": "Menu",
     "lists": "Lijsten",
     "settings": "Instellingen",
     "friends": "Vrienden",
@@ -538,6 +539,8 @@
     "haveAccount": "Al een account?",
     "busy": "Even geduld",
     "showPassword": "Toon wachtwoord",
+    "passwordShown": "Wachtwoord zichtbaar",
+    "passwordHidden": "Wachtwoord verborgen",
     "google": "Doorgaan met Google",
     "or": "of",
     "forgotLink": "Wachtwoord vergeten?",
@@ -793,6 +796,7 @@
   },
   "footer": {
     "label": "Over deze site",
+    "signed": "Getekend: Art Van der Vennet, {year}",
     "about": "Over Pakske",
     "changelog": "Wijzigingen",
     "privacy": "Privacy",

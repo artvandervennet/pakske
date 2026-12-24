@@ -129,12 +129,10 @@ defineExpose({ show })
           <span class="quick-add-label">{{ t('home.note') }}</span>
         </button>
         <div v-else-if="!line.total" class="given-actions">
-          <art-button v-for="list in lists" :key="list.token" size="s">
-            <NuxtLink :to="localePath(`/l/${list.token}`)" :aria-describedby="nameId"><span class="given-list">{{ list.title }}</span></NuxtLink>
-          </art-button>
-          <art-button v-if="forName" size="s" :variant="lists.length ? 'secondary' : undefined">
-            <button ref="noteStart" type="button" :aria-describedby="nameId" @click="noting = true">{{ t('home.note') }}</button>
-          </art-button>
+          <NuxtLink v-for="list in lists" :key="list.token" class="button" data-size="s" :to="localePath(`/l/${list.token}`)" :aria-describedby="nameId"><span class="given-list">{{ list.title }}</span></NuxtLink>
+          <artui-button v-if="forName">
+            <button data-size="s" :data-variant="lists.length ? 'secondary' : undefined" ref="noteStart" type="button" :aria-describedby="nameId" @click="noting = true">{{ t('home.note') }}</button>
+          </artui-button>
           <button
             v-if="line.person"
             type="button"

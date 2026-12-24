@@ -123,9 +123,9 @@ const remove = (friend: { id: number, name: string }) =>
   <div>
     <PageHead :title="t('friends.title')" :lead="t('friends.lead')">
       <template #actions>
-        <art-button variant="secondary">
-          <button type="button" :aria-disabled="making || undefined" @click="addFriend">{{ t('friends.add') }}</button>
-        </art-button>
+        <artui-button>
+          <button data-variant="secondary" type="button" :aria-disabled="making || undefined" @click="addFriend">{{ t('friends.add') }}</button>
+        </artui-button>
       </template>
     </PageHead>
 
@@ -141,12 +141,12 @@ const remove = (friend: { id: number, name: string }) =>
                 {{ t('friends.wants', { name: request.from }) }}<template v-if="request.via"> · {{ t('friends.via', { title: request.via }) }}</template>
               </p>
               <div class="notice-actions">
-                <art-button size="s">
-                  <button type="button" :aria-describedby="`request-${request.id}`" @click="accept(request)">{{ t('friends.accept') }}</button>
-                </art-button>
-                <art-button variant="quiet" size="s">
-                  <button type="button" :aria-describedby="`request-${request.id}`" @click="decline(request)">{{ t('friends.decline') }}</button>
-                </art-button>
+                <artui-button>
+                  <button data-size="s" type="button" :aria-describedby="`request-${request.id}`" @click="accept(request)">{{ t('friends.accept') }}</button>
+                </artui-button>
+                <artui-button>
+                  <button data-variant="quiet" data-size="s" type="button" :aria-describedby="`request-${request.id}`" @click="decline(request)">{{ t('friends.decline') }}</button>
+                </artui-button>
               </div>
             </li>
           </ul>
@@ -158,9 +158,9 @@ const remove = (friend: { id: number, name: string }) =>
                   <span class="row-title">{{ request.to }}</span>
                   <span class="row-meta">{{ t('friends.waiting') }}</span>
                 </div>
-                <art-button variant="quiet" size="s">
-                  <button type="button" :aria-describedby="`sent-${request.id}`" @click="withdraw(request)">{{ t('friends.withdraw') }}</button>
-                </art-button>
+                <artui-button>
+                  <button data-variant="quiet" data-size="s" type="button" :aria-describedby="`sent-${request.id}`" @click="withdraw(request)">{{ t('friends.withdraw') }}</button>
+                </artui-button>
               </li>
             </ul>
           </template>

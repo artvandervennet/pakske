@@ -184,18 +184,14 @@ const paints = computed(() => {
     <div class="band hero" data-paint="deep">
       <div class="inner">
         <!-- No white space inside the element: it would show beside the name. -->
-        <h1 ref="pageTitle" tabindex="-1" data-wordmark><art-stroke pigment="stroke" seed="pakske" animate>{{ t('site.name') }}</art-stroke></h1>
+        <h1 ref="pageTitle" tabindex="-1" data-wordmark><span class="stroke" data-pigment="stroke" data-animate>{{ t('site.name') }}</span></h1>
         <p class="lead">{{ t('home.lead') }}</p>
         <div v-if="!loggedIn" class="actions">
-          <art-button>
-            <NuxtLink :to="localePath('/register')">{{ t('auth.register') }}</NuxtLink>
-          </art-button>
-          <art-button variant="secondary">
-            <NuxtLink :to="localePath('/login')">{{ t('nav.login') }}</NuxtLink>
-          </art-button>
+          <NuxtLink class="button" :to="localePath('/register')">{{ t('auth.register') }}</NuxtLink>
+          <NuxtLink class="button" data-variant="secondary" :to="localePath('/login')">{{ t('nav.login') }}</NuxtLink>
         </div>
       </div>
-      <art-drip class="band-drip" pigment="--surface" stagger flush />
+      <span class="drip band-drip" data-pigment="surface"></span>
     </div>
 
     <section v-if="loggedIn" class="band section" :data-paint="paints.yours" aria-labelledby="yours-title">
@@ -212,9 +208,7 @@ const paints = computed(() => {
               <QuickAdd :label="t('lists.newList')" :field-label="t('lists.newListName')" :pending="creating" :error="createError" @add="createList" />
             </li>
           </ul>
-          <art-button v-if="owned.length" class="lists-all" variant="secondary">
-            <NuxtLink :to="localePath('/lists')" aria-describedby="yours-title">{{ allLists(owned.length, ownedTotal) }}</NuxtLink>
-          </art-button>
+          <NuxtLink v-if="owned.length" class="button lists-all" data-variant="secondary" :to="localePath('/lists')" aria-describedby="yours-title">{{ allLists(owned.length, ownedTotal) }}</NuxtLink>
         </div>
       </div>
     </section>
@@ -230,13 +224,11 @@ const paints = computed(() => {
             <ul class="rows">
               <VisitedListRow v-for="list in opened" :key="list.token" :list="list" @forget="forget" />
             </ul>
-            <art-button class="lists-all" variant="secondary">
-              <NuxtLink :to="{ path: localePath('/lists'), query: { tab: 'visited' } }" aria-describedby="opened-title">{{ allLists(opened.length, openedTotal) }}</NuxtLink>
-            </art-button>
+            <NuxtLink class="button lists-all" data-variant="secondary" :to="{ path: localePath('/lists'), query: { tab: 'visited' } }" aria-describedby="opened-title">{{ allLists(opened.length, openedTotal) }}</NuxtLink>
           </template>
           <p v-else-if="loadError" class="form-message">{{ loadError }}</p>
           <div v-else class="empty">
-            <art-splatter pigment="complement" seed="none-opened" />
+            <span class="splatter" data-pigment="complement"></span>
             <p>{{ t('lists.visitedEmpty') }}</p>
           </div>
         </div>
@@ -295,9 +287,7 @@ const paints = computed(() => {
           <ul class="rows">
             <SantaGroupRow v-for="group in santa" :key="group.token" :group="group" />
           </ul>
-          <art-button class="lists-all" variant="secondary">
-            <NuxtLink :to="localePath('/santa')">{{ t('santa.all') }}</NuxtLink>
-          </art-button>
+          <NuxtLink class="button lists-all" data-variant="secondary" :to="localePath('/santa')">{{ t('santa.all') }}</NuxtLink>
         </div>
       </div>
     </section>
@@ -343,12 +333,8 @@ const paints = computed(() => {
           <div class="section-body longform">
             <p>{{ t('landing.start.text') }}</p>
             <div class="actions landing-actions">
-              <art-button>
-                <NuxtLink :to="localePath('/register')">{{ t('auth.register') }}</NuxtLink>
-              </art-button>
-              <art-button variant="secondary">
-                <NuxtLink :to="localePath('/about')">{{ t('landing.start.about') }}</NuxtLink>
-              </art-button>
+              <NuxtLink class="button" :to="localePath('/register')">{{ t('auth.register') }}</NuxtLink>
+              <NuxtLink class="button" data-variant="secondary" :to="localePath('/about')">{{ t('landing.start.about') }}</NuxtLink>
             </div>
           </div>
         </div>

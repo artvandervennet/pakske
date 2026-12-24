@@ -157,18 +157,18 @@ defineExpose({ open })
         <p v-if="message" class="form-message" role="alert">{{ message }}</p>
         <p v-if="pending" class="import-wait">{{ t('import.reading') }}</p>
         <div class="sheet-action">
-          <art-button>
+          <artui-button>
             <button type="submit" :aria-disabled="pending || undefined">{{ t('import.read') }}</button>
-          </art-button>
+          </artui-button>
         </div>
       </form>
 
       <template v-else>
         <fieldset class="invite-pick import-pick">
           <legend class="invite-pick-legend">{{ t('import.pick') }}</legend>
-          <art-button v-if="found.items.length > 5" variant="quiet" size="s">
-            <button type="button" @click="tickAll(!allTicked)">{{ allTicked ? t('invite.tickNone') : t('invite.tickAll') }}</button>
-          </art-button>
+          <artui-button v-if="found.items.length > 5">
+            <button data-variant="quiet" data-size="s" type="button" @click="tickAll(!allTicked)">{{ allTicked ? t('invite.tickNone') : t('invite.tickAll') }}</button>
+          </artui-button>
           <ul class="rows import-found">
             <li v-for="(item, at) in found.items" :key="at">
               <label class="row invite-wish">
@@ -186,16 +186,15 @@ defineExpose({ open })
 
         <p v-if="addError" class="form-message" role="alert">{{ addError }}</p>
         <div class="sheet-action">
-          <art-button>
+          <artui-button>
             <button
               type="button"
               :aria-disabled="adding || !chosen.length || undefined"
               :aria-describedby="chosen.length ? undefined : `${id}-nothing`"
-              @click="add"
-            >
+              @click="add">
               {{ t('import.add', { n: chosen.length }, chosen.length) }}
             </button>
-          </art-button>
+          </artui-button>
         </div>
         <p v-if="!chosen.length" :id="`${id}-nothing`" class="invite-hint">{{ t('invite.nothing') }}</p>
         <p v-if="short" class="import-note">{{ short }}</p>
@@ -205,9 +204,9 @@ defineExpose({ open })
             <li v-for="link in found.unread" :key="link">{{ link }}</li>
           </ul>
         </div>
-        <art-button variant="quiet" size="s">
-          <button type="button" :aria-disabled="adding || undefined" @click="adding || back()">{{ t('import.back') }}</button>
-        </art-button>
+        <artui-button>
+          <button data-variant="quiet" data-size="s" type="button" :aria-disabled="adding || undefined" @click="adding || back()">{{ t('import.back') }}</button>
+        </artui-button>
       </template>
 
       <p class="visually-hidden" role="status">{{ status }}</p>

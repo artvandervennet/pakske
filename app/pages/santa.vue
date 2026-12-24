@@ -70,9 +70,9 @@ const { form, pending, message, errors, run } = useForm(async () => {
             </FormField>
             <SantaListChoice v-model="list" :lists="mine?.lists ?? []" :legend="t('santa.listLegend')" :hint="t('santa.listHint')" />
             <div class="actions">
-              <art-button>
+              <artui-button>
                 <button type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('santa.create') }}</button>
-              </art-button>
+              </artui-button>
             </div>
           </form>
         </div>

@@ -70,9 +70,9 @@ const { form, pending, message, errors, run } = useForm(async () => {
           <div class="password-then-login">
             <PasswordField id="password" v-model="password" :label="t('auth.password')" autocomplete="current-password" :error="errors.password" />
             <div class="actions wide">
-              <art-button>
+              <artui-button>
                 <button type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('auth.login') }}</button>
-              </art-button>
+              </artui-button>
             </div>
             <NuxtLink class="forgot-link" :to="{ path: localePath('/forgot'), query: email ? { email } : {} }">{{ t('auth.forgotLink') }}</NuxtLink>
           </div>

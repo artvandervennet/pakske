@@ -37,9 +37,9 @@ const { form, pending, message, errors, run } = useForm(async () => {
             >
           </FormField>
           <div class="actions">
-            <art-button>
+            <artui-button>
               <button type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('auth.forgotSend') }}</button>
-            </art-button>
+            </artui-button>
           </div>
           <p class="form-message" role="status">{{ sent }}</p>
           <p><NuxtLink :to="localePath('/login')">{{ t('auth.backToLogin') }}</NuxtLink></p>

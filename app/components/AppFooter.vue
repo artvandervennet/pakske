@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { NEW_ISSUE_URL } from '#shared/utils/source'
 
-// The signature only ever gets fixed text: art-signature writes its text into innerHTML.
 const year = new Date().getFullYear()
 
 const { t } = useI18n()
@@ -25,7 +24,7 @@ const localePath = useLocalePath()
         <NuxtLink :to="localePath('/accessibility')">{{ t('footer.accessibility') }}</NuxtLink>
       </nav>
       <SchemeButton />
-      <art-signature :year="year">Art Van der Vennet</art-signature>
+      <p class="signature" :data-year="String(year).slice(-2)"><span>{{ t('footer.signed', { year }) }}</span></p>
     </div>
   </footer>
 </template>

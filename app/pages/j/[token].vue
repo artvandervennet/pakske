@@ -138,9 +138,9 @@ async function accept() {
             <p class="invite-lead">{{ explain }}</p>
             <fieldset class="invite-pick">
               <legend class="invite-pick-legend">{{ t('invite.pick') }}</legend>
-              <art-button v-if="invite.wishes.length > 5 && takeable.length" variant="quiet" size="s">
-                <button type="button" @click="tickAll(!allTicked)">{{ allTicked ? t('invite.tickNone') : t('invite.tickAll') }}</button>
-              </art-button>
+              <artui-button v-if="invite.wishes.length > 5 && takeable.length">
+                <button data-variant="quiet" data-size="s" type="button" @click="tickAll(!allTicked)">{{ allTicked ? t('invite.tickNone') : t('invite.tickAll') }}</button>
+              </artui-button>
               <ul class="rows invite-wishes">
                 <li v-for="wish in invite.wishes" :key="wish.id">
                   <label class="row invite-wish">
@@ -171,16 +171,15 @@ async function accept() {
                 :error="nameError"
               />
               <div class="actions">
-                <art-button>
+                <artui-button>
                   <button
                     type="button"
                     :aria-disabled="busy || !chosen.length || undefined"
                     :aria-describedby="chosen.length ? undefined : 'invite-nothing'"
-                    @click="accept"
-                  >
+                    @click="accept">
                     {{ t('invite.accept') }}
                   </button>
-                </art-button>
+                </artui-button>
               </div>
               <p v-if="!chosen.length" id="invite-nothing" class="invite-hint">{{ t('invite.nothing') }}</p>
             </template>
@@ -191,9 +190,9 @@ async function accept() {
           <template v-else>
             <p class="invite-lead">{{ t('invite.listLead') }}</p>
             <div class="actions">
-              <art-button>
+              <artui-button>
                 <button type="button" :aria-disabled="busy || alreadyOwner || undefined" @click="accept">{{ t('invite.acceptList') }}</button>
-              </art-button>
+              </artui-button>
             </div>
             <p v-if="alreadyOwner" class="form-message" role="alert">
               {{ t('invite.alreadyOwner') }} <NuxtLink :to="localePath('/')">{{ t('error.home') }}</NuxtLink>

@@ -93,14 +93,14 @@ async function remove(from: HTMLElement) {
       <p :id="`${id}-label`" class="wish-label">{{ t('settings.picture') }}</p>
       <p :id="`${id}-hint`" class="switch-hint">{{ t('settings.pictureHint') }}</p>
       <div class="actions">
-        <art-button variant="secondary" size="s">
-          <button ref="chooseButton" type="button" :aria-describedby="`${id}-hint`" :aria-disabled="busy || undefined" @click="!busy && input?.click()">
+        <artui-button>
+          <button data-variant="secondary" data-size="s" ref="chooseButton" type="button" :aria-describedby="`${id}-hint`" :aria-disabled="busy || undefined" @click="!busy && input?.click()">
             {{ picture ? t('settings.pictureChange') : t('settings.pictureAdd') }}
           </button>
-        </art-button>
-        <art-button v-if="picture" variant="quiet" size="s">
-          <button type="button" :aria-disabled="busy || undefined" @click="remove($event.currentTarget as HTMLElement)">{{ t('settings.pictureRemove') }}</button>
-        </art-button>
+        </artui-button>
+        <artui-button v-if="picture">
+          <button data-variant="quiet" data-size="s" type="button" :aria-disabled="busy || undefined" @click="remove($event.currentTarget as HTMLElement)">{{ t('settings.pictureRemove') }}</button>
+        </artui-button>
       </div>
       <input ref="input" type="file" accept="image/*" class="visually-hidden" tabindex="-1" aria-hidden="true" @change="onFile">
       <p v-if="error" class="form-message" role="alert">{{ error }}</p>

@@ -15,6 +15,6 @@ defineProps<{ title: string, lead?: string | null }>()
         <slot name="actions" />
       </div>
     </div>
-    <art-drip class="band-drip" pigment="--surface" stagger flush />
+    <span class="drip band-drip" data-pigment="surface"></span>
   </div>
 </template>

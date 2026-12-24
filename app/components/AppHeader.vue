@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const { t, locale } = useI18n()
+import { paintHeader } from '@vandervennet/gesso/components/header.js'
+
+const { t } = useI18n()
 const localePath = useLocalePath()
 const { loggedIn, user, clear } = useUserSession()
 const { unseen } = useNotices()
@@ -12,15 +14,17 @@ const loginLink = computed(() => {
   return { path: login, query: typeof next === 'string' ? { next } : {} }
 })
 
-// <art-header> reads its links and its actions once, when it connects. A new key makes Vue
-// replace the element when the person or the language changes.
-const headerKey = computed(() => `${user.value?.id ?? 'anon'}-${locale.value}`)
-
 const noticesHost = useTemplateRef<{ toggle: (from: HTMLElement) => void, open: boolean }>('noticesHost')
 const bellName = computed(() => (unseen.value > 0 ? `${t('nav.notices')}, ${t('nav.newNotices', { n: unseen.value }, unseen.value)}` : t('nav.notices')))
 
-const header = useTemplateRef<HTMLElement & { open?: (yes: boolean) => void }>('header')
-watch(() => route.fullPath, () => header.value?.open?.(false))
+// Gesso paints the header as the page scrolls under it: its paint, its drips and the title that
+// flies up into the wordmark. It only reads the page, so it starts once the header is there.
+const header = useTemplateRef<HTMLElement>('header')
+let stopPainting: (() => void) | undefined
+onMounted(() => {
+  if (header.value) stopPainting = paintHeader(header.value)
+})
+onBeforeUnmount(() => stopPainting?.())
 
 async function logout() {
   await clear()
@@ -30,32 +34,40 @@ async function logout() {
 </script>
 
 <template>
-  <art-header ref="header" :key="headerKey" role="banner" :label="t('nav.label')" data-paint="deep" :nofold="loggedIn ? undefined : ''">
-    <NuxtLink slot="wordmark" :to="localePath('/')">{{ t('site.name') }}</NuxtLink>
-    <NuxtLink :to="localePath('/lists')">{{ t('nav.lists') }}</NuxtLink>
-    <NuxtLink v-if="user" :to="localePath('/friends')">{{ t('nav.friends') }}</NuxtLink>
-    <NuxtLink v-if="user" :to="localePath('/santa')">{{ t('nav.santa') }}</NuxtLink>
-    <NuxtLink v-if="user" :to="localePath('/settings')">{{ t('nav.settings') }}</NuxtLink>
-    <button
-      v-if="loggedIn"
-      slot="actions"
-      type="button"
-      class="bell"
-      style="anchor-name: --bell"
-      :aria-label="bellName"
-      aria-haspopup="dialog"
-      :aria-expanded="noticesHost?.open ? 'true' : 'false'"
-      @click="noticesHost?.toggle($event.currentTarget as HTMLElement)"
-    >
-      <AppIcon name="bell" />
-      <span v-if="unseen > 0" class="bell-dot" aria-hidden="true" />
-    </button>
-    <art-button v-if="loggedIn" slot="actions" fold size="s" variant="secondary">
-      <button type="button" @click="logout">{{ t('nav.logout') }}</button>
-    </art-button>
-    <art-button v-else slot="actions" size="s">
-      <NuxtLink :to="loginLink">{{ t('nav.login') }}</NuxtLink>
-    </art-button>
-  </art-header>
+  <header ref="header" class="header" data-paint="deep">
+    <NuxtLink class="wordmark" :to="localePath('/')">{{ t('site.name') }}</NuxtLink>
+    <artui-nav :class="{ 'never-folds': !loggedIn }">
+      <nav :aria-label="t('nav.label')">
+        <button type="button" commandfor="header-links" command="--toggle">{{ t('nav.menu') }}</button>
+        <ul id="header-links">
+          <li><NuxtLink :to="localePath('/lists')">{{ t('nav.lists') }}</NuxtLink></li>
+          <li v-if="user"><NuxtLink :to="localePath('/friends')">{{ t('nav.friends') }}</NuxtLink></li>
+          <li v-if="user"><NuxtLink :to="localePath('/santa')">{{ t('nav.santa') }}</NuxtLink></li>
+          <li v-if="user"><NuxtLink :to="localePath('/settings')">{{ t('nav.settings') }}</NuxtLink></li>
+          <li v-if="loggedIn" data-fold>
+            <artui-button>
+              <button type="button" data-variant="secondary" data-size="s" @click="logout">{{ t('nav.logout') }}</button>
+            </artui-button>
+          </li>
+        </ul>
+      </nav>
+    </artui-nav>
+    <div class="actions">
+      <button
+        v-if="loggedIn"
+        type="button"
+        class="bell"
+        style="anchor-name: --bell"
+        :aria-label="bellName"
+        aria-haspopup="dialog"
+        :aria-expanded="noticesHost?.open ? 'true' : 'false'"
+        @click="noticesHost?.toggle($event.currentTarget as HTMLElement)"
+      >
+        <AppIcon name="bell" />
+        <span v-if="unseen > 0" class="bell-dot" aria-hidden="true" />
+      </button>
+      <NuxtLink v-else class="button" data-size="s" :to="loginLink">{{ t('nav.login') }}</NuxtLink>
+    </div>
+  </header>
   <NoticesHost v-if="loggedIn" ref="noticesHost" />
 </template>

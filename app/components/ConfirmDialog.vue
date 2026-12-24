@@ -35,12 +35,12 @@ defineExpose({ ask })
     <h2 :id="`${id}-title`">{{ title }}</h2>
     <p :id="`${id}-text`">{{ body }}</p>
     <form method="dialog" class="actions">
-      <art-button variant="secondary">
-        <button value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
-      </art-button>
-      <art-button class="danger">
+      <artui-button>
+        <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+      </artui-button>
+      <artui-button class="danger">
         <button value="confirm">{{ confirm }}</button>
-      </art-button>
+      </artui-button>
     </form>
   </dialog>
 </template>

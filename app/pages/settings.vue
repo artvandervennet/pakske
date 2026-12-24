@@ -218,9 +218,9 @@ function openDelete() {
                 >
               </FormField>
               <div class="actions">
-                <art-button>
+                <artui-button>
                   <button type="submit">{{ t('settings.save') }}</button>
-                </art-button>
+                </artui-button>
               </div>
               <p class="form-message" role="status">{{ profileSaved }}</p>
             </form>
@@ -249,9 +249,9 @@ function openDelete() {
               </FormField>
               <PasswordField v-if="hasPassword" id="email-current-password" v-model="emailPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="emailChange.errors.value.currentPassword" />
               <div class="actions">
-                <art-button>
+                <artui-button>
                   <button type="submit" :aria-disabled="emailChange.pending.value || undefined">{{ t('settings.changeEmail') }}</button>
-                </art-button>
+                </artui-button>
               </div>
               <p class="form-message" role="status">{{ emailSent }}</p>
             </form>
@@ -268,9 +268,9 @@ function openDelete() {
               <PasswordField id="current-password" v-model="currentPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="password.errors.value.currentPassword" />
               <PasswordField id="new-password" v-model="newPassword" :label="t('settings.newPassword')" :hint="t('auth.passwordHint')" autocomplete="new-password" :minlength="8" :error="password.errors.value.newPassword" />
               <div class="actions">
-                <art-button>
+                <artui-button>
                   <button type="submit" :aria-disabled="password.pending.value || undefined">{{ t('settings.changePassword') }}</button>
-                </art-button>
+                </artui-button>
                 <NuxtLink class="actions-link" :to="localePath('/forgot')">{{ t('auth.forgotLink') }}</NuxtLink>
               </div>
               <p class="form-message" role="status">{{ passwordSaved }}</p>
@@ -278,9 +278,9 @@ function openDelete() {
             <form v-else :ref="passwordMail.form" class="form" method="post" novalidate aria-labelledby="password-title" @submit.prevent="passwordMail.run">
               <p v-if="passwordMail.message.value" class="form-message" role="alert">{{ passwordMail.message.value }}</p>
               <div class="actions">
-                <art-button>
+                <artui-button>
                   <button type="submit" :aria-disabled="passwordMail.pending.value || undefined">{{ t('settings.passwordMail') }}</button>
-                </art-button>
+                </artui-button>
               </div>
               <p class="form-message" role="status">{{ mailSent }}</p>
             </form>
@@ -294,9 +294,9 @@ function openDelete() {
               <p v-if="googleMessage" class="form-message" role="alert">{{ googleMessage }}</p>
               <template v-if="me?.google">
                 <p>{{ t('settings.googleOn') }}</p>
-                <art-button v-if="me.hasPassword" variant="secondary">
-                  <button type="button" :aria-disabled="unlinking || undefined" @click="unlinkGoogle">{{ t('settings.googleUnlink') }}</button>
-                </art-button>
+                <artui-button v-if="me.hasPassword">
+                  <button data-variant="secondary" type="button" :aria-disabled="unlinking || undefined" @click="unlinkGoogle">{{ t('settings.googleUnlink') }}</button>
+                </artui-button>
               </template>
               <GoogleLogin v-else :from="route.path" link :label="t('settings.googleLink')" />
               <p class="form-message" role="status">{{ googleSaved }}</p>
@@ -356,9 +356,7 @@ function openDelete() {
               <p id="export-intro" class="settings-intro">{{ t('settings.exportIntro') }}</p>
             </div>
             <div class="actions">
-              <art-button variant="secondary">
-                <a href="/api/me/export" download="pakske.json" aria-describedby="export-intro">{{ t('settings.exportOpen') }}</a>
-              </art-button>
+              <a class="button" data-variant="secondary" href="/api/me/export" download="pakske.json" aria-describedby="export-intro">{{ t('settings.exportOpen') }}</a>
             </div>
           </section>
 
@@ -368,9 +366,9 @@ function openDelete() {
               <p class="settings-intro">{{ t('settings.deleteIntro') }}</p>
             </div>
             <div class="actions settings-quiet-action">
-              <art-button variant="quiet" class="danger">
-                <button type="button" @click="openDelete">{{ t('settings.deleteOpen') }}</button>
-              </art-button>
+              <artui-button class="danger">
+                <button data-variant="quiet" type="button" @click="openDelete">{{ t('settings.deleteOpen') }}</button>
+              </artui-button>
             </div>
           </section>
         </div>
@@ -402,12 +400,12 @@ function openDelete() {
           <PasswordField id="delete-current-password" v-model="deletePassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="removal.errors.value.currentPassword" />
         </template>
         <div class="actions">
-          <art-button variant="secondary">
-            <button type="button" autofocus @click="deleteDialog?.close()">{{ t('settings.deleteCancel') }}</button>
-          </art-button>
-          <art-button class="danger">
+          <artui-button>
+            <button data-variant="secondary" type="button" autofocus @click="deleteDialog?.close()">{{ t('settings.deleteCancel') }}</button>
+          </artui-button>
+          <artui-button class="danger">
             <button type="submit" :aria-disabled="removal.pending.value || undefined">{{ t('settings.deleteConfirm') }}</button>
-          </art-button>
+          </artui-button>
         </div>
       </form>
     </dialog>
