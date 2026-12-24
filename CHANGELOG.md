@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0
+
+### Minor Changes
+
+- 0b34473: Pakske's buttons, header menu, password fields and share sheet are now [artui](https://github.com/artvandervennet/artui) components painted by Gesso 2, which no longer has elements of its own. The site looks and works as before; the drips, tape and brushstrokes are new drawings, and the rows of the folded menu are a little taller.
+- f8d53cf: Showing whose name you drew in a Secret Santa group first spins the group's names past: the reel gets going, runs down, hesitates on one name, and lands on yours with a splash of paint.
+
+### Patch Changes
+
+- 7b94da4: Use Gesso 2.0.0. What changed: https://github.com/artvandervennet/gesso/blob/v2.0.0/CHANGELOG.md
+
 ## 1.8.1
 
 ### Patch Changes
