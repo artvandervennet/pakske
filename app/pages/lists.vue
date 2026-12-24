@@ -158,9 +158,9 @@ async function onDeleteClose() {
   <div>
     <PageHead :title="t('lists.title')">
       <template v-if="hasLists && !editing" #actions>
-        <art-button variant="secondary">
-          <button ref="editButton" type="button" @click="startEditing"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
-        </art-button>
+        <artui-button>
+          <button data-variant="secondary" ref="editButton" type="button" @click="startEditing"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
+        </artui-button>
       </template>
     </PageHead>
 
@@ -189,15 +189,15 @@ async function onDeleteClose() {
             <p ref="editCount" class="joint-bar-count" role="status" tabindex="-1">
               {{ t(shown === 'mine' ? 'lists.pickedMine' : 'lists.pickedVisited', { n: chosen.length }, chosen.length) }}
             </p>
-            <art-button size="s">
-              <button type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
-            </art-button>
+            <artui-button>
+              <button data-size="s" type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
+            </artui-button>
             <div class="joint-bar-actions">
-              <art-button variant="secondary" size="s">
-                <button type="button" :aria-disabled="!chosen.length || undefined" @click="removeChosen">
+              <artui-button>
+                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!chosen.length || undefined" @click="removeChosen">
                   {{ shown === 'mine' ? t('listEdit.delete') : t('lists.remove') }}
                 </button>
-              </art-button>
+              </artui-button>
             </div>
             <p v-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
           </div>
@@ -264,7 +264,7 @@ async function onDeleteClose() {
               <p v-else-if="loadError" class="form-message">{{ loadError }}</p>
               <p v-else-if="searching" class="lists-none">{{ t('lists.visitedNone', { query: query.trim() }) }}</p>
               <div v-else class="empty">
-                <art-splatter pigment="complement" seed="none-visited" />
+                <span class="splatter" data-pigment="complement"></span>
                 <p>{{ t('lists.visitedEmpty') }}</p>
               </div>
               <p v-if="!loggedIn" class="lists-login">
@@ -292,12 +292,12 @@ async function onDeleteClose() {
       </ul>
       <KeptForBuyers v-if="deletesSome" v-model="clearForBuyers" several />
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
-        </art-button>
-        <art-button :class="{ danger: deleteWords.danger }">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+        </artui-button>
+        <artui-button :class="{ danger: deleteWords.danger }">
           <button value="delete">{{ deleteWords.confirm }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
   </div>

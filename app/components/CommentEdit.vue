@@ -26,13 +26,13 @@ const field = useTemplateRef('field')
       @done="$emit('done', $event)"
     />
     <div class="actions">
-      <art-button size="s">
+      <artui-button>
         <!-- The press must not take the focus: leaving the field saves too, and would close it under the button. -->
-        <button type="button" @mousedown.prevent @click="field?.save()">{{ saveLabel }}</button>
-      </art-button>
-      <art-button variant="quiet" size="s">
-        <button type="button" @mousedown.prevent @click="field?.cancel()">{{ cancelLabel }}</button>
-      </art-button>
+        <button data-size="s" type="button" @mousedown.prevent @click="field?.save()">{{ saveLabel }}</button>
+      </artui-button>
+      <artui-button>
+        <button data-variant="quiet" data-size="s" type="button" @mousedown.prevent @click="field?.cancel()">{{ cancelLabel }}</button>
+      </artui-button>
     </div>
   </div>
 </template>

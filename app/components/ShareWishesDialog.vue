@@ -172,11 +172,11 @@ defineExpose({ open })
         </div>
 
         <div class="sheet-action">
-          <art-button variant="secondary">
-            <button type="button" :aria-disabled="making || undefined" @click="make">
+          <artui-button>
+            <button data-variant="secondary" type="button" :aria-disabled="making || undefined" @click="make">
               <AppIcon name="link" />{{ t('share.make') }}
             </button>
-          </art-button>
+          </artui-button>
         </div>
       </template>
       <OneTimeLink v-else ref="linkBox" :path="path" :text="mode === 'copy' ? t('share.copyLinkText') : t('share.linkedLinkText')" :share="shareWords" />

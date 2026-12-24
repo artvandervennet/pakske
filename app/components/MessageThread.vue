@@ -126,12 +126,12 @@ async function remove(id: string, from: HTMLElement) {
         />
       </FormField>
       <div class="actions">
-        <art-button size="s">
-          <button type="submit" :aria-disabled="pending || undefined">{{ owns ? t('messages.answer') : t('messages.send') }}</button>
-        </art-button>
-        <art-button v-if="owns" variant="quiet" size="s">
-          <button type="button" @click="emit('remove', $event.currentTarget as HTMLElement)">{{ t('messages.deleteThread') }}</button>
-        </art-button>
+        <artui-button>
+          <button data-size="s" type="submit" :aria-disabled="pending || undefined">{{ owns ? t('messages.answer') : t('messages.send') }}</button>
+        </artui-button>
+        <artui-button v-if="owns">
+          <button data-variant="quiet" data-size="s" type="button" @click="emit('remove', $event.currentTarget as HTMLElement)">{{ t('messages.deleteThread') }}</button>
+        </artui-button>
         <p class="thread-sent" role="status">{{ sent }}</p>
       </div>
     </form>

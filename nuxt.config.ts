@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 const isProd = process.env.NODE_ENV === 'production'
 
-// Runs before the stylesheets apply, so the page never flashes the wrong scheme. <art-scheme remember> writes the same key.
+// Runs before the stylesheets apply, so the page never flashes the wrong scheme. useScheme() writes the same key.
 const schemeScript = `try{const s=localStorage.getItem('gesso-scheme')||'auto';document.documentElement.dataset.scheme=s;document.querySelector('meta[name="color-scheme"]').content=s==='auto'?'light dark':s}catch{}`
 
 export default defineNuxtConfig({
@@ -18,7 +18,7 @@ export default defineNuxtConfig({
 
   vue: {
     compilerOptions: {
-      isCustomElement: tag => tag.startsWith('art-'),
+      isCustomElement: tag => tag.startsWith('artui-'),
     },
   },
 

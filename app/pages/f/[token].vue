@@ -53,18 +53,14 @@ async function accept() {
     <PageHead :title="title" :lead="lead">
       <template #actions>
         <template v-if="state === 'open'">
-          <art-button>
+          <artui-button>
             <button type="button" :aria-disabled="busy || undefined" @click="accept">{{ busy ? t('auth.busy') : t('friends.linkAccept') }}</button>
-          </art-button>
-          <art-button variant="quiet">
-            <NuxtLink :to="localePath('/')">{{ t('friends.linkLater') }}</NuxtLink>
-          </art-button>
+          </artui-button>
+          <NuxtLink class="button" data-variant="quiet" :to="localePath('/')">{{ t('friends.linkLater') }}</NuxtLink>
           <p v-if="message" class="form-message" role="alert">{{ message }}</p>
         </template>
         <OneTimeLink v-else-if="state === 'own'" :path="route.path" :text="t('friends.linkOwn')" :share="{ title: t('site.name'), text: t('friends.linkShareText') }" />
-        <art-button v-else variant="secondary">
-          <NuxtLink :to="localePath('/friends')">{{ t('friends.toFriends') }}</NuxtLink>
-        </art-button>
+        <NuxtLink v-else class="button" data-variant="secondary" :to="localePath('/friends')">{{ t('friends.toFriends') }}</NuxtLink>
       </template>
     </PageHead>
 

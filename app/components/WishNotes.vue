@@ -118,9 +118,9 @@ async function remove(id: string, from: HTMLElement) {
         />
       </FormField>
       <div class="actions">
-        <art-button size="s">
-          <button type="submit" :aria-disabled="pending || undefined">{{ t('notes.add') }}</button>
-        </art-button>
+        <artui-button>
+          <button data-size="s" type="submit" :aria-disabled="pending || undefined">{{ t('notes.add') }}</button>
+        </artui-button>
       </div>
     </form>
     <ConfirmDialog ref="confirm" :title="t('notes.deleteTitle')" :body="t('notes.deleteBody')" :confirm="t('notes.delete')" />

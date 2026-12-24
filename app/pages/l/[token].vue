@@ -963,13 +963,13 @@ async function addSection() {
         <span id="list-rename-hint" class="visually-hidden">{{ t('list.rename') }}</span>
       </template>
       <template #actions>
-        <art-button v-if="!list.deleted && !list.old" variant="secondary">
-          <button type="button" @click="openListShare('share', $event)"><AppIcon name="share" />{{ t('share.open') }}</button>
-        </art-button>
+        <artui-button v-if="!list.deleted && !list.old">
+          <button data-variant="secondary" type="button" @click="openListShare('share', $event)"><AppIcon name="share" />{{ t('share.open') }}</button>
+        </artui-button>
         <template v-if="canManage">
-          <art-button v-if="!editing" variant="secondary">
-            <button ref="editButton" type="button" @click="startEditing()"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
-          </art-button>
+          <artui-button v-if="!editing">
+            <button data-variant="secondary" ref="editButton" type="button" @click="startEditing()"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
+          </artui-button>
           <p v-if="bandError" class="form-message" role="alert">{{ bandError }}</p>
         </template>
       </template>
@@ -996,9 +996,9 @@ async function addSection() {
             <p class="list-note-text">{{ list.note }}</p>
           </div>
           <div v-if="canBudget" class="budget">
-            <art-button v-if="!budgetOpen" variant="quiet" size="s">
-              <button ref="budgetButton" type="button" @click="openBudget">{{ t('budget.open') }}</button>
-            </art-button>
+            <artui-button v-if="!budgetOpen">
+              <button data-variant="quiet" data-size="s" ref="budgetButton" type="button" @click="openBudget">{{ t('budget.open') }}</button>
+            </artui-button>
             <template v-else>
               <label for="budget" class="wish-label">{{ t('budget.label') }}</label>
               <div class="budget-line">
@@ -1047,19 +1047,19 @@ async function addSection() {
             <p ref="editCount" class="joint-bar-count" role="status" tabindex="-1">
               {{ wishes.length ? t('listEdit.selected', { n: selected.size }, selected.size) : t('list.empty') }}
             </p>
-            <art-button size="s">
-              <button type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
-            </art-button>
+            <artui-button>
+              <button data-size="s" type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
+            </artui-button>
             <div v-if="wishes.length" class="joint-bar-actions">
-              <art-button variant="secondary" size="s">
-                <button type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="askToDeleteChosen">{{ t('listEdit.delete') }}</button>
-              </art-button>
-              <art-button variant="secondary" size="s">
-                <button type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
-              </art-button>
-              <art-button variant="secondary" size="s">
-                <button type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
-              </art-button>
+              <artui-button>
+                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="askToDeleteChosen">{{ t('listEdit.delete') }}</button>
+              </artui-button>
+              <artui-button>
+                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
+              </artui-button>
+              <artui-button>
+                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
+              </artui-button>
             </div>
             <p v-if="barNote" class="joint-bar-note">{{ barNote }}</p>
             <p v-if="edit.error.value" class="form-message" role="alert">{{ edit.error.value }}</p>
@@ -1188,12 +1188,12 @@ async function addSection() {
             </WishGroup>
           </div>
           <div v-if="canManage && !editing" class="wish-import">
-            <art-button variant="quiet" size="s">
-              <button type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
-            </art-button>
-            <art-button variant="quiet" size="s">
-              <button ref="addSectionButton" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
-            </art-button>
+            <artui-button>
+              <button data-variant="quiet" data-size="s" type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
+            </artui-button>
+            <artui-button>
+              <button data-variant="quiet" data-size="s" ref="addSectionButton" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
+            </artui-button>
             <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
             <!-- Always there, so the words are announced when the sheet has closed. -->
             <p class="visually-hidden" role="status">{{ importStatus }}</p>
@@ -1202,18 +1202,18 @@ async function addSection() {
             <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>
             <!-- Always there, so the words are announced; the button that went shows the rest. -->
             <p class="visually-hidden" role="status">{{ ownerStatus }}</p>
-            <art-button v-for="owner in removable" :key="owner.id" variant="quiet" size="s">
-              <button type="button" :aria-disabled="deleting || undefined" @click="askToRemove(owner)">{{ t('list.removeOwner', { name: owner.name }) }}</button>
-            </art-button>
-            <art-button variant="quiet" size="s">
-              <button type="button" @click="openListShare('invite', $event)">{{ t('share.inviteTitle') }}</button>
-            </art-button>
-            <art-button variant="quiet" size="s">
-              <button type="button" :aria-disabled="relinking || undefined" @click="askForNewLink">{{ t('list.newLink') }}</button>
-            </art-button>
-            <art-button variant="quiet" size="s" :class="{ danger: !shared }">
-              <button type="button" :aria-disabled="deleting || undefined" @click="askToDeleteOrLeave">{{ shared ? t('list.leave') : t('list.delete') }}</button>
-            </art-button>
+            <artui-button v-for="owner in removable" :key="owner.id">
+              <button data-variant="quiet" data-size="s" type="button" :aria-disabled="deleting || undefined" @click="askToRemove(owner)">{{ t('list.removeOwner', { name: owner.name }) }}</button>
+            </artui-button>
+            <artui-button>
+              <button data-variant="quiet" data-size="s" type="button" @click="openListShare('invite', $event)">{{ t('share.inviteTitle') }}</button>
+            </artui-button>
+            <artui-button>
+              <button data-variant="quiet" data-size="s" type="button" :aria-disabled="relinking || undefined" @click="askForNewLink">{{ t('list.newLink') }}</button>
+            </artui-button>
+            <artui-button :class="{ danger: !shared }">
+              <button data-variant="quiet" data-size="s" type="button" :aria-disabled="deleting || undefined" @click="askToDeleteOrLeave">{{ shared ? t('list.leave') : t('list.delete') }}</button>
+            </artui-button>
           </div>
         </div>
       </div>
@@ -1237,9 +1237,9 @@ async function addSection() {
           <PersonPicture :person="{ id: cardOwner.id, picture: null }" />
           <strong>{{ cardOwner.name }}</strong>
         </div>
-        <art-button v-if="befriendState(cardOwner) === 'none'" size="s">
-          <button type="button" :aria-disabled="befriending || undefined" @click="befriend(cardOwner)">{{ t('list.befriendDo') }}</button>
-        </art-button>
+        <artui-button v-if="befriendState(cardOwner) === 'none'">
+          <button data-size="s" type="button" :aria-disabled="befriending || undefined" @click="befriend(cardOwner)">{{ t('list.befriendDo') }}</button>
+        </artui-button>
         <p v-else ref="cardState" class="owner-card-state" tabindex="-1">
           <AppIcon name="check" />{{ befriendState(cardOwner) === 'asked' ? t('list.befriendAsked', { name: cardOwner.name }) : t('list.befriendFriends', { name: cardOwner.name }) }}
         </p>
@@ -1293,12 +1293,12 @@ async function addSection() {
       <h2 id="list-leave-title">{{ t('list.leaveTitle', { title: list.title }) }}</h2>
       <p id="list-leave-text">{{ t('list.leaveBody', { names: otherOwners }) }}</p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
-        </art-button>
-        <art-button>
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+        </artui-button>
+        <artui-button>
           <button value="leave">{{ t('list.leaveConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
 
@@ -1306,12 +1306,12 @@ async function addSection() {
       <h2 id="remove-owner-title">{{ t('list.removeOwnerTitle', { name: leaving?.name ?? '' }) }}</h2>
       <p id="remove-owner-text">{{ t('list.removeOwnerBody', { name: leaving?.name ?? '' }) }}</p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
-        </art-button>
-        <art-button class="danger">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+        </artui-button>
+        <artui-button class="danger">
           <button value="remove">{{ t('list.removeOwnerConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
 
@@ -1323,12 +1323,12 @@ async function addSection() {
       </p>
       <KeptForBuyers v-model="clearForBuyers" :several="selected.size > 1" />
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
-        </art-button>
-        <art-button class="danger">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
+        </artui-button>
+        <artui-button class="danger">
           <button value="delete">{{ t('listEdit.deleteConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
 
@@ -1341,12 +1341,12 @@ async function addSection() {
         {{ ' ' + t('list.newLinkBodyInvite') }}
       </p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
-        </art-button>
-        <art-button>
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+        </artui-button>
+        <artui-button>
           <button value="relink">{{ t('list.newLinkConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
 
@@ -1355,12 +1355,12 @@ async function addSection() {
       <p id="list-delete-text">{{ t('list.deleteBody') }}</p>
       <KeptForBuyers v-model="clearForBuyers" several />
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
-        </art-button>
-        <art-button class="danger">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+        </artui-button>
+        <artui-button class="danger">
           <button value="delete">{{ t('list.deleteConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
   </div>

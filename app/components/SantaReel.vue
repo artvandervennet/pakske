@@ -75,14 +75,14 @@ onBeforeUnmount(() => clearTimeout(timer))
       <span class="santa-reel" :class="{ landed }" aria-hidden="true">
         <span v-for="name in names" :key="name" class="santa-reel-size">{{ name }}</span>
         <!-- After the landing it follows the pick, which a refresh can change. No white space
-             inside art-stroke: it would show beside the name. -->
+             inside the stroke: it would show beside the name. -->
         <span
           :key="step"
           class="santa-reel-name"
           :data-was="landed ? undefined : reel[step - 1]?.name"
           :data-pace="pace"
           :style="{ '--reel-step': `${stay}ms` }"
-        ><art-stroke v-if="landed" pigment="stroke" :seed="pick.id" animate>{{ pick.name }}</art-stroke><template v-else>{{ reel[step]!.name }}</template></span>
+        ><span v-if="landed" class="stroke" data-pigment="stroke" data-animate>{{ pick.name }}</span><template v-else>{{ reel[step]!.name }}</template></span>
       </span>
     </strong>
   </p>

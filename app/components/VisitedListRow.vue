@@ -39,10 +39,10 @@ const meta = computed(() => [
       <span v-else :id="titleId" class="row-title">{{ list.title }}</span>
       <span v-if="meta" class="row-meta">{{ meta }}</span>
     </div>
-    <art-tape v-if="list.deleted" :seed="list.token">{{ t('lists.deleted') }}</art-tape>
-    <art-button v-if="!picking && removable" variant="quiet" size="s">
-      <button type="button" :aria-describedby="titleId" @click="forget($event.currentTarget as HTMLElement)">{{ t('lists.remove') }}</button>
-    </art-button>
+    <span v-if="list.deleted" class="tape">{{ t('lists.deleted') }}</span>
+    <artui-button v-if="!picking && removable">
+      <button data-variant="quiet" data-size="s" type="button" :aria-describedby="titleId" @click="forget($event.currentTarget as HTMLElement)">{{ t('lists.remove') }}</button>
+    </artui-button>
     <ConfirmDialog
       v-if="!picking && removable"
       ref="confirm"

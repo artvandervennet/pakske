@@ -117,12 +117,12 @@ defineExpose({ open })
   <dialog ref="dialog" class="picture-viewer" closedby="any" :aria-label="picture ? t('wish.pictureOf', { title: picture.title }) : undefined" @click="onClick" @close="onClose">
     <div v-if="picture" class="picture-viewer-body">
       <div class="picture-viewer-head">
-        <art-button v-if="canZoom" variant="secondary" size="s">
-          <button type="button" @click="toggleZoom()">{{ zoomWidth === null ? t('wish.pictureZoomIn') : t('wish.pictureZoomOut') }}</button>
-        </art-button>
-        <art-button size="s">
-          <button type="button" autofocus @click="dialog?.close()">{{ t('share.close') }}</button>
-        </art-button>
+        <artui-button v-if="canZoom">
+          <button data-variant="secondary" data-size="s" type="button" @click="toggleZoom()">{{ zoomWidth === null ? t('wish.pictureZoomIn') : t('wish.pictureZoomOut') }}</button>
+        </artui-button>
+        <artui-button>
+          <button data-size="s" type="button" autofocus @click="dialog?.close()">{{ t('share.close') }}</button>
+        </artui-button>
       </div>
       <div
         ref="frame"

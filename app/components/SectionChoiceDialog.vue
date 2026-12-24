@@ -117,12 +117,12 @@ defineExpose({ ask })
       <p v-if="nameError" :id="`${id}-error`" class="inline-field-error" role="alert">{{ nameError }}</p>
     </fieldset>
     <form method="dialog" class="actions" @submit="onSubmit">
-      <art-button variant="secondary">
-        <button value="cancel">{{ t('listEdit.deleteCancel') }}</button>
-      </art-button>
-      <art-button>
+      <artui-button>
+        <button data-variant="secondary" value="cancel">{{ t('listEdit.deleteCancel') }}</button>
+      </artui-button>
+      <artui-button>
         <button value="put">{{ t('listEdit.putConfirm') }}</button>
-      </art-button>
+      </artui-button>
     </form>
   </dialog>
 </template>

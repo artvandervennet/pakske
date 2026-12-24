@@ -1,5 +1,5 @@
 .santa-members > .row { flex-wrap: nowrap; gap: var(--space-4); }
-.santa-members > .row > art-button { flex: none; }
+.santa-members > .row > :is(artui-button, .button) { flex: none; }
 .santa-member-list { justify-self: start; max-inline-size: 100%; overflow-wrap: anywhere; }
 
 .santa-pick { display: grid; gap: var(--space-4); justify-items: start; max-inline-size: var(--measure); }
@@ -15,8 +15,7 @@
   border-radius: var(--radius-dab);
   background: var(--surface-raised);
   box-shadow: inset 0 0 0 1px var(--rule);
-  --art-stroke-paper: var(--surface-raised);
-}
+  }
 .santa-pick-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .santa-pick-who { display: grid; margin: 0; min-inline-size: 0; }
 .santa-pick-for { font-size: var(--step--1); color: var(--ink-muted); }
@@ -40,10 +39,10 @@
   inset-inline-start: 0;
   translate: -50% -50%;
   /* Smaller where the section's title stands right above the card. */
-  --art-splatter-size: 11rem;
+  --splatter-size: 11rem;
 }
 @media (width >= 60rem) {
-  .santa-pick-splash { --art-splatter-size: 16rem; }
+  .santa-pick-splash { --splatter-size: 16rem; }
 }
 .band:has(.santa-pick-splash) { isolation: isolate; overflow-x: clip; }
 

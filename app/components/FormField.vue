@@ -6,7 +6,7 @@ const describedBy = computed(() => (props.error ? `${props.id}-error` : undefine
 
 <template>
   <div class="field">
-    <label :for="id">{{ label }} <span v-if="hint" class="hint">{{ hint }}</span></label>
+    <label :id="`${id}-label`" :for="id">{{ label }} <span v-if="hint" class="hint">{{ hint }}</span></label>
     <slot :described-by="describedBy" :invalid="error ? ('true' as const) : undefined" />
     <span v-if="error" :id="`${id}-error`" class="error">{{ error }}</span>
   </div>

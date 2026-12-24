@@ -73,7 +73,7 @@ export function useDragReorder(options: {
     const beside = (movable: Movable | undefined) => (movable && movable.box.parentElement === item!.parentElement ? movable : null)
     slot = slotOf(own, beside(movables[from]), beside(movables[from - 1]))
     shifts = shifts.length === movables.length ? shifts : movables.map(() => 0)
-    header = Math.max(0, document.querySelector('art-header, body > #__nuxt > header')?.getBoundingClientRect().bottom ?? 0)
+    header = Math.max(0, document.querySelector('.header')?.getBoundingClientRect().bottom ?? 0)
     delete list.dataset.measuring
     void list.offsetHeight
     delete list.dataset.still

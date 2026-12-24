@@ -84,9 +84,9 @@ function onDeleteClose() {
   <div class="wish-card-foot">
     <WishGive :wish="wish" :tick="tick" />
     <p class="wish-saved" role="status">{{ saving.saved.value ? t('edit.saved') : '' }}</p>
-    <art-button v-if="canDelete" class="wish-delete danger" variant="quiet" size="s">
-      <button type="button" @click="askToDelete">{{ t('listEdit.delete') }}</button>
-    </art-button>
+    <artui-button v-if="canDelete" class="wish-delete danger">
+      <button data-variant="quiet" data-size="s" type="button" @click="askToDelete">{{ t('listEdit.delete') }}</button>
+    </artui-button>
   </div>
 
   <div v-if="wish.coOwners.length" class="wish-card-owners">
@@ -94,9 +94,9 @@ function onDeleteClose() {
     <ul class="people co-owners" :aria-labelledby="`${id}-owners`">
       <li v-for="owner in wish.coOwners" :key="owner.id">
         <span :id="`${id}-owner-${owner.id}`" class="co-owner-name">{{ owner.name }}</span>
-        <art-button v-if="owner.canUnlink" variant="quiet" size="s">
-          <button type="button" :aria-describedby="`${id}-owner-${owner.id}`" @click="askToUnlink(owner)">{{ t('unlink.action') }}</button>
-        </art-button>
+        <artui-button v-if="owner.canUnlink">
+          <button data-variant="quiet" data-size="s" type="button" :aria-describedby="`${id}-owner-${owner.id}`" @click="askToUnlink(owner)">{{ t('unlink.action') }}</button>
+        </artui-button>
       </li>
     </ul>
   </div>
@@ -106,12 +106,12 @@ function onDeleteClose() {
     <h2 :id="`${id}-unlink-title`">{{ t('unlink.title', { name: unlinking?.name ?? '', title: wish.title }) }}</h2>
     <p :id="`${id}-unlink-text`">{{ t('unlink.body', { name: unlinking?.name ?? '' }) }}</p>
     <form method="dialog" class="actions">
-      <art-button variant="secondary">
-        <button value="cancel" autofocus>{{ t('unlink.cancel') }}</button>
-      </art-button>
-      <art-button>
+      <artui-button>
+        <button data-variant="secondary" value="cancel" autofocus>{{ t('unlink.cancel') }}</button>
+      </artui-button>
+      <artui-button>
         <button value="unlink">{{ t('unlink.confirm') }}</button>
-      </art-button>
+      </artui-button>
     </form>
   </dialog>
 
@@ -120,12 +120,12 @@ function onDeleteClose() {
     <p :id="`${id}-delete-text`">{{ wish.alsoElsewhere ? t('wish.deleteBodyElsewhere') : t('wish.deleteBody') }}</p>
     <KeptForBuyers v-model="clearForBuyers" />
     <form method="dialog" class="actions">
-      <art-button variant="secondary">
-        <button value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
-      </art-button>
-      <art-button class="danger">
+      <artui-button>
+        <button data-variant="secondary" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
+      </artui-button>
+      <artui-button class="danger">
         <button value="delete">{{ t('listEdit.deleteConfirm') }}</button>
-      </art-button>
+      </artui-button>
     </form>
   </dialog>
 </template>

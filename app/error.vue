@@ -18,11 +18,9 @@ useHead({ title })
     <section class="band wide" data-paint="1">
       <div class="inner">
         <div class="empty">
-          <art-splatter pigment="complement" :seed="String(error.statusCode)" />
+          <span class="splatter" data-pigment="complement"></span>
           <p>{{ notFound ? t('error.notFoundBody') : t('error.otherBody') }}</p>
-          <art-button>
-            <a :href="localePath('/')">{{ t('error.home') }}</a>
-          </art-button>
+          <a class="button" :href="localePath('/')">{{ t('error.home') }}</a>
         </div>
       </div>
     </section>

@@ -109,12 +109,12 @@ function onRemoveClose() {
       <h2 :id="`${id}-remove-title`">{{ t('friends.removeTitle', { name: friend.name }) }}</h2>
       <p :id="`${id}-remove-text`">{{ t('friends.removeBody', { name: friend.name }) }}</p>
       <form method="dialog" class="actions">
-        <art-button variant="secondary">
-          <button value="cancel" autofocus>{{ t('friends.cancel') }}</button>
-        </art-button>
-        <art-button class="danger">
+        <artui-button>
+          <button data-variant="secondary" value="cancel" autofocus>{{ t('friends.cancel') }}</button>
+        </artui-button>
+        <artui-button class="danger">
           <button value="remove">{{ t('friends.removeConfirm') }}</button>
-        </art-button>
+        </artui-button>
       </form>
     </dialog>
   </li>

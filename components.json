@@ -1,0 +1,12 @@
+{
+  "$schema": "https://artui.vandervennet.art/schema.json",
+  "registry": "https://artui.vandervennet.art/registry.json",
+  "paths": {
+    "components": "app/components/ui",
+    "lib": "app/lib/artui",
+    "hooks": "app/hooks/artui",
+    "styles": "app/lib/artui"
+  },
+  "framework": "vue",
+  "tokensHash": "75bb376afdcf8a72439ad9b7200ea0194e535f55d7b2340688f1c84a9a0bef9f"
+}

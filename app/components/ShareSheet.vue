@@ -68,35 +68,35 @@ defineExpose({ open, close: () => dialog.value?.close(), isOpen: () => !!dialog.
 
       <SheetPeople v-if="people?.length" :people="people" :busy="busy" :done="done" :aria-label="peopleLabel" @pick="$emit('pick', $event)" />
 
-      <art-share class="sheet-action" nosheet :url="path ?? ''" :copied-label="t('share.copied')" :manual-label="t('share.manual')">
-        <art-button variant="secondary">
-          <button type="button" :aria-disabled="path ? undefined : 'true'" @click="whenReady">
+      <artui-share class="sheet-action" copy-only :url="path ?? ''" :copied-label="t('share.copied')" :manual-label="t('share.manual')">
+        <artui-button>
+          <button data-variant="secondary" type="button" :aria-disabled="path ? undefined : 'true'" @click="whenReady">
             <span class="wordings">
-              <span data-when="copy"><AppIcon name="link" />{{ t('share.copy') }}</span>
-              <span data-when="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
+              <span data-artui-wording="copy"><AppIcon name="link" />{{ t('share.copy') }}</span>
+              <span data-artui-wording="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
             </span>
           </button>
-        </art-button>
-      </art-share>
+        </artui-button>
+      </artui-share>
 
-      <art-share v-if="canShare" class="sheet-action" :url="path ?? ''" :text="text" :copied-label="t('share.copied')" :manual-label="t('share.manual')">
-        <art-button variant="secondary">
-          <button type="button" :aria-disabled="path ? undefined : 'true'" @click="whenReady">
+      <artui-share v-if="canShare" class="sheet-action" :url="path ?? ''" :text="text" :copied-label="t('share.copied')" :manual-label="t('share.manual')">
+        <artui-button>
+          <button data-variant="secondary" type="button" :aria-disabled="path ? undefined : 'true'" @click="whenReady">
             <AppIcon name="share" />{{ t('share.more') }}
           </button>
-        </art-button>
-      </art-share>
+        </artui-button>
+      </artui-share>
 
-      <art-share v-if="feed" class="sheet-action" nosheet :url="feed" :copied-label="t('share.feedCopied')" :manual-label="t('share.feedManual')">
-        <art-button variant="secondary">
-          <button type="button">
+      <artui-share v-if="feed" class="sheet-action" copy-only :url="feed" :copied-label="t('share.feedCopied')" :manual-label="t('share.feedManual')">
+        <artui-button>
+          <button data-variant="secondary" type="button">
             <span class="wordings">
-              <span data-when="copy"><AppIcon name="feed" />{{ t('share.feed') }}</span>
-              <span data-when="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
+              <span data-artui-wording="copy"><AppIcon name="feed" />{{ t('share.feed') }}</span>
+              <span data-artui-wording="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
             </span>
           </button>
-        </art-button>
-      </art-share>
+        </artui-button>
+      </artui-share>
 
       <p v-if="error" class="form-message" role="alert">{{ error }}</p>
       <p class="visually-hidden" role="status">{{ status }}</p>
