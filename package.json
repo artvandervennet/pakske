@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@nuxtjs/i18n": "^10.8.0",
-    "@vandervennet/gesso": "github:artvandervennet/gesso#ea467f0688e86bfb3d2dae8d63817d276982da37",
+    "@vandervennet/gesso": "github:artvandervennet/gesso#v2.0.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
