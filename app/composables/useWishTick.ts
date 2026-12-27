@@ -7,7 +7,9 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   const { t } = useI18n()
   const { parse } = useApiError()
   const askWarning = useTickWarning()
+  const spoiler = useSpoilerTold()
   const { choiceFor } = useBuyAnonymously()
+  const { dayFor } = useGiveDay()
 
   const messageId = computed(() => `wish-${wish().id}-tick-message`)
 
@@ -19,11 +21,13 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
       const id = await list.real(wish().id)
       if (id === null) throw NOT_FOUND
       const current = wish()
-      const url = `/api/lists/${token()}/wishes/${id}/purchase`
+      const wishUrl = `/api/lists/${token()}/wishes/${id}`
+      if (current.role === 'owner') return $fetch(`${wishUrl}/received`, { method: 'PUT', body: tickBody(current, target, undefined) })
+      const url = `${wishUrl}/purchase`
       if (target === 0) return $fetch(url, { method: 'DELETE' })
       // The choice is read when the request goes out, so one made while another request was on its
       // way goes along.
-      return $fetch(url, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id)) })
+      return $fetch(url, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id), dayFor(current.id)) })
     },
     {
       changed: () => version.value++,
@@ -98,10 +102,12 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
     if (blocked.value || asking) return false
     if (target > mine.value && !raisable.value) return false
     if (target < mine.value && !canLower.value) return false
-    if (needsWarning(wish(), mine.value, target)) {
+    const question = tickQuestion(wish(), mine.value, target, spoiler.told())
+    if (question) {
       asking = true
       try {
-        if (!(await askWarning(wish().title))) return false
+        if (!(await askWarning(wish().title, question))) return false
+        if (question === 'spoiler') spoiler.tell()
       }
       finally {
         asking = false

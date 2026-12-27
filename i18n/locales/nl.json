@@ -8,6 +8,7 @@
     "label": "Hoofdmenu",
     "menu": "Menu",
     "lists": "Lijsten",
+    "received": "Gekregen",
     "settings": "Instellingen",
     "friends": "Vrienden",
     "santa": "Secret Santa",
@@ -71,7 +72,7 @@
       },
       "surprise": {
         "title": "Jij ziet niets",
-        "text": "Op je eigen lijst zie je de vinkjes niet. Wat je krijgt, blijft een verrassing."
+        "text": "Op je eigen lijst zie je de vinkjes niet. Wat je krijgt, blijft een verrassing tot je het kreeg."
       }
     },
     "more": {
@@ -261,12 +262,13 @@
     "shareRefused": "Niet gedeeld met {name}. {reason}"
   },
   "wish": {
-    "yours": "Je hebt dit zelf | Je hebt er zelf {n}",
+    "yours": "Gekregen | {n} gekregen",
     "anonHint": "Log in om te kiezen wat je geeft.",
     "removedIntro": "{names} haalde dit van de lijst nadat je het kocht. Alleen wie het kocht, ziet het nog, tot {days} dagen daarna, zodat jullie het kunnen afspreken. | {names} haalden dit van de lijst nadat je het kocht. Alleen wie het kocht, ziet het nog, tot {days} dagen daarna, zodat jullie het kunnen afspreken.",
     "removedIntroNobody": "Dit is van de lijst gehaald nadat je het kocht. Alleen wie het kocht, ziet het nog, tot {days} dagen daarna, zodat jullie het kunnen afspreken.",
     "unlimited": "Onbeperkt",
     "wanted": "{n} gevraagd",
+    "stillWanted": "nog {n} van {quantity} gevraagd",
     "price": "Prijs:",
     "priceOriginal": "({price})",
     "removed": "Van de lijst gehaald",
@@ -287,7 +289,9 @@
     "deleteConfirmElsewhere": "Van deze lijst halen",
     "deleted": "“{title}” is van je lijst gehaald.",
     "withSecret": "met {names}, in het geheim",
-    "alsoOn": "ook op {names}"
+    "alsoOn": "ook op {names}",
+    "yoursFrom": "Gekregen van {names} | {n} gekregen, van {names}",
+    "received": "Al gekregen | Al {n} gekregen"
   },
   "budget": {
     "open": "Budget instellen",
@@ -453,30 +457,36 @@
   },
   "tick": {
     "box": "Ik geef {title}",
-    "ownBox": "Ik heb {title} zelf",
+    "ownBox": "{title} gekregen",
     "more": "Eén meer van {title}",
     "less": "Eén minder van {title}",
     "count": "Je geeft er {n}",
     "countOf": "Je geeft er {n} van {quantity}",
-    "ownCount": "Je hebt er zelf {n}",
-    "ownCountOf": "Je hebt er zelf {n} van {quantity}",
+    "ownCount": "Je kreeg er {n}",
+    "ownCountOf": "Je kreeg er {n} van {quantity}",
     "give": "Ik geef dit",
     "giveSome": "Ik geef er",
     "giveGroup": "Hoeveel je geeft van {title}",
-    "own": "Ik heb dit zelf",
-    "ownSome": "Ik heb er zelf",
-    "ownGroup": "Hoeveel je zelf hebt van {title}",
+    "own": "Gekregen!",
+    "ownSome": "Ik kreeg er",
+    "ownGroup": "Hoeveel je kreeg van {title}",
     "of": "van {quantity}",
     "full": "Anderen geven dit al.",
-    "warningTitle": "“{title}” zelf aanvinken?",
-    "warning": "Heeft iemand dit al voor je, dan kom je dat nu misschien te weten.",
-    "continue": "Toch aanvinken",
+    "spoilerTitle": "Kreeg je “{title}” al?",
+    "spoiler": "Pakske zet erbij van wie het is als iemand het aanvinkte. Heb je het nog niet, dan kan dat de verrassing verklappen.",
+    "spoilerYes": "Ja, gekregen",
+    "forgetTitle": "Vinkje bij “{title}” weghalen?",
+    "forget": "Wat erbij staat, zoals van wie je het kreeg of tot wanneer je het kunt gebruiken, gaat dan ook weg.",
+    "forgetYes": "Weghalen",
     "cancel": "Annuleren",
     "taken": "Iemand heeft dit al.",
     "notEnough": "Zoveel zijn er niet meer over.",
     "gone": "Dit bestaat niet meer.",
     "removed": "Dit staat niet meer op de lijst. Meer geven kan niet meer, minder wel.",
-    "goneFromList": "“{title}” bestaat niet meer en staat niet meer op de lijst."
+    "goneFromList": "“{title}” bestaat niet meer en staat niet meer op de lijst.",
+    "ownMore": "Nog een {title} gekregen",
+    "ownLess": "Eén {title} minder gekregen",
+    "received": "Dit is al gekregen."
   },
   "ideas": {
     "title": "Jouw ideeën",
@@ -855,7 +865,7 @@
     "what": {
       "title": "Wat Pakske is",
       "site": "Pakske is een site voor verlanglijstjes, voor familie en vrienden. Je zet op een lijst wat je graag zou krijgen en stuurt de link naar wie je wilt. Zij vinken aan wat ze je geven.",
-      "surprise": "Op je eigen lijst zie je die vinkjes niet, dus een cadeau blijft een verrassing. De anderen zien ze wel, zodat niemand twee keer hetzelfde koopt.",
+      "surprise": "Op je eigen lijst zie je die vinkjes niet, dus een cadeau blijft een verrassing tot je het krijgt. De anderen zien ze wel, zodat niemand twee keer hetzelfde koopt.",
       "free": "Je betaalt er niets voor, en de site werkt in het Nederlands en het Engels.",
       "code": "De code van Pakske is open en staat op GitHub. Mis je iets of werkt er iets niet, dan meld je het daar.",
       "source": "De code op GitHub"
@@ -869,6 +879,7 @@
       "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren uit een winkel”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
       "note": "Onder “Wensen” is plaats voor een notitie voor iedereen die de lijst opent: je maat, of wat je liever niet krijgt.",
       "groups": "Je kunt wensen in groepen met een naam zetten, zoals “Spelletjes” of “Boeken”. Druk je op de kop van een groep, dan vouw je hem dicht of open op je eigen scherm, voor niemand anders. Kies je bij “Bewerken” in het menu van de groep “Dichtgevouwen tonen”, dan is hij dicht voor iedereen die de lijst opent, met zijn naam en hoeveel wensen erin zitten. Wie wil, klapt hem open.",
+      "got": "Kreeg je een wens, dan vink je hem aan en gaat hij naar “Gekregen”, onderaan de lijst. Had iemand hem aangevinkt met zijn naam erbij, dan zet Pakske erbij van wie je hem kreeg; anders vul je dat zelf in als je wilt. Vroeg je er meer dan één, dan gaat alleen wat je kreeg naar “Gekregen” en zeg je zelf hoeveel je van wie kreeg. Op de pagina “Gekregen” vind je alles terug, en zet je bij een cadeaubon tot wanneer je hem kunt gebruiken.",
       "more": "Je kunt meer dan één lijst hebben, bijvoorbeeld een voor je verjaardag en een voor de feestdagen."
     },
     "share": {
@@ -880,6 +891,7 @@
     "give": {
       "title": "Geven",
       "tick": "Je vinkt aan wat je geeft. Bij een wens die meer dan één keer gevraagd wordt, kies je hoeveel.",
+      "day": "Zeg je erbij op welke dag je het geeft, dan ziet de eigenaar vanaf de dag erna dat het gekregen is, en van wie. Geef je anoniem, dan staat je naam er niet bij. Zonder dag ziet de eigenaar niets tot die de wens zelf aanvinkt.",
       "budget": "Op de lijst van iemand anders kun je een budget instellen. De lijst toont dan de wensen die niet meer kosten, met daaronder de wensen zonder prijs.",
       "currency": "Elke prijs zie je in je eigen munt: euro, of de munt die je in je instellingen kiest. Een prijs in een andere munt wordt omgerekend tegen de koers van de dag van de Europese Centrale Bank; in de geopende wens staat ook de prijs zoals de eigenaar hem zette.",
       "anonymous": "Met “Anoniem geven” zien de anderen niet dat jij het bent. In je instellingen maak je dat de standaard.",
@@ -929,7 +941,8 @@
       "intro": "Wat je er zelf op zet, en het weinige dat de site nodig heeft om te werken:",
       "account": "Je account: je naam, je e-mailadres, je profielfoto als je er een kiest, en wanneer je het maakte. Log je in met Google, dan ook het nummer waaronder Google je account kent.",
       "lists": "Je lijsten en wensen: titels, de notitie bij een lijst, de namen van groepen, beschrijvingen, links en foto’s.",
-      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde. Ook je eigen ideeën bij andermans lijst: wat het is, met de beschrijving, links, prijs en foto die je erbij zet, of je het geeft en of je het al kocht.",
+      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, op welke dag je het geeft als je dat invulde, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde. Ook je eigen ideeën bij andermans lijst: wat het is, met de beschrijving, links, prijs en foto die je erbij zet, of je het geeft en of je het al kocht.",
+      "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
       "sharing": "De links die je maakte om wensen of een lijst te delen, de links die je gebruikte, en de meldingen over wie een wens of een lijst met je deelt.",
@@ -945,7 +958,7 @@
       "preview": "Stuurt iemand de link van een lijst in een chatapp, dan haalt die app de pagina op om die bij het bericht te tonen: de naam van de lijst, de namen van de eigenaars en hoeveel wensen erop staan. Dat blijft in de chat staan, ook nadat de lijst gewijzigd of verwijderd is.",
       "feed": "Elke lijst heeft op haar link een feed, voor een feedlezer: de naam en de notitie van de lijst, en elke wens erop met beschrijving, links, foto en groep, zoals een bezoeker zonder account ze ziet. Er staat niet in wie wat geeft. Een lezer houdt bij wat hij ophaalde, ook nadat een wens van de lijst is gehaald, en een lezer die als dienst draait haalt de link van de lijst op vanaf zijn eigen servers. Met een nieuwe link stopt ook de feed.",
       "buyers": "Wie ingelogd is, ziet bij andermans wensen wie wat geeft, met naam en notities. Geef je anoniem, dan staat er “Iemand anders” waar je naam zou staan.",
-      "owners": "De eigenaars van een wens zien nooit wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is.",
+      "owners": "De eigenaars van een wens zien niet wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is. Daar zijn twee uitzonderingen op. Kies je een dag waarop je het geeft, dan zien zij vanaf de dag erna dat ze het kregen, en van wie. En vinkt een eigenaar een wens die één keer gevraagd is zelf aan als gekregen, dan ziet die wie hem gaf, tenzij de dag die je koos nog moet komen. Geef je anoniem, dan staat je naam er in geen van beide gevallen bij.",
       "ideas": "Een idee dat je bij andermans lijst zet, toont de site alleen aan jou: niet aan de eigenaars, en niet aan de andere gevers. Ook de foto ervan opent voor niemand anders. Het staat wel in de database.",
       "messages": "Schrijf je naar de eigenaars van een lijst, dan lezen zij dat zonder je naam: de site zegt hun nooit wie het schreef. Wie het schreef, staat wel in de database, en je eigen woorden kunnen je verraden. Hun antwoord komt met hun naam.",
       "picture": "De foto van een wens heeft een eigen, willekeurig adres. Wie dat adres heeft, kan de foto openen.",
@@ -971,7 +984,8 @@
       "login": "Een inlogcookie, vanaf het moment dat je inlogt. Die zegt welk account van jou is en bevat de sleutel waarmee je bij Firebase ingelogd blijft, verzegeld zodat alleen de server hem kan lezen. Hij vervalt 60 dagen nadat hij voor het laatst gezet is.",
       "opened": "Zolang je niet ingelogd bent, een cookie met de lijsten die je opende, hoogstens 50, voor een jaar. Inloggen zet ze bij je account en haalt de cookie weg.",
       "google": "Tijdens het inloggen met Google, twee cookies die onthouden waar je was, hoogstens tien minuten.",
-      "scheme": "Je keuze voor licht of donker, in de opslag van je browser. De server krijgt die nooit."
+      "scheme": "Je keuze voor licht of donker, in de opslag van je browser. De server krijgt die nooit.",
+      "spoiler": "Of je de waarschuwing voor een verklapte verrassing al zag, in de opslag van je browser, tot je het tabblad sluit. De server krijgt dat nooit."
     },
     "why": {
       "title": "Waarom de site het mag gebruiken",
@@ -981,10 +995,10 @@
     },
     "keep": {
       "title": "Hoe lang het bewaard blijft",
-      "until": "Tot je het weghaalt. Je lijsten, wensen, vinkjes, notities en berichten wijzig en verwijder je zelf, en je account verwijder je bij Instellingen.",
-      "account": "Verwijder je je account, dan verdwijnt het hier en bij Firebase, met je naam, je e-mailadres en je profielfoto, de lijsten die alleen van jou zijn, wat je aanvinkte op de lijsten van anderen, je bezochte lijsten, je vrienden en verzoeken, je links, je meldingen en je plaats in elke Secret Santa-groep. Waren de namen daar al getrokken, dan krijgt wie jouw naam trok de naam die jij had.",
-      "stays": "Een lijst die je met iemand deelt, blijft van die persoon, met de wensen erop. Ook je notities op de lijsten van anderen blijven staan, met “Iemand anders” waar je naam stond. Dat geldt ook voor wat je aan de eigenaars van een lijst schreef, waar je naam nooit bij stond. Beide verdwijnen wanneer die wens of lijst gewist wordt; verwijder ze eerst als je ze eerder weg wilt. Een account dat je later maakt, ook met hetzelfde e-mailadres, krijgt hier niets van.",
-      "deleted": "Een verwijderde lijst of wens wordt eerst alleen als verwijderd gemarkeerd. Wie een wens van jou had aangevinkt, ziet die wens nog 30 dagen, met je naam zolang je account bestaat. Niemand anders ziet hem. Na die 30 dagen wist de server hem uit de database, met zijn foto en met wat erbij aangevinkt en geschreven is. Bij het verwijderen kun je kiezen dat hij voor de kopers meteen weg is; de server wist hem ook dan na de 30 dagen. Met de lijsten van een verwijderd account gaat het net zo. Verwijdert iemand een lijst, dan verdwijnen je ideeën erbij na 30 dagen mee.",
+      "until": "Tot je het weghaalt. Je lijsten, wensen, vinkjes, notities, berichten en wat je kreeg, wijzig en verwijder je zelf, en je account verwijder je bij Instellingen.",
+      "account": "Verwijder je je account, dan verdwijnt het hier en bij Firebase, met je naam, je e-mailadres en je profielfoto, de lijsten die alleen van jou zijn, wat je aanvinkte op de lijsten van anderen, wat je kreeg, je bezochte lijsten, je vrienden en verzoeken, je links, je meldingen en je plaats in elke Secret Santa-groep. Waren de namen daar al getrokken, dan krijgt wie jouw naam trok de naam die jij had.",
+      "stays": "Een lijst die je met iemand deelt, blijft van die persoon, met de wensen erop. Ook je notities op de lijsten van anderen blijven staan, met “Iemand anders” waar je naam stond. Dat geldt ook voor wat je aan de eigenaars van een lijst schreef, waar je naam nooit bij stond. Wat iemand van jou kreeg, blijft bij die persoon staan, zonder je naam, tenzij die je naam zelf had ingetypt. Beide verdwijnen wanneer die wens of lijst gewist wordt; verwijder ze eerst als je ze eerder weg wilt. Een account dat je later maakt, ook met hetzelfde e-mailadres, krijgt hier niets van.",
+      "deleted": "Een verwijderde lijst of wens wordt eerst alleen als verwijderd gemarkeerd. Wie een wens van jou had aangevinkt, ziet die wens nog 30 dagen, met je naam zolang je account bestaat. Niemand anders ziet hem. Na die 30 dagen wist de server hem uit de database, met zijn foto en met wat erbij aangevinkt en geschreven is. Kreeg je de wens, dan blijft die bij jou onder “Gekregen” staan tot je hem daar weghaalt. Bij het verwijderen kun je kiezen dat hij voor de kopers meteen weg is; de server wist hem ook dan na de 30 dagen. Met de lijsten van een verwijderd account gaat het net zo. Verwijdert iemand een lijst, dan verdwijnen je ideeën erbij na 30 dagen mee.",
       "links": "Een link om wensen of een lijst te delen, of om vrienden te worden, wordt gewist 30 dagen nadat hij opgebruikt of verlopen is.",
       "erase": "Bleef er iets van een verwijderd account staan en wil je het weg, vraag dan aan wie de site beheert om het te wissen.",
       "backups": "Wie de site beheert, kan back-ups maken. Wat je verwijderde, blijft in een back-up staan tot die vervangen is.",
@@ -1127,6 +1141,7 @@
     "note_limit": "Deze wens heeft te veel notities. Verwijder eerst een van je eigen notities.",
     "gift_limit": "Meer kun je hier niet noteren. Verwijder eerst iets dat je zelf noteerde.",
     "idea_limit": "Meer ideeën kun je bij deze lijst niet zetten. Verwijder er eerst een.",
+    "received_limit": "Meer cadeaus kun je hier niet bewaren. Verwijder er eerst een.",
     "person_limit": "Meer namen kun je hier niet toevoegen. Haal er eerst een weg.",
     "message_limit": "Hier passen geen berichten meer bij. Verwijder eerst een van je eigen berichten.",
     "wrong_password": "Je huidige wachtwoord klopt niet.",
@@ -1165,5 +1180,51 @@
     "invalid_amount": "Kies een heel getal van 1 of meer.",
     "invalid_price": "Vul een bedrag in, zoals 49,99.",
     "invalid": "Dat klopt niet."
+  },
+  "giveDay": {
+    "label": "Wanneer geef je het?",
+    "hint": "Dat hoeft niet. {names} ziet vanaf de dag erna dat jij het gaf, of alleen dat het gekregen is als je anoniem geeft. | Dat hoeft niet. {names} zien vanaf de dag erna dat jij het gaf, of alleen dat het gekregen is als je anoniem geeft.",
+    "hintNobody": "Dat hoeft niet. De eigenaar ziet vanaf de dag erna dat het gekregen is.",
+    "past": "Kies vandaag of een dag die nog komt.",
+    "on": "je geeft het op {day}",
+    "given": "gegeven op {day}"
+  },
+  "got": {
+    "title": "Gekregen",
+    "lead": "Wat je kreeg, van wie en wanneer. En tot wanneer je het kunt gebruiken.",
+    "group": "Gekregen",
+    "stamp": "Gekregen!",
+    "deadlines": "Nog te gebruiken",
+    "everything": "Alles wat je kreeg",
+    "all": "Alles bekijken wat je kreeg",
+    "none": "Nog niets. Vink op je lijst een wens aan die je kreeg, of voeg hier iets toe dat op geen lijst stond.",
+    "add": "Iets toevoegen",
+    "what": "Wat kreeg je?",
+    "from": "Van wie?",
+    "pick": "Kies wie het gaf",
+    "namePlaceholder": "Naam",
+    "manyShort": "Hoeveel?",
+    "addUseBy": "Vervaldatum",
+    "many": "Hoeveel van deze persoon?",
+    "less": "Eén minder van deze persoon",
+    "more": "Eén meer van deze persoon",
+    "count": "{n} cadeau | {n} cadeaus",
+    "box": "Gekregen: {title}",
+    "receivedOn": "Wanneer gekregen?",
+    "useBy": "Te gebruiken tot en met",
+    "save": "Bewaren",
+    "fromName": "van {name}",
+    "fromOpen": "van wie?",
+    "before": "tot {day}",
+    "used": "Gebruikt",
+    "usedOf": "Gebruikt: {title}",
+    "today": "vandaag nog",
+    "daysLeft": "nog {n} dag | nog {n} dagen",
+    "expired": "{n} dag te laat | {n} dagen te laat",
+    "noYear": "Zonder datum",
+    "noDay": "Dat is geen datum.",
+    "deleteBody": "Het verdwijnt uit “Gekregen”. Staat de wens nog op je lijst, dan gaat het vinkje daar ook weg.",
+    "gives": "Je geeft dit ook aan wie de wens met je deelt. | Je geeft er {n} aan wie de wens met je deelt.",
+    "withdraw": "Intrekken"
   }
 }

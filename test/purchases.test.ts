@@ -70,25 +70,13 @@ describe('buying', () => {
     expect(codeOf(() => setPurchase(db, token, wish.id, mom.id, 1.5))).toBe('validation')
   })
 
-  describe('an owner ticking their own wish', () => {
-    it('records it like any purchase when the wish is free', () => {
-      const { db, token, wish, art } = setup(1)
-      setPurchase(db, token, wish.id, art.id, 1)
-      expect(purchaseRows(db, wish.id)).toEqual([{ userId: art.id, quantity: 1 }])
-    })
-
-    it('is refused, with the same code a buyer gets, when someone already has it', () => {
-      const { db, token, wish, art, mom } = setup(1)
-      setPurchase(db, token, wish.id, mom.id, 1)
-      expect(codeOf(() => setPurchase(db, token, wish.id, art.id, 1))).toBe('quantity_exceeded')
-    })
-
-    it('can always be undone', () => {
-      const { db, token, wish, art } = setup(1)
-      setPurchase(db, token, wish.id, art.id, 1)
-      deleteWish(db, art.id, token, wish.id)
-      removePurchase(db, token, wish.id, art.id)
-      expect(purchaseRows(db, wish.id)).toEqual([])
+  describe('an owner on their own wish', () => {
+    it('can never tick it as a buyer, with one answer whether or not anyone bought it', () => {
+      for (const buys of [false, true]) {
+        const { db, token, wish, art, mom } = setup(1)
+        if (buys) setPurchase(db, token, wish.id, mom.id, 1)
+        expect(codeOf(() => setPurchase(db, token, wish.id, art.id, 1))).toBe('forbidden')
+      }
     })
   })
 

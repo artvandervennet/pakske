@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnonWish, BuyerWish, OwnerWish } from '../shared/schemas/list'
-import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, needsWarning, tickBody, tickCeiling, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
+import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, tickBody, tickCeiling, tickQuestion, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
 
 const base = {
   id: 1,
@@ -14,23 +14,22 @@ const base = {
 }
 
 function owner(quantity: number | null, mine: number): OwnerWish {
-  return { ...base, role: 'owner', quantity, mine, sharedWith: [], alsoOn: [], section: null, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false }
+  return { ...base, role: 'owner', quantity, mine, got: [], gives: 0, sharedWith: [], alsoOn: [], section: null, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false }
 }
 
 function buyer(quantity: number | null, bought: number, mine: number, extra: Partial<BuyerWish> = {}): BuyerWish {
-  return { ...base, role: 'buyer', quantity, sharedWith: [], alsoOn: [], section: null, removed: false, bought, mine, purchases: [], notes: [], ...extra }
+  return { ...base, role: 'buyer', quantity, sharedWith: [], alsoOn: [], section: null, removed: false, bought, mine, received: 0, giveOn: null, given: false, purchases: [], notes: [], ...extra }
 }
 
 const anon: AnonWish = { ...base, role: 'anon', quantity: 1, sharedWith: [], alsoOn: [], section: null }
 
 describe('who may raise their number', () => {
-  it('lets an owner raise, whatever the numbers on the wish', () => {
-    for (const quantity of [1, 3, null]) {
-      for (const mine of [0, 1, 3, 5]) {
-        expect(canRaise(owner(quantity, mine), mine)).toBe(true)
-        expect(canRaise(owner(quantity, mine), mine + 1)).toBe(true)
-      }
-    }
+  it('lets an owner raise up to what they asked for, and without a limit when there is none', () => {
+    expect(canRaise(owner(3, 2), 2)).toBe(true)
+    expect(canRaise(owner(3, 3), 3)).toBe(false)
+    // Their own number, ahead of the list.
+    expect(canRaise(owner(3, 2), 3)).toBe(false)
+    expect(canRaise(owner(null, 5), 9)).toBe(true)
   })
 
   it("doesn't let a buyer raise when nothing is left", () => {
@@ -61,19 +60,43 @@ describe('who may raise their number', () => {
   })
 })
 
-describe('the warning before an increase', () => {
-  it("is always needed for an owner's increase and never for a decrease", () => {
-    for (const quantity of [1, 3, null]) {
-      expect(needsWarning(owner(quantity, 0), 0, 1)).toBe(true)
-      expect(needsWarning(owner(quantity, 2), 2, 3)).toBe(true)
-      expect(needsWarning(owner(quantity, 2), 2, 1)).toBe(false)
-      expect(needsWarning(owner(quantity, 1), 1, 0)).toBe(false)
-    }
+describe('what the owners got, for a buyer', () => {
+  it('counts as taken when nobody ticked it', () => {
+    expect(canRaise(buyer(1, 0, 0, { received: 1 }), 0)).toBe(false)
+    expect(tickCeiling(buyer(3, 0, 0, { received: 2 }))).toBe(1)
+    expect(isCrossedOut(buyer(1, 0, 0, { received: 1 }))).toBe(true)
+  })
+
+  it('is not counted on top of what buyers gave: it can be the same', () => {
+    expect(tickCeiling(buyer(3, 1, 0, { received: 1 }))).toBe(2)
+    expect(tickCeiling(buyer(3, 1, 1, { received: 1 }))).toBe(3)
+    expect(isCrossedOut(buyer(1, 1, 1, { received: 1 }))).toBe(false)
+  })
+})
+
+describe('the question before a check goes', () => {
+  const gift = { id: 'a', title: 'Boek', image: null, from: null, quantity: 1, receivedOn: '2026-12-24', useBy: null, used: false, detailed: false }
+
+  it('is there only when something written with it would be lost', () => {
+    const plainly = { ...owner(1, 1), got: [gift] }
+    const written = { ...owner(1, 1), got: [{ ...gift, detailed: true }] }
+    expect(tickQuestion(plainly, 1, 0, true)).toBe(null)
+    expect(tickQuestion(written, 1, 0, true)).toBe('forget')
+    expect(tickQuestion(written, 1, 2, true)).toBe(null)
+    expect(tickQuestion(owner(1, 0), 0, 1, true)).toBe(null)
+  })
+
+  it('comes once before a check that can name a giver, and not where no name is filled in', () => {
+    expect(tickQuestion(owner(1, 0), 0, 1, false)).toBe('spoiler')
+    expect(tickQuestion(owner(1, 0), 0, 1, true)).toBe(null)
+    expect(tickQuestion(owner(1, 1), 1, 0, false)).toBe(null)
+    for (const asked of [2, null]) expect(tickQuestion(owner(asked, 0), 0, 1, false)).toBe(null)
+    expect(tickQuestion(buyer(1, 0, 0), 0, 1, false)).toBe(null)
   })
 
   it('is never needed for a buyer', () => {
-    expect(needsWarning(buyer(3, 0, 0), 0, 1)).toBe(false)
-    expect(needsWarning(buyer(3, 1, 1), 1, 0)).toBe(false)
+    expect(tickQuestion(buyer(3, 0, 0), 0, 1, true)).toBe(null)
+    expect(tickQuestion(buyer(3, 1, 1), 1, 0, true)).toBe(null)
   })
 })
 

@@ -1,6 +1,7 @@
 import type { InjectionKey } from 'vue'
+import type { TickQuestion } from '#shared/utils/wish-tick'
 
-export type AskTickWarning = (title: string) => Promise<boolean>
+export type AskTickWarning = (title: string, question: TickQuestion) => Promise<boolean>
 
 const key: InjectionKey<AskTickWarning> = Symbol('tick-warning')
 
@@ -10,7 +11,7 @@ export function provideTickWarning(ask: AskTickWarning) {
 
 export function useTickWarning(): AskTickWarning {
   const ask = inject(key, null)
-  // Without a dialog an owner could tick their own wish unwarned. Better to fail loudly.
+  // Without a dialog an owner could lose what they wrote with a gift. Better to fail loudly.
   if (!ask) throw new Error('useTickWarning() needs a page that calls provideTickWarning()')
   return ask
 }

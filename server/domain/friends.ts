@@ -1,11 +1,13 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { FriendLinkView, FriendView, RequestsView } from '../../shared/schemas/friends'
 import type { ShownList } from '../../shared/schemas/list'
+import { plain } from '../../shared/utils/giving'
 import type { Db } from '../db/client'
 import { friendLinks, friendRequests, friendships, invites, listFriends as shown, listOwners, lists, listVisits, notices, users } from '../db/schema'
 import { DomainError } from './errors'
 import { ownedListId, ownersOfList } from './lists'
 import { addNotice } from './notices'
+import { receivedNames } from './received'
 import { newListToken } from './tokens'
 
 export const MAX_FRIENDS = 100
@@ -379,4 +381,12 @@ export function removeFriend(db: Db, userId: number, friendId: number): void {
       tx.delete(invites).where(and(eq(invites.createdBy, owner), eq(invites.sentTo, friend))).run()
     }
   }, { behavior: 'immediate' })
+}
+
+/** Names to choose from for who gave something: who did before, then friends. */
+export function giverNames(db: Db, userId: number): string[] {
+  const names = new Map<string, string>()
+  const friends = listFriends(db, userId).map(friend => friend.name).sort((a, b) => a.localeCompare(b))
+  for (const name of [...receivedNames(db, userId), ...friends]) if (!names.has(plain(name))) names.set(plain(name), name)
+  return [...names.values()]
 }

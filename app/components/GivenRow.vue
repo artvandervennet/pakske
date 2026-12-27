@@ -4,14 +4,15 @@ import type { GivenWish } from '#shared/schemas/list'
 const props = defineProps<{ wish: GivenWish }>()
 defineEmits<{ mark: [inHand: boolean] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const today = useToday()
 const localePath = useLocalePath()
 
 const meta = computed(() => {
-  const { mine, quantity, listTitle } = props.wish
-  if (quantity === 1) return listTitle
-  const count = quantity === null ? t('tick.count', { n: mine }) : t('tick.countOf', { n: mine, quantity })
-  return `${listTitle} · ${count}`
+  const { mine, quantity, listTitle, giveOn, given } = props.wish
+  const count = quantity === 1 ? null : quantity === null ? t('tick.count', { n: mine }) : t('tick.countOf', { n: mine, quantity })
+  const day = giveOn && t(given ? 'giveDay.given' : 'giveDay.on', { day: shortDay(giveOn, today.value, locale.value) })
+  return [listTitle, count, day].filter(Boolean).join(' · ')
 })
 </script>
 

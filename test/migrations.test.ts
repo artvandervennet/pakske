@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { count, eq } from 'drizzle-orm'
 import { openDb } from '../server/db/client'
-import { linkChanges, listOwners, lists, notes, purchases, users, wishes } from '../server/db/schema'
+import { linkChanges, listOwners, lists, notes, purchases, received, users, wishes } from '../server/db/schema'
 import { getListView } from '../server/domain/list-view'
 import { LIST_TOKEN } from '../server/domain/tokens'
 import { deleteUser } from '../server/domain/users'
@@ -138,6 +138,27 @@ describe('upgrading a database that has data in it', () => {
     expect(getListView(after, 'A'.repeat(22), null)!.wishes.map(wish => wish.urls)).toEqual([
       ['https://example.test/lamp?kleur=rood&maat=3'], [], ['https://example.test/vaas'],
     ])
+  })
+
+  it('turns an owner\'s tick on their own wish into something they got, and leaves a gift from before it was theirs', () => {
+    const before = oldDb(26)
+    const art = before.user('art')
+    const mom = before.user('mom')
+    const lamp = before.wish(art, before.list(art, 'A'.repeat(22)), 'Lamp')
+    before.purchase(lamp, art)
+    before.purchase(lamp, mom)
+    before.close()
+
+    // Mom became an owner of it a day after she ticked it.
+    const between = openDb(before.file, migrationsUpTo(26))
+    between.$client.prepare(`INSERT INTO wish_owners (wish_id, user_id, added_at) VALUES (?, ?, ?)`).run(lamp, mom, Date.now() + 86_400_000)
+    between.$client.close()
+
+    const after = openDb(before.file)
+    expect(after.select({ userId: purchases.userId }).from(purchases).all()).toEqual([{ userId: mom }])
+    expect(after.select().from(received).get()!.id).toMatch(/^[0-9a-f-]{36}$/)
+    expect(after.select().from(received).all()).toMatchObject([{ userId: art, wishId: lamp, title: 'Lamp', quantity: 1, receivedOn: null, fromUserId: null, fromName: null, useBy: null }])
+    expect(after.$client.pragma('foreign_key_check')).toEqual([])
   })
 
   it('keeps every note when the notes table is rebuilt, and from then on a note outlives its writer', () => {

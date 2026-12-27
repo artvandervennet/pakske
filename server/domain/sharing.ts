@@ -5,6 +5,7 @@ import { linkChanges, listOwners, lists, listWishes, wishLinks, wishOwners, wish
 import { DomainError } from './errors'
 import { ownersOfList, targetListId } from './lists'
 import { addNotice } from './notices'
+import { moveReceived } from './received'
 import { assertRoom, onListNow, ownedWishOnList, ownsWish, putOnList, standing, takeOffList, wishOnList } from './placement'
 import { recordChanges } from './undo'
 
@@ -152,7 +153,10 @@ export function unlink(db: Db, actorId: number, wishId: number, targetId: number
   if (copyId === undefined) return
   const copyOwners = db.select({ userId: wishOwners.userId }).from(wishOwners).where(eq(wishOwners.wishId, copyId)).all()
   if (wish.hideOwners && copyOwners.length > 1) db.update(wishes).set({ hideOwners: true }).where(eq(wishes.id, copyId)).run()
-  for (const userId of stopped) addNotice(db, { userId, kind: 'wish_unlinked', actorId, title: wish.title, wishId: copyId })
+  for (const userId of stopped) {
+    addNotice(db, { userId, kind: 'wish_unlinked', actorId, title: wish.title, wishId: copyId })
+    moveReceived(db, userId, wishId, copyId)
+  }
 }
 
 export function unlinkOwner(db: Db, actorId: number, token: string, wishId: number, targetId: number): void {

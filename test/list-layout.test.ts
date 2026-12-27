@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListSection, WishView } from '../shared/schemas/list'
-import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep } from '../shared/utils/list-layout'
+import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep, withGotLast, gotGifts } from '../shared/utils/list-layout'
 
 const base = {
   title: 'Boek',
@@ -14,13 +14,42 @@ const base = {
 }
 
 const owner = (id: number, section: number | null = null): WishView =>
-  ({ ...base, id, role: 'owner', mine: 0, sharedWith: [], alsoOn: [], section, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false })
+  ({ ...base, id, role: 'owner', mine: 0, got: [], gives: 0, sharedWith: [], alsoOn: [], section, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false })
 const buyer = (id: number, section: number | null, removed: boolean): WishView =>
-  ({ ...base, id, role: 'buyer', sharedWith: [], alsoOn: [], section, removed, bought: 1, mine: 0, purchases: [], notes: [] })
+  ({ ...base, id, role: 'buyer', sharedWith: [], alsoOn: [], section, removed, bought: 1, mine: 0, received: 0, giveOn: null, given: false, purchases: [], notes: [] })
 const section = (id: number, title = `Groep ${id}`): ListSection => ({ id, title, folded: false })
 
 const shape = (wishes: WishView[], sections: ListSection[]) =>
   blocksOf(wishes, sections).map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])
+
+describe('what the owner got', () => {
+  const blocks = blocksOf([owner(1), owner(2, 10), owner(3)], [section(10)])
+
+  it('stands last in a folded group, in the order of the list, and keeps the group it is in', () => {
+    const laid = withGotLast(blocks, id => id < 3, [], 'Gekregen')
+    expect(laid.map(block => block.wishes.map(wish => wish.id))).toEqual([[3], [], [1, 2]])
+    expect(laid.at(-1)!.section).toMatchObject({ title: 'Gekregen', folded: true })
+    expect(laid.at(-1)!.wishes[1]!.section).toBe(10)
+  })
+
+  it('has a row for each gift of a wish asked for more than once, while the wish keeps its place', () => {
+    const gift = (id: string, quantity: number) => ({ id, title: 'Glas', image: null, from: null, quantity, most: 3, receivedOn: null, useBy: null, used: false, detailed: false })
+    const glasses = { ...owner(1), quantity: 3, mine: 2, got: [gift('a', 1), gift('b', 1)] } as WishView
+    const single = { ...owner(2), quantity: 1, mine: 1, got: [gift('c', 1)] } as WishView
+    const wishes = [glasses, single]
+    const gifts = gotGifts(wishes)
+    expect(gifts.map(one => one.gift.id)).toEqual(['a', 'b'])
+    const partly = withGotLast(blocksOf(wishes, []), id => id === 2, gifts, 'Gekregen')
+    expect(partly.map(block => block.wishes.map(wish => wish.id))).toEqual([[1], [2]])
+    expect(partly.at(-1)!.got).toBe(gifts)
+    const all = withGotLast(blocksOf(wishes, []), () => true, gifts, 'Gekregen')
+    expect(all.map(block => block.wishes.map(wish => wish.id))).toEqual([[], [2]])
+  })
+
+  it('changes nothing when there is none', () => {
+    expect(withGotLast(blocks, () => false, [], 'Gekregen')).toBe(blocks)
+  })
+})
 
 describe('the blocks of a list’s page', () => {
   it('puts the wishes without a group first, then each group in the owners’ order', () => {

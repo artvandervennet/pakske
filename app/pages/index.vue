@@ -153,6 +153,13 @@ async function putBack(person: SkippedPerson) {
     return false
   }
 }
+const deadlines = computed(() => (home.value?.deadlines ?? []).map(gift => ({ ...gift, used: changes.shown(`used:${gift.id}`, gift.used) })))
+const deadlineError = ref('')
+async function markUsed(id: string, used: boolean) {
+  deadlineError.value = ''
+  const failure = await changes.change(`used:${id}`, used, value => $fetch(`/api/received/${id}`, { method: 'PATCH', body: { used: value } }))
+  if (failure !== null) deadlineError.value = parse(failure).message
+}
 const santa = computed(() => (home.value?.santa ?? []).filter(group => !leaving.hides(`santa:${group.token}`)))
 const loadError = computed(() => (homeError.value ? parse(homeError.value).message : ''))
 
@@ -172,6 +179,7 @@ const paints = computed(() => {
   return {
     yours: loggedIn.value ? ++paint : 0,
     opened: showOpened.value ? ++paint : 0,
+    deadlines: deadlines.value.length ? ++paint : 0,
     given: loggedIn.value ? ++paint : 0,
     santa: santa.value.length ? ++paint : 0,
     how: loggedIn.value ? 0 : ++paint,
@@ -232,6 +240,21 @@ const paints = computed(() => {
             <span class="splatter" data-pigment="complement"></span>
             <p>{{ t('lists.visitedEmpty') }}</p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="deadlines.length || deadlineError" class="band section" :data-paint="paints.deadlines || 1" aria-labelledby="deadlines-title">
+      <div class="inner">
+        <div class="section-head">
+          <h2 id="deadlines-title" class="section-title">{{ t('got.deadlines') }}</h2>
+        </div>
+        <div class="section-body">
+          <p v-if="deadlineError" class="form-message" role="alert">{{ deadlineError }}</p>
+          <ul class="rows">
+            <DeadlineRow v-for="gift in deadlines" :key="gift.id" :gift="gift" @used="used => markUsed(gift.id, used)" />
+          </ul>
+          <NuxtLink class="button lists-all" data-variant="secondary" :to="localePath('/received')">{{ t('got.all') }}</NuxtLink>
         </div>
       </div>
     </section>

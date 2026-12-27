@@ -402,6 +402,8 @@
   justify-content: center;
   inline-size: 2.75rem;
 }
+/* It passes over the rows between, whose words would show through it. */
+.wish-row[data-gliding] { position: relative; z-index: 2; background: var(--surface); }
 .wish-list .quick-add { --quick-add-plus: 3rem; min-block-size: 4rem; }
 .wish-toggle {
   all: unset;
@@ -1507,3 +1509,99 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 /* Logged out, the header holds one link: it fits a phone's bar, so nothing folds under a menu. */
 artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
+
+/* What an owner got: a brush line through the name, painted from the first letter to the last,
+   over every line the name takes. */
+.wish-row.got .wish-title { text-decoration: none; }
+.wish-row.got .wish-title-words {
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 55% / 100% 0.16em;
+}
+.tick-splash {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  --splatter-size: 6.5rem;
+}
+.wish-give-day { position: relative; z-index: 1; order: 2; flex: 1 0 100%; max-inline-size: none; padding-inline-start: calc(2.75rem + var(--space-3)); }
+.give-day.field { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-3); }
+.give-day.field > label { font-size: var(--step--1); }
+.give-day > :is(.give-day-hint, .error) { grid-column: 1 / -1; font-size: var(--step--1); color: var(--ink-muted); }
+.give-day > .error { color: var(--danger); }
+.day-input { inline-size: 100%; max-inline-size: 12rem; min-block-size: 2.75rem; }
+.got-add-fields { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); }
+.got-add-fields .day-input { max-inline-size: none; }
+/* What is written with a gift: who gave it first, with the names that are likely one press away. */
+.gift-fields { container-type: inline-size; display: grid; gap: var(--space-4); max-inline-size: 34rem; }
+.gift-who { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); }
+.gift-who > .field:first-child:not(:has(+ .field)), .gift-who > .giver-chips { grid-column: 1 / -1; }
+.gift-fields :is(input, .stepper.framed) { box-sizing: border-box; block-size: 3rem; }
+.gift-fields .field { align-content: start; }
+.gift-fields :is(.field > label, .field-name) { font: var(--weight-bold) var(--step--1)/1.3 var(--font-body); color: var(--ink-muted); }
+.stepper.framed { border: 1px solid var(--rule-strong); border-radius: var(--radius-chip); }
+.stepper.framed > button { background-color: transparent; }
+.stepper.framed > button:hover:not([aria-disabled="true"]) { background-color: var(--accent-wash); }
+.giver-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.giver-chip {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-dab);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.giver-chip:hover { background: var(--accent); color: var(--on-accent); }
+:is(.giver-chip, .gift-add-day):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.gift-days { display: grid; gap: var(--space-3); align-items: end; }
+.gift-days .day-input { max-inline-size: none; }
+@container (inline-size >= 26rem) { .gift-days { grid-template-columns: 1fr 1fr; } }
+.gift-add-day {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 3rem;
+  padding-inline: var(--space-3);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-chip);
+  color: var(--accent);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.gift-add-day:hover { background: var(--accent-wash); }
+.wish-card-got { display: grid; gap: var(--space-4); padding: var(--space-4); border-block-start: 1px solid var(--rule); }
+.got-one + .got-one { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+.got-row.open { background: var(--surface-raised); }
+.got-row .wish-chevron.open { rotate: 180deg; }
+.got-row-more { padding: var(--space-1) var(--space-3) var(--space-6); }
+/* Under the name, as wide as a phone allows. */
+@media (width >= 40rem) { .got-row-more { padding-inline-start: calc(2.75rem + 3rem + 2 * var(--space-3)); } }
+/* Open it is about the gift, so its name and picture are no longer struck off. */
+.got-row.open .wish-title { font: var(--weight-regular) var(--step-1)/var(--leading-snug) var(--font-display); color: var(--ink); }
+.wish-row.got-row.open .wish-title-words { background: none; }
+.wish-row.got-row.open .wish-head > .wish-thumb { opacity: 1; filter: none; }
+.got-row-more[hidden] { display: none; }
+.got-row-error { padding-inline: var(--space-3); }
+.got-gives { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-inline-size: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wish-row.got:has(.wish-tick[data-tick]) .wish-title-words { animation: got-line var(--dur-stroke) var(--ease-brush); }
+  .wish-row.got:has(.wish-tick[data-tick]) .got-stamp { animation: got-stamp var(--dur-wash) var(--ease-settle) 200ms backwards; }
+  .tick-splash { animation: got-splash var(--dur-stroke) var(--ease-settle); }
+  @keyframes got-line { from { background-size: 0% 0.16em; } }
+  @keyframes got-stamp { from { scale: 1.9; opacity: 0; } }
+  @keyframes got-splash { from { scale: 0.15; opacity: 0; } 55% { opacity: 1; } to { opacity: 0; } }
+}
+@media (forced-colors: active) {
+  .wish-row.got .wish-title { text-decoration: line-through; }
+}

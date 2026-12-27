@@ -41,6 +41,7 @@ async function logout() {
         <button type="button" commandfor="header-links" command="--toggle">{{ t('nav.menu') }}</button>
         <ul id="header-links">
           <li><NuxtLink :to="localePath('/lists')">{{ t('nav.lists') }}</NuxtLink></li>
+          <li v-if="user"><NuxtLink :to="localePath('/received')">{{ t('nav.received') }}</NuxtLink></li>
           <li v-if="user"><NuxtLink :to="localePath('/friends')">{{ t('nav.friends') }}</NuxtLink></li>
           <li v-if="user"><NuxtLink :to="localePath('/santa')">{{ t('nav.santa') }}</NuxtLink></li>
           <li v-if="user"><NuxtLink :to="localePath('/settings')">{{ t('nav.settings') }}</NuxtLink></li>

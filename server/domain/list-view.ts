@@ -5,6 +5,7 @@ import type { Db } from '../db/client'
 import { listOldTokens, listOwners, listSections, lists, listWishes, notes, purchases, users, wishOwners, wishes } from '../db/schema'
 import { inListOrder, onListNow } from './placement'
 import { livePublicWishes, toPublicWish } from './public-wishes'
+import { receivedCounts, receivedOf } from './received'
 import { sectionsOf } from './sections'
 import { mayUnlink } from './sharing'
 
@@ -101,6 +102,7 @@ function ownerWishes(
   const own = db.select({ wishId: purchases.wishId, quantity: purchases.quantity }).from(purchases)
     .where(and(eq(purchases.userId, viewerId), inArray(purchases.wishId, rows.map(({ wish }) => wish.id))))
     .all()
+  const got = receivedOf(db, viewerId, rows.map(({ wish }) => wish.id))
   return rows.map(({ wish: row, section }) => {
     const details = joint(row.id)
     const { owners, others } = details
@@ -111,7 +113,9 @@ function ownerWishes(
       ...toPublicWish(row),
       role: 'owner',
       section,
-      mine: own.find(p => p.wishId === row.id)?.quantity ?? 0,
+      mine: (got.get(row.id) ?? []).reduce((sum, gift) => sum + gift.quantity, 0),
+      got: got.get(row.id) ?? [],
+      gives: own.find(p => p.wishId === row.id)?.quantity ?? 0,
       sharedWith: sharedWith(row.id),
       alsoOn: named.map(list => list.title),
       coOwners: owners
@@ -137,7 +141,7 @@ function buyerWishes(
   if (rows.length === 0) return []
   const ids = rows.map(row => row.wish.id)
   const bought = db
-    .select({ wishId: purchases.wishId, userId: purchases.userId, name: users.displayName, quantity: purchases.quantity, anonymous: purchases.anonymous })
+    .select({ wishId: purchases.wishId, userId: purchases.userId, name: users.displayName, quantity: purchases.quantity, anonymous: purchases.anonymous, giveOn: purchases.giveOn, givenQuantity: purchases.givenQuantity })
     .from(purchases)
     .innerJoin(users, eq(users.id, purchases.userId))
     .where(inArray(purchases.wishId, ids))
@@ -151,8 +155,10 @@ function buyerWishes(
     .orderBy(asc(notes.createdAt), asc(notes.id))
     .all()
 
+  const received = receivedCounts(db, ids)
   return rows.flatMap(({ wish: row, section, removed }) => {
     const wishPurchases = bought.filter(p => p.wishId === row.id)
+    const own = wishPurchases.find(p => p.userId === viewerId)
     if (removed && !wishPurchases.some(p => p.userId === viewerId)) return []
     return [{
       ...toPublicWish(row),
@@ -162,7 +168,10 @@ function buyerWishes(
       section,
       removed,
       bought: wishPurchases.reduce((sum, p) => sum + p.quantity, 0),
-      mine: wishPurchases.find(p => p.userId === viewerId)?.quantity ?? 0,
+      mine: own?.quantity ?? 0,
+      received: received.get(row.id) ?? 0,
+      giveOn: own?.giveOn ?? null,
+      given: own !== undefined && own.givenQuantity >= own.quantity,
       // A buyer who stays anonymous is "someone" to the others; the name never leaves the server.
       purchases: wishPurchases.map((p) => {
         const mine = p.userId === viewerId
@@ -242,7 +251,7 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
   if (owns) return list.deletedAt === null ? { movedTo: list.token } : undefined
 
   const now = new Date()
-  const given = db.select({ wish: wishes, removedAt: listWishes.removedAt, clearedAt: listWishes.clearedAt, name: users.displayName, quantity: purchases.quantity, anonymous: purchases.anonymous })
+  const given = db.select({ wish: wishes, removedAt: listWishes.removedAt, clearedAt: listWishes.clearedAt, name: users.displayName, quantity: purchases.quantity, anonymous: purchases.anonymous, giveOn: purchases.giveOn, givenQuantity: purchases.givenQuantity })
     .from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .innerJoin(purchases, and(eq(purchases.wishId, wishes.id), eq(purchases.userId, viewerId)))
@@ -265,7 +274,7 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
     deleted: false,
     old: true,
     sections: [],
-    wishes: given.map(({ wish, name, quantity, anonymous }): BuyerWish => ({
+    wishes: given.map(({ wish, name, quantity, anonymous, giveOn, givenQuantity }): BuyerWish => ({
       ...toPublicWish(wish),
       role: 'buyer',
       sharedWith: [],
@@ -274,6 +283,9 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
       removed: true,
       bought: quantity,
       mine: quantity,
+      received: 0,
+      giveOn,
+      given: givenQuantity >= quantity,
       purchases: [{ name, quantity, mine: true, anonymous }],
       notes: [],
     })),

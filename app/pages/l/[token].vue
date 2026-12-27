@@ -113,10 +113,11 @@ onMounted(async () => {
 })
 
 const warning = useTemplateRef<{ ask: AskTickWarning }>('warning')
-provideTickWarning(title => warning.value?.ask(title) ?? Promise.resolve(false))
+provideTickWarning((title, question) => warning.value?.ask(title, question) ?? Promise.resolve(false))
 
 const pictureViewer = useTemplateRef<{ open: ViewPicture }>('pictureViewer')
 providePictureViewer((picture, from) => pictureViewer.value?.open(picture, from))
+provideGiverNames()
 const hasOwnWishes = computed(() => list.value.wishes.some(wish => wish.role === 'owner'))
 
 const goneNotice = ref('')
@@ -515,7 +516,107 @@ const { order } = edit
 const blocks = computed(() => editing.value || edit.orderPending.value
   ? blocksInSequence(order.value, wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
-const shownBlocks = computed(() => blocks.value.filter(block => !block.section || canManage.value || block.wishes.length))
+
+// What the owner got stands in a folded group at the end, but not while they change the order.
+// A wish goes there once its check has landed and its row is closed, so nothing disappears from
+// under the hand; the same goes for the way back.
+const isGot = (wish: WishView) => list.value.viewerOwnsList && wish.role === 'owner' && isCheckedOff(wish)
+const filed = reactive(new Set(wishes.value.filter(isGot).map(wish => wish.id)))
+const toFile = computed(() => wishes.value.filter(wish => isGot(wish) && !filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
+const toReturn = computed(() => wishes.value.filter(wish => !isGot(wish) && filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
+// A gift that is taken off stays drawn until its row and what it goes back to can move as one.
+const gifts = computed(() => (list.value.viewerOwnsList ? gotGifts(wishes.value) : []))
+const listed = shallowRef(gifts.value)
+const takenOff = computed(() => listed.value.filter(({ gift }) => !gifts.value.some(one => one.gift.id === gift.id)))
+const shownGifts = computed(() => {
+  if (!takenOff.value.length) return gifts.value
+  const now = new Map(gifts.value.map(one => [one.gift.id, one]))
+  const kept = listed.value.map(one => now.get(one.gift.id) ?? one)
+  return [...gifts.value.filter(one => !kept.includes(one)), ...kept]
+})
+watch(gifts, () => {
+  if (!takenOff.value.length) listed.value = gifts.value
+})
+const LANDING = 1100
+let filing: ReturnType<typeof setTimeout> | undefined
+watch(() => toFile.value.join(), (ids) => {
+  clearTimeout(filing)
+  if (ids) filing = setTimeout(fileGot, LANDING)
+})
+// On the way back there is no check to watch land, so it goes at once.
+const RETRY = 50
+let returning: ReturnType<typeof setTimeout> | undefined
+watch(() => [...toReturn.value, ...takenOff.value.map(({ gift }) => gift.id)].join(), (ids) => {
+  clearTimeout(returning)
+  if (ids) returnWishes()
+}, { flush: 'post' })
+onBeforeUnmount(() => {
+  clearTimeout(filing)
+  clearTimeout(returning)
+})
+const focusedRow = () => document.activeElement?.closest('.wish-row')?.id
+function focusMoved(row: string | undefined) {
+  if (!row || (document.activeElement && document.activeElement !== document.body)) return
+  const box = document.querySelector<HTMLElement>(`#${row}`)
+  ;(box?.checkVisibility() ? box.querySelector<HTMLElement>('.wish-tick :is(input, button)') : document.querySelector<HTMLElement>('.wish-group.got-group .wish-group-fold'))?.focus({ preventScroll: true })
+}
+async function returnWishes() {
+  if (!changes.idle()) {
+    returning = setTimeout(returnWishes, RETRY)
+    return
+  }
+  const ids = toReturn.value
+  const wishOfGift = new Map(takenOff.value.map(({ wish, gift }) => [`got-${gift.id}`, `wish-${wish.id}`]))
+  const giftOfWish = new Map([...wishOfGift].map(([gift, wish]) => [wish, gift]))
+  const row = focusedRow()
+  const focused = row && (wishOfGift.get(row) ?? row)
+  const change = async () => {
+    for (const id of ids) filed.delete(id)
+    listed.value = gifts.value
+    await nextTick()
+    focusMoved(focused)
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+  const moved = new Set(ids.map(id => `wish-${id}`))
+  await glide({
+    elements: () => [...document.querySelectorAll<HTMLElement>('.wish-lists :is(.wish-row, .wish-add, .wish-group-head), .wish-import')],
+    keyOf: element => element.dataset.orderKey ?? `${element.classList[0]} ${element.closest('.wish-group')?.querySelector<HTMLElement>('.wish-group-head')?.dataset.orderKey ?? ''}`,
+    change,
+    lifted: key => moved.has(key),
+    cameFrom: key => giftOfWish.get(key),
+  })
+}
+async function fileGot() {
+  // A row that moves is made anew, and its tick with it: not while a press is on its way.
+  if (!changes.idle()) {
+    filing = setTimeout(fileGot, LANDING)
+    return
+  }
+  const ids = toFile.value
+  const focused = focusedRow()
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!still) {
+    await Promise.all(ids.map((id) => {
+      const row = document.getElementById(`wish-${id}`)
+      if (!row?.offsetHeight) return
+      row.style.overflow = 'clip'
+      return row.animate(
+        [{ blockSize: `${row.offsetHeight}px`, opacity: 1, translate: '0 0' }, { blockSize: '0px', opacity: 0, translate: '0 1.5rem' }],
+        { duration: 400, easing: 'cubic-bezier(0.65, 0, 0.25, 1)', fill: 'forwards' },
+      ).finished.catch(() => {})
+    }))
+  }
+  // Unchecked while it folded away: then it stays.
+  for (const id of ids) if (wishes.value.some(wish => wish.id === id && isGot(wish))) filed.add(id)
+  await nextTick()
+  focusMoved(focused)
+}
+
+const laidOut = computed(() => editing.value || edit.orderPending.value
+  ? blocks.value
+  : withGotLast(blocks.value, id => filed.has(id), shownGifts.value, t('got.group')))
+const gotCount = (n: number) => t('got.count', n)
+const shownBlocks = computed(() => laidOut.value.filter(block => !block.section || canManage.value || block.wishes.length))
 const budgeted = computed(() => {
   const most = budget.value
   if (most === null) return null
@@ -523,7 +624,7 @@ const budgeted = computed(() => {
   return {
     blocks: kept
       .map(({ block, wishes: left, fits, unknown }) => ({ ...block, wishes: left, unpricedFrom: fits && unknown ? left[fits]!.id : null }))
-      .filter(block => !block.section || block.wishes.length),
+      .filter(block => !block.section || block.wishes.length || block.got?.length),
     fits: kept.reduce((sum, { fits }) => sum + fits, 0),
     total: kept.reduce((sum, { block }) => sum + block.wishes.length, 0),
   }
@@ -535,7 +636,7 @@ const budgetStatus = computed(() => {
   const amount = formatPrice(budget.value, locale.value)
   return t('budget.fits', { n: now.fits, total: now.total, amount }, now.fits)
 })
-const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value, keyOf: changes.keyOf })
+const folds = useSectionFolds({ blocks: () => laidOut.value, editing: () => editing.value, keyOf: changes.keyOf })
 const sectionsShown = computed(() => blocks.value.flatMap(block => block.section ?? []))
 
 const wishArea = useTemplateRef<HTMLElement>('wishArea')
@@ -1103,12 +1204,14 @@ async function addSection() {
               v-for="block in pageBlocks"
               :key="block.section ? changes.keyOf(block.section.id) : 'none'"
               :ref="control => sectionRef(block.section, control)"
+              :class="{ 'got-group': block.section?.id === GOT_SECTION }"
               :section="block.section"
               :count="block.wishes.length"
+              :count-words="block.got && gotCount(block.wishes.length + block.got.reduce((sum, { gift }) => sum + gift.quantity, 0))"
               :folded="!!block.section && folds.isFolded(block.section)"
               :token="list.token"
               :refresh="refreshList"
-              :manage="canManage"
+              :manage="canManage && block.section?.id !== GOT_SECTION"
               :edit-mode="editing"
               @toggle="block.section && folds.toggle(block.section)"
               @found="block.section && folds.unfold(block.section)"
@@ -1151,6 +1254,7 @@ async function addSection() {
                   :refresh="refreshList"
                   :edit-mode="editing"
                   :bare="list.old"
+                  :filed="block.section?.id === GOT_SECTION"
                   @toggle="toggle(wish.id)"
                   @changed="onWishChanged(wish)"
                   @ticked="reason => onTickChanged(wish, reason)"
@@ -1203,7 +1307,8 @@ async function addSection() {
                     </div>
                   </template>
                 </WishRow>
-                <li v-if="canManage && !editing" class="wish-add">
+                <GotRow v-for="one in block.got" :key="one.gift.id" :got="one" :refresh="refreshList" />
+                <li v-if="canManage && !editing && block.section?.id !== GOT_SECTION" class="wish-add">
                   <QuickAdd
                     :label="t('list.add')"
                     :field-label="t('list.newWish')"

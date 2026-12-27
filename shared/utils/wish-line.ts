@@ -28,10 +28,15 @@ export function linkNames(urls: readonly string[]): string[] {
 
 /** An owner never sees how many are left: that would tell them what others bought. */
 export function wishLine(wish: WishView, t: Translate): string {
-  if (wish.role === 'owner' && wish.mine > 0) return t('wish.yours', wish.mine)
+  if (wish.role === 'owner' && wish.mine > 0) {
+    const names = [...new Set(wish.got.flatMap(gift => gift.from ?? []))].join(', ')
+    return names ? t('wish.yoursFrom', { n: wish.mine, names }, wish.mine) : t('wish.yours', wish.mine)
+  }
   if (wish.role === 'buyer') {
     const others = wish.purchases.filter(purchase => !purchase.mine)
-    if (others.length > 0) return others.map(purchase => givingWords(wish, purchase, t)).join(' · ')
+    const received = wish.received > 0 && !wish.given ? [t('wish.received', wish.received)] : []
+    const said = [...received, ...others.map(purchase => givingWords(wish, purchase, t))]
+    if (said.length > 0) return said.join(' · ')
   }
   const text = wish.description?.replace(/\s+/g, ' ').trim()
   // The row cuts the line off with an ellipsis; this only keeps the payload small.
@@ -56,5 +61,6 @@ export function wishOwnerTag(wish: WishView, viewerOwnsList: boolean):
 
 export function wishAmountTag(wish: WishView, t: Translate): string | null {
   if (wish.quantity === null) return t('wish.unlimited', {})
+  if (wish.role === 'owner' && wish.mine > 0 && wish.mine < wish.quantity) return t('wish.stillWanted', { n: wish.quantity - wish.mine, quantity: wish.quantity })
   return wish.quantity > 1 ? t('wish.wanted', { n: wish.quantity }) : null
 }

@@ -63,6 +63,7 @@ function enlarge(event: MouseEvent) {
       <template v-if="wish.role === 'buyer'">
         <div class="wish-give-block">
           <WishGive :wish="wish" :tick="tick" />
+          <GiveDay v-if="wish.mine > 0 && !wish.removed" :wish="wish" :tick="tick" :owners="owners" />
           <div v-if="!wish.removed" class="switch-field">
             <label class="switch">
               <input

@@ -10,6 +10,8 @@ const props = defineProps<{
   refresh: () => Promise<unknown>
   editMode?: boolean
   bare?: boolean
+  /** It stands in the group of what the owner got, which says so already. */
+  filed?: boolean
 }>()
 const emit = defineEmits<{
   toggle: []
@@ -42,6 +44,20 @@ const price = computed(() => (props.wish.price ? shownPriceOf(props.wish.price).
 const removed = computed(() => props.wish.role === 'buyer' && props.wish.removed && !props.bare)
 const mine = computed(() => givenByMe(shownWish.value))
 const crossedOut = computed(() => isCrossedOut(shownWish.value))
+const got = computed(() => props.wish.role === 'owner' && crossedOut.value)
+const today = useToday()
+const giveDay = computed(() => {
+  const wish = shownWish.value
+  if (wish.role !== 'buyer' || !wish.mine || !wish.giveOn) return null
+  return t(wish.given ? 'giveDay.given' : 'giveDay.on', { day: shortDay(wish.giveOn, today.value, locale.value) })
+})
+// The question comes with a tick made here and now, not on every row that was ticked before.
+const justTicked = ref(false)
+watch(() => tick.mine, (mine, before) => {
+  if (mine === 0) justTicked.value = false
+  else if (before === 0) justTicked.value = true
+})
+const askDay = computed(() => justTicked.value && !props.bare && !props.editMode)
 const ownerTag = computed(() => {
   const tag = wishOwnerTag(props.wish, props.viewerOwnsList)
   if (!tag) return null
@@ -139,7 +155,7 @@ defineExpose({ settle })
     :id="`wish-${wish.id}`"
     ref="row"
     class="wish-row"
-    :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut }"
+    :class="{ open, removed, mine, 'edit-mode': editMode, done: crossedOut, got }"
     :data-fold="motion ?? undefined"
     @transitionend="onTransitionDone"
     @transitioncancel="onTransitionDone"
@@ -163,10 +179,12 @@ defineExpose({ settle })
         @pointerdown="onTogglePress"
         @click="onToggleClick"
       >
-        <span class="wish-title">{{ wish.title }}</span>
+        <span class="wish-title"><span class="wish-title-words">{{ wish.title }}</span></span>
         <span v-if="line" class="wish-line">{{ line }}</span>
+        <span v-if="giveDay && !askDay" class="wish-line">{{ giveDay }}</span>
       </button>
-      <div v-if="amount || removed || ownerTag || listsTag || price" class="wish-tags">
+      <div v-if="amount || removed || ownerTag || listsTag || price || (got && !filed)" class="wish-tags">
+        <span v-if="got && !filed" class="tape got-stamp">{{ t('got.stamp') }}</span>
         <span v-if="removed" class="tape" data-pigment="complement">{{ t('wish.removed') }}</span>
         <span v-if="ownerTag" class="tape wish-owner-tag">{{ ownerTag }}</span>
         <span v-if="listsTag" class="tape wish-owner-tag">{{ listsTag }}</span>
@@ -175,6 +193,7 @@ defineExpose({ settle })
       </div>
       <span v-if="!editMode" class="wish-chevron"><AppIcon name="chevron" /></span>
       <slot name="end" />
+      <GiveDay v-if="askDay && shownWish.role === 'buyer'" class="wish-give-day" :wish="shownWish" :tick="tick" :owners="owners" />
       <p v-if="tick.message" :id="tick.messageId" class="wish-tick-message" role="alert">{{ tick.message }}</p>
     </div>
 
@@ -229,7 +248,7 @@ defineExpose({ settle })
         <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
-        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :owns-list="viewerOwnsList" @changed="emit('changed')" @link="emit('link')" @delete="clear => emit('delete', clear)" />
+        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :token="token" :owns-list="viewerOwnsList" @changed="emit('changed')" @link="emit('link')" @delete="clear => emit('delete', clear)" />
         <WishBuyerDetails v-else :wish="shownWish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
       </div>
     </div>

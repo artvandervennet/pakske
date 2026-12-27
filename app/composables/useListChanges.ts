@@ -348,7 +348,7 @@ export function useListChanges(options: {
     const typed = urls.length ? { title, urls, ...(titleFromLink ? { titleFromLink } : {}) } : { title }
     const row: OwnerWish = {
       id, title, description: null, urls, image: null, imageFromLink: false, quantity: 1, price: null, createdAt: at, updatedAt: at,
-      role: 'owner', mine: 0, sharedWith: [], alsoOn: [], coOwners: [], alsoElsewhere: false,
+      role: 'owner', mine: 0, got: [], gives: 0, sharedWith: [], alsoOn: [], coOwners: [], alsoElsewhere: false,
       hideOwners: false, otherLists: [], listsShown: false, section: sectionId,
     }
     const done = change<WishView | null>(`added:${id}`, row,
@@ -470,6 +470,7 @@ export function useListChanges(options: {
     sendMessage,
     settled,
     track,
+    idle: () => running.size === 0,
     real: temp.real,
     current: temp.current,
     keyOf: temp.keyOf,

@@ -109,11 +109,41 @@ export const purchases = sqliteTable('purchases', {
   anonymous: integer('anonymous', { mode: 'boolean' }).notNull().default(false),
   // The buyer's own mark that they have it at home. Only their home page reads it.
   inHand: integer('in_hand', { mode: 'boolean' }).notNull().default(false),
+  // The day the buyer says they give it (`2026-12-24`). From the day after, the owners see it.
+  giveOn: text('give_on'),
+  // How many of `quantity` the owners were shown, so nothing is shown to them twice.
+  givenQuantity: integer('given_quantity').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, t => [
   uniqueIndex('purchases_wish_user_idx').on(t.wishId, t.userId),
+  index('purchases_give_on_idx').on(t.giveOn),
   check('purchases_quantity_check', sql`${t.quantity} >= 1`),
+])
+
+// What someone got: a wish of theirs that they checked off, one whose giver's day has passed, or
+// something that was on no list. It outlives the wish. Who gave it is an account, whose name goes
+// with it, or a name they typed.
+export const received = sqliteTable('received', {
+  // Random, like note ids, so the numbers don't say what the other owners of a wish got.
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  wishId: integer('wish_id').references(() => wishes.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  fromUserId: integer('from_user_id').references(() => users.id, { onDelete: 'set null' }),
+  fromName: text('from_name'),
+  quantity: integer('quantity').notNull().default(1),
+  // Days, not moments: `2026-12-24`. NULL is a day nobody wrote down.
+  receivedOn: text('received_on'),
+  useBy: text('use_by'),
+  usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+  // Set once the giver's day accounts for this row, so a second giver doesn't.
+  byDate: integer('by_date', { mode: 'boolean' }).notNull().default(false),
+  createdAt: createdAt(),
+}, t => [
+  index('received_user_idx').on(t.userId),
+  index('received_wish_idx').on(t.wishId),
+  check('received_quantity_check', sql`${t.quantity} >= 1`),
 ])
 
 // What someone gives that is on no list, written down for themselves. The name is words, not an

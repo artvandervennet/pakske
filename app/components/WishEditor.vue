@@ -3,7 +3,7 @@ import type { OwnerWish } from '#shared/schemas/list'
 import type { WishSave } from '~/composables/useSaving'
 import type { WishTickState } from '~/composables/useWishTick'
 
-const props = defineProps<{ wish: OwnerWish, saving: WishSave, tick: WishTickState, ownsList: boolean }>()
+const props = defineProps<{ wish: OwnerWish, saving: WishSave, tick: WishTickState, token: string, ownsList: boolean }>()
 const emit = defineEmits<{ changed: [], link: [], delete: [clearForBuyers: boolean] }>()
 
 const { t } = useI18n()
@@ -42,6 +42,19 @@ async function onUnlinkClose() {
   const failure = await failed
   if (failure !== null) changes.cardErrors.set(wishId, parse(failure).message)
 }
+
+const gotError = ref('')
+async function send(url: string, options: { method: 'PATCH' | 'DELETE', body?: object }) {
+  gotError.value = ''
+  try {
+    await changes.track($fetch(url, options))
+  }
+  catch (error) {
+    gotError.value = parse(error).message
+  }
+  emit('changed')
+}
+const withdraw = () => send(`/api/lists/${props.token}/wishes/${props.wish.id}/purchase`, { method: 'DELETE' })
 
 async function setShown(kind: 'showOwners' | 'showLists', event: Event) {
   const input = event.target as HTMLInputElement
@@ -99,6 +112,17 @@ function onDeleteClose() {
     <artui-button v-if="ownsList" class="wish-delete danger">
       <button data-variant="quiet" data-size="s" type="button" @click="askToDelete">{{ t('listEdit.delete') }}</button>
     </artui-button>
+  </div>
+
+  <div v-if="wish.got.length || wish.gives || gotError" class="wish-card-got">
+    <p v-if="gotError" class="form-message" role="alert">{{ gotError }}</p>
+    <div v-for="gift in wish.got" :key="gift.id" class="got-one">
+      <GotFields :gift="gift" @save="change => send(`/api/received/${gift.id}`, { method: 'PATCH', body: change })" />
+    </div>
+    <p v-if="wish.gives" class="got-gives">
+      {{ t('got.gives', wish.gives) }}
+      <artui-button><button data-variant="quiet" data-size="s" type="button" @click="withdraw">{{ t('got.withdraw') }}</button></artui-button>
+    </p>
   </div>
 
   <div v-if="ownsList || wish.coOwners.length" class="wish-card-links">
