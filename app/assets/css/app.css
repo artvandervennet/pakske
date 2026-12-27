@@ -112,6 +112,39 @@
    rendered while empty. */
 .form-message[role="status"]:empty { display: block; position: absolute; padding: 0; border: 0; }
 
+/* Gesso cuts the letters of a secondary button out of a ground, and the paint that spreads on
+   hover is a ground under them. Firefox doesn't cut letters out once a ground that isn't cut lies
+   under them: it fills the whole button with the ink, and the label is gone. So there the grounds
+   are the cut ones alone, and the paint is the coat Gesso gives its other buttons. That coat has
+   to lie behind the button's own ground, where the letters are, and not only behind its label:
+   the button makes no layer of its own, and what it stands in does. The buttons are the ones
+   Gesso cuts. Only Firefox knows -moz-appearance. */
+@supports (-moz-appearance: none) {
+  @media screen and (forced-colors: none) {
+    :is(artui-button:not([pending]:not([pending="false"])) > button, a.button, button.button)[data-variant="secondary"]:not([data-emoji], [aria-pressed], :disabled, [aria-disabled="true"]) {
+      isolation: auto !important;
+      background-image:
+        radial-gradient(var(--button-dab-1), var(--button-ink-fill) calc(100% - 1px), transparent),
+        radial-gradient(var(--button-dab-2), var(--button-ink-fill) calc(100% - 1px), transparent),
+        linear-gradient(var(--button-ink), var(--button-ink)) !important;
+      background-clip: text !important;
+      /* the outline too: drawn over the coat, it leaves a hairline along its edges */
+      box-shadow: none !important;
+      &::before { content: "" !important; }
+      &::after {
+        content: "" !important;
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 2px var(--button-ring);
+        pointer-events: none;
+      }
+    }
+    :has(> :is(button, a)[data-variant="secondary"]) { isolation: isolate; }
+  }
+}
+
 :is(artui-button, .button).danger { --accent: var(--danger); --accent-wash: color-mix(in oklch, var(--danger) 12%, transparent); }
 
 .rows { list-style: none; padding: 0; border-block-start: 1px solid var(--rule); }
