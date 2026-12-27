@@ -278,8 +278,11 @@
     "pictureZoomOut": "Uitzoomen",
     "close": "{title} sluiten",
     "deleteTitle": "“{title}” verwijderen?",
-    "deleteBody": "Hij verdwijnt van je lijst. Dat kun je niet ongedaan maken.",
-    "deleteBodyElsewhere": "Hij staat ook op een andere lijst en verdwijnt alleen van deze.",
+    "deleteTitleElsewhere": "“{title}” van deze lijst halen?",
+    "deleteBody": "Dat kun je niet ongedaan maken.",
+    "deleteBodyElsewhere": "Op de andere lijst blijft hij staan.",
+    "deleteConfirm": "Wens verwijderen",
+    "deleteConfirmElsewhere": "Van deze lijst halen",
     "deleted": "“{title}” is van je lijst gehaald."
   },
   "budget": {
@@ -295,10 +298,11 @@
     "tooMany": "Kies er hoogstens 50."
   },
   "kept": {
-    "why": "Wie dit al aanvinkte, blijft het nog {days} dagen zien, met “Van de lijst gehaald” erbij. Zo weet die persoon dat het niet meer hoeft, en kunnen jullie het nog afspreken. Daarna is het voor iedereen weg.",
-    "whySeveral": "Wie hier al iets van aanvinkte, blijft dat nog {days} dagen zien, met “Van de lijst gehaald” erbij. Zo weet die persoon dat het niet meer hoeft, en kunnen jullie het nog afspreken. Daarna is het voor iedereen weg.",
-    "clear": "Meteen weg voor iedereen",
-    "clearHint": "Ook wie het aanvinkte, ziet het dan niet meer. Voor als de cadeaus al gegeven zijn."
+    "why": "Wie dit al aanvinkte, ziet het nog {days} dagen.",
+    "whySeveral": "Wie hier al iets van aanvinkte, ziet dat nog {days} dagen.",
+    "whyCleared": "Ook wie dit al aanvinkte, ziet het niet meer.",
+    "whyClearedSeveral": "Ook wie hier al iets van aanvinkte, ziet dat niet meer.",
+    "clear": "Meteen weg voor iedereen"
   },
   "listEdit": {
     "start": "Bewerken",
@@ -307,9 +311,9 @@
     "selected": "Geen wensen aangevinkt | {n} wens aangevinkt | {n} wensen aangevinkt",
     "delete": "Verwijderen",
     "deleteTitle": "Deze wens verwijderen? | Deze {n} wensen verwijderen?",
-    "deleteBody": "Ze verdwijnen van je lijst. Dat kun je niet ongedaan maken.",
-    "deleteBodyElsewhere": "Wensen die ook op een andere lijst staan, verdwijnen alleen van deze.",
-    "deleteConfirm": "Verwijderen",
+    "deleteBody": "Dat kun je niet ongedaan maken.",
+    "deleteBodyElsewhere": "Wat ook op een andere lijst staat, blijft daar staan.",
+    "deleteConfirm": "Wens verwijderen | {n} wensen verwijderen",
     "deleteCancel": "Annuleren",
     "move": "{title} verplaatsen",
     "moveHelp": "Verplaats de wens met de pijltjestoetsen omhoog en omlaag, of druk op de knop om te kiezen waarheen.",
@@ -445,8 +449,8 @@
     "of": "van {quantity}",
     "full": "Anderen geven dit al.",
     "warningTitle": "“{title}” zelf aanvinken?",
-    "warning": "Je komt misschien te weten dat iemand dit al heeft. Doorgaan?",
-    "continue": "Doorgaan",
+    "warning": "Heeft iemand dit al voor je, dan kom je dat nu misschien te weten.",
+    "continue": "Toch aanvinken",
     "cancel": "Annuleren",
     "taken": "Iemand heeft dit al.",
     "notEnough": "Zoveel zijn er niet meer over.",

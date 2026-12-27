@@ -36,10 +36,10 @@ defineExpose({ ask })
     <p :id="`${id}-text`">{{ body }}</p>
     <form method="dialog" class="actions">
       <artui-button>
-        <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+        <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
       </artui-button>
       <artui-button class="danger">
-        <button value="confirm">{{ confirm }}</button>
+        <button type="submit" value="confirm">{{ confirm }}</button>
       </artui-button>
     </form>
   </dialog>

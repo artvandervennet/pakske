@@ -385,10 +385,10 @@ function onEndClose() {
       </p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
         </artui-button>
         <artui-button>
-          <button value="draw">{{ t(group.drawn ? 'santa.redraw' : 'santa.drawConfirm') }}</button>
+          <button type="submit" value="draw">{{ t(group.drawn ? 'santa.redraw' : 'santa.drawConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>
@@ -398,10 +398,10 @@ function onEndClose() {
       <p id="santa-remove-text">{{ t(leaving && hasName(leaving) ? 'santa.removeBodyDrawn' : 'santa.removeBody', { name: leaving?.name ?? '' }) }}</p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button value="remove">{{ t('santa.removeConfirm') }}</button>
+          <button type="submit" value="remove">{{ t('santa.removeConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>
@@ -425,10 +425,10 @@ function onEndClose() {
       </p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('santa.cancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button :value="ending">{{ t(ending === 'delete' ? 'santa.deleteConfirm' : 'santa.leaveConfirm') }}</button>
+          <button type="submit" :value="ending">{{ t(ending === 'delete' ? 'santa.deleteConfirm' : 'santa.leaveConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>

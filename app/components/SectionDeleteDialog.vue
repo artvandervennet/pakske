@@ -62,10 +62,10 @@ defineExpose({ ask })
     <KeptForBuyers v-if="withWishes && count" v-model="clearForBuyers" :several="count > 1" />
     <form method="dialog" class="actions">
       <artui-button>
-        <button data-variant="secondary" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
+        <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
       </artui-button>
       <artui-button class="danger">
-        <button value="delete">{{ withWishes && count ? t('listEdit.deleteSectionConfirmDrop') : t('listEdit.deleteSectionConfirm') }}</button>
+        <button type="submit" value="delete">{{ withWishes && count ? t('listEdit.deleteSectionConfirmDrop') : t('listEdit.deleteSectionConfirm') }}</button>
       </artui-button>
     </form>
   </dialog>

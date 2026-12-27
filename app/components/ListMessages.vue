@@ -93,10 +93,10 @@ async function goes(answer: Promise<unknown>) {
       <p id="thread-delete-text">{{ t('messages.deleteThreadBody') }}</p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button value="delete">{{ t('messages.deleteThread') }}</button>
+          <button type="submit" value="delete">{{ t('messages.deleteThread') }}</button>
         </artui-button>
       </form>
     </dialog>
