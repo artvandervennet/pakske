@@ -225,6 +225,14 @@ export function useListChanges(options: {
       wish.unlinked = [...(wish.unlinked ?? []), ownerId]
     })
 
+  const showOwners = (wishId: number, shown: boolean) => change(`wish:${now(wishId)}:showOwners`, shown,
+    async value => $fetch(await wishUrl(wishId), { method: 'PATCH', body: { hideOwners: !value } }),
+    (draft, value) => (wishOf(draft, wishId).hideOwners = !value))
+
+  const showLists = (wishId: number, shown: boolean) => change(`wish:${now(wishId)}:showLists`, shown,
+    async value => $fetch(`${await wishUrl(wishId)}/lists-shown`, { method: 'PUT', body: { shown: value } }),
+    (draft, value) => (wishOf(draft, wishId).listsShown = value))
+
   const removeNote = (wishId: number, noteId: string) => change(`note:${noteId}:gone`, true,
     async () => {
       const id = await temp.real(noteId)
@@ -340,7 +348,8 @@ export function useListChanges(options: {
     const typed = urls.length ? { title, urls, ...(titleFromLink ? { titleFromLink } : {}) } : { title }
     const row: OwnerWish = {
       id, title, description: null, urls, image: null, imageFromLink: false, quantity: 1, price: null, createdAt: at, updatedAt: at,
-      role: 'owner', mine: 0, sharedWith: [], coOwners: [], alsoElsewhere: false, section: sectionId,
+      role: 'owner', mine: 0, sharedWith: [], alsoOn: [], coOwners: [], alsoElsewhere: false,
+      hideOwners: false, otherLists: [], listsShown: false, section: sectionId,
     }
     const done = change<WishView | null>(`added:${id}`, row,
       () => options.inOrder(() => adding(id, async () => {
@@ -444,6 +453,8 @@ export function useListChanges(options: {
     removeWish,
     removeWishes,
     unlinkOwner,
+    showOwners,
+    showLists,
     removeNote,
     editNote,
     removeOwner,

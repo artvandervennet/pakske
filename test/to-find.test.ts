@@ -10,6 +10,7 @@ import { addOwnGift, listOwnGifts } from '../server/domain/own-gifts'
 import { listGivenTo, removePurchase, setPurchase } from '../server/domain/purchases'
 import { createGroup, drawNames, joinGroup } from '../server/domain/santa'
 import { addToFindName, deleteToFindName, listToFind, putBackToFind, takeOffToFind, TO_FIND_NAMES_MAX } from '../server/domain/to-find'
+import { linkWish } from '../server/domain/sharing'
 import { deleteUser } from '../server/domain/users'
 import { rememberList } from '../server/domain/visits'
 import { toFindNameInput } from '../shared/schemas/input'
@@ -61,6 +62,22 @@ describe('who someone still looks for a present for', () => {
     })
     expect(left(db, art.id)).toEqual([])
     expect(left(db, sis.id)).toEqual([])
+  })
+
+  it('says nothing of someone who shares the ticked wish in secret', () => {
+    const { db, art, mom, sis } = setup()
+    const token = addList(db, art.id, 'Kerst')
+    const game = addWishTo(db, art.id, token, 'Bordspel')
+    const hers = addList(db, sis.id, 'Van Sis')
+    rememberList(db, mom.id, hers)
+    rememberList(db, mom.id, token)
+    linkWish(db, sis.id, token, game.id, { list: hers }, { hidden: true })
+    rememberList(db, mom.id, token)
+    setPurchase(db, token, game.id, mom.id, 1)
+    const [group, ...more] = listGivenTo(db, mom.id)
+    expect(more).toEqual([])
+    expect(group!.names).toHaveLength(1)
+    expect(left(db, mom.id)).toHaveLength(1)
   })
 
   it('leaves out a list they share with its owner: that one is their own', () => {

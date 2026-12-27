@@ -1225,6 +1225,8 @@ textarea.inline-edit { overflow: hidden; }
 
 .co-owners > li { flex-wrap: wrap; min-block-size: 2.25rem; }
 .co-owner-name { overflow-wrap: anywhere; min-inline-size: 0; }
+.wish-place { justify-self: start; margin-inline-start: calc(-1 * var(--space-3)); }
+.place-form { display: grid; gap: var(--space-4); }
 
 .list-chooser { display: grid; gap: var(--space-2); justify-items: start; inline-size: 100%; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .list-chooser-legend { padding: 0; margin-block-end: var(--space-2); font: var(--weight-bold) var(--step--1)/1.3 var(--font-body); color: var(--ink-muted); }

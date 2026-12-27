@@ -195,7 +195,9 @@
     "copyLinkText": "The link works for 30 days.",
     "linkedLinkText": "The link works once.",
     "copyShareText": "Hey, I’m sharing a wish with you. Open this link to put a copy on a list of your own. | Hey, I’m sharing {n} wishes with you. Open this link to put copies on a list of your own.",
-    "linkedShareText": "Hey, shall we share this wish? Open this link and the wish is on both our lists. The link works once. | Hey, shall we share these {n} wishes? Open this link and the wishes are on both our lists. The link works once."
+    "linkedShareText": "Hey, shall we share this wish? Open this link and the wish is on both our lists. The link works once. | Hey, shall we share these {n} wishes? Open this link and the wishes are on both our lists. The link works once.",
+    "show": "Show that you share it",
+    "showHint": "Turn this off to keep it between the two of you. What someone gives still counts on both lists."
   },
   "preview": {
     "title": "Pakske, wishlists for family and friends",
@@ -283,7 +285,9 @@
     "deleteBodyElsewhere": "It stays on the other list.",
     "deleteConfirm": "Delete wish",
     "deleteConfirmElsewhere": "Take off this list",
-    "deleted": "“{title}” was taken off your list."
+    "deleted": "“{title}” was taken off your list.",
+    "withSecret": "with {names}, in secret",
+    "alsoOn": "also on {names}"
   },
   "budget": {
     "open": "Set a budget",
@@ -295,7 +299,9 @@
   "joint": {
     "sharedWith": "Shared with",
     "make": "Share",
-    "tooMany": "Choose 50 at most."
+    "tooMany": "Choose 50 at most.",
+    "alsoOn": "Also on",
+    "othersSee": "Others see this"
   },
   "kept": {
     "why": "Whoever already ticked this still sees it for {days} days.",
@@ -373,6 +379,15 @@
     "done": "“{title}” is now on {list}.",
     "removed": "This wish is no longer on the list."
   },
+  "place": {
+    "open": "Put on another list",
+    "title": "Put this wish on another list too | Put these {n} wishes on another list too",
+    "lead": "It stays one wish: what you change or what someone gives counts on both lists. | They stay the same wishes: what you change or what someone gives counts on both lists.",
+    "show": "Show that it is on both lists | Show that they are on both lists",
+    "showHint": "Each list then names the other. Turn this off to keep that to yourself.",
+    "confirm": "Put on list",
+    "done": "The wish is now on “{list}” too. | {n} wishes are now on “{list}” too."
+  },
   "invite": {
     "title": "A link from {from}",
     "ownTitle": "Your link",
@@ -397,7 +412,8 @@
     "makeNew": "Make a new one on your list if you still want to share.",
     "used": "You already used this link. It works once per person.",
     "own": "This is your own link. Send it to the person you want to share with.",
-    "alreadyOwner": "You are already a co-owner of this list."
+    "alreadyOwner": "You are already a co-owner of this list.",
+    "hiddenLead": "{from} keeps this between the two of you: the lists don’t say that you share it."
   },
   "import": {
     "open": "Import from a shop",
@@ -1130,7 +1146,8 @@
     "santa_drawn": "The names are already drawn. Reload the page.",
     "santa_too_few": "Drawing names takes at least three members.",
     "santa_full": "This group is full.",
-    "santa_limit": "You are in twenty groups already. Leave one first."
+    "santa_limit": "You are in twenty groups already. Leave one first.",
+    "already_on_list": "That is already on this list. Choose another one."
   },
   "fields": {
     "required": "Fill this in.",

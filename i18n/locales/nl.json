@@ -195,7 +195,9 @@
     "copyLinkText": "De link werkt 30 dagen.",
     "linkedLinkText": "De link werkt één keer.",
     "copyShareText": "Hey, ik deel een wens met je. Open deze link om een kopie op je eigen lijst te zetten. | Hey, ik deel {n} wensen met je. Open deze link om er een kopie van op je eigen lijst te zetten.",
-    "linkedShareText": "Hey, zullen we deze wens delen? Open deze link en de wens staat op onze beide lijsten. De link werkt één keer. | Hey, zullen we deze {n} wensen delen? Open deze link en de wensen staan op onze beide lijsten. De link werkt één keer."
+    "linkedShareText": "Hey, zullen we deze wens delen? Open deze link en de wens staat op onze beide lijsten. De link werkt één keer. | Hey, zullen we deze {n} wensen delen? Open deze link en de wensen staan op onze beide lijsten. De link werkt één keer.",
+    "show": "Tonen dat jullie delen",
+    "showHint": "Zet dit uit om het onder jullie te houden. Wat iemand geeft, telt wel op beide lijsten."
   },
   "preview": {
     "title": "Pakske, verlanglijstjes voor familie en vrienden",
@@ -283,7 +285,9 @@
     "deleteBodyElsewhere": "Op de andere lijst blijft hij staan.",
     "deleteConfirm": "Wens verwijderen",
     "deleteConfirmElsewhere": "Van deze lijst halen",
-    "deleted": "“{title}” is van je lijst gehaald."
+    "deleted": "“{title}” is van je lijst gehaald.",
+    "withSecret": "met {names}, in het geheim",
+    "alsoOn": "ook op {names}"
   },
   "budget": {
     "open": "Budget instellen",
@@ -295,7 +299,9 @@
   "joint": {
     "sharedWith": "Samen met",
     "make": "Delen",
-    "tooMany": "Kies er hoogstens 50."
+    "tooMany": "Kies er hoogstens 50.",
+    "alsoOn": "Ook op",
+    "othersSee": "Anderen zien dit"
   },
   "kept": {
     "why": "Wie dit al aanvinkte, ziet het nog {days} dagen.",
@@ -373,6 +379,15 @@
     "done": "“{title}” staat nu op {list}.",
     "removed": "Deze wens staat niet meer op de lijst."
   },
+  "place": {
+    "open": "Ook op een andere lijst",
+    "title": "Deze wens ook op een andere lijst zetten | Deze {n} wensen ook op een andere lijst zetten",
+    "lead": "Het blijft één wens: wat je aanpast of wat iemand geeft, telt op beide lijsten. | Het blijven dezelfde wensen: wat je aanpast of wat iemand geeft, telt op beide lijsten.",
+    "show": "Tonen dat hij op beide lijsten staat | Tonen dat ze op beide lijsten staan",
+    "showHint": "Op elke lijst staat dan de naam van de andere. Zet dit uit om dat voor jezelf te houden.",
+    "confirm": "Op de lijst zetten",
+    "done": "De wens staat nu ook op “{list}”. | {n} wensen staan nu ook op “{list}”."
+  },
   "invite": {
     "title": "Een link van {from}",
     "ownTitle": "Jouw link",
@@ -397,7 +412,8 @@
     "makeNew": "Maak op je lijst een nieuwe als je nog wilt delen.",
     "used": "Je hebt deze link al gebruikt. Hij werkt één keer per persoon.",
     "own": "Dit is je eigen link. Stuur hem naar de persoon met wie je wilt delen.",
-    "alreadyOwner": "Je bent al mede-eigenaar van deze lijst."
+    "alreadyOwner": "Je bent al mede-eigenaar van deze lijst.",
+    "hiddenLead": "{from} houdt dit onder jullie: op de lijsten staat niet dat jullie delen."
   },
   "import": {
     "open": "Importeren uit een winkel",
@@ -1130,7 +1146,8 @@
     "santa_drawn": "De namen zijn al getrokken. Laad de pagina opnieuw.",
     "santa_too_few": "Om namen te trekken zijn er minstens drie deelnemers nodig.",
     "santa_full": "Deze groep zit vol.",
-    "santa_limit": "Je zit al in twintig groepen. Verlaat er eerst een."
+    "santa_limit": "Je zit al in twintig groepen. Verlaat er eerst een.",
+    "already_on_list": "Dat staat al op deze lijst. Kies een andere."
   },
   "fields": {
     "required": "Vul dit in.",

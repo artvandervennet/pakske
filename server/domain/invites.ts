@@ -9,7 +9,7 @@ import { assertListRoom, listMyLists, ownedListId, ownersOfList, targetListId, w
 import { addNotice } from './notices'
 import { assertRoom, inListOrder, onListNow, ownsWish, putOnList, settleOwners } from './placement'
 import { toPublicWish } from './public-wishes'
-import { copyWishOnto } from './sharing'
+import { copyWishOnto, hideOwners } from './sharing'
 import { newListToken } from './tokens'
 
 export const MAX_OPEN_INVITES = 20
@@ -79,6 +79,8 @@ function namedWishes(db: Db, listId: number, input: InviteInput): { id: number, 
   return shown
 }
 
+const hidesOwners = (input: InviteInput) => input.kind === 'wishes' && input.mode === 'linked' && input.hidden === true
+
 export function createInvite(db: Db, userId: number, token: string, input: InviteInput): { invite: string } {
   if (input.kind === 'list') return listInviteLink(db, userId, token)
   return db.transaction((tx) => {
@@ -100,6 +102,7 @@ export function createInvite(db: Db, userId: number, token: string, input: Invit
       listId,
       createdBy: userId,
       mode: copies ? 'copy' : 'linked',
+      hideOwners: hidesOwners(input),
       expiresAt: copies ? new Date(now.getTime() + COPY_LINK_DAYS * DAY) : null,
     }).returning({ id: invites.id, token: invites.token }).get()
     if (wishIds.length > 0) tx.insert(inviteWishes).values(wishIds.map(wishId => ({ inviteId: made.id, wishId }))).run()
@@ -163,6 +166,7 @@ export function sendInvite(db: Db, userId: number, token: string, input: InviteI
         listId,
         createdBy: userId,
         mode,
+        hideOwners: hidesOwners(input),
         expiresAt: copies ? new Date(now.getTime() + COPY_LINK_DAYS * DAY) : input.kind === 'list' ? new Date(now.getTime() + SENT_LIST_DAYS * DAY) : null,
         sentTo: friendId,
       }).returning({ id: invites.id }).get()
@@ -193,6 +197,7 @@ export function getInviteView(db: Db, invite: string, viewerId: number): InviteV
   return {
     kind: found.invite.kind,
     mode: found.invite.mode,
+    hidden: found.invite.hideOwners,
     state: found.state,
     from: from.name,
     yours: found.invite.createdBy === viewerId,
@@ -264,7 +269,10 @@ export function acceptInvite(db: Db, userId: number, invite: string, target: Lis
     if (arriving.length === 0) throw new DomainError('forbidden')
     const landing = targetListId(tx, userId, target)
     assertRoom(tx, landing.id, arriving.length)
-    for (const wish of arriving) putOnList(tx, landing.id, wish.id)
+    for (const wish of arriving) {
+      putOnList(tx, landing.id, wish.id)
+      if (found.invite.hideOwners) hideOwners(tx, userId, wish.id)
+    }
     const [first] = arriving
     addNotice(tx, { userId: maker, kind: sent ? 'share_accepted' : 'joint_link_used', actorId: userId, title: first!.title, more: arriving.length - 1, wishId: first!.id })
     spend()

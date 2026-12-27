@@ -16,6 +16,7 @@ const STATUS: Record<DomainErrorCode, number> = {
   list_limit: 409,
   list_limit_ever: 409,
   wish_limit: 409,
+  already_on_list: 409,
   wish_limit_ever: 409,
   section_limit: 409,
   note_limit: 409,

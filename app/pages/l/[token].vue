@@ -482,6 +482,29 @@ function share() {
   if (selected.size && !edit.busy.value) openShare(edit.chosen().map(wish => wish.id))
 }
 
+const placeDialog = useTemplateRef<{ open: (wishIds: number[], there: string[], named: boolean) => Promise<void> }>('placeDialog')
+
+async function openPlace(chosen: WishView[]) {
+  bandError.value = ''
+  const owned = chosen.filter(wish => wish.role === 'owner')
+  const ids = (await Promise.all(owned.map(wish => changes.real(wish.id)))).filter(id => id !== null)
+  const there = owned.length === 1 ? owned[0]!.otherLists.map(list => list.token) : []
+  await placeDialog.value?.open(ids, there, !owned.some(wish => wish.otherLists.length && !wish.listsShown))
+}
+
+function place() {
+  if (selected.size && !edit.busy.value) openPlace(edit.chosen())
+}
+
+async function onPlaced(wishIds: number[], landed: { token: string, title: string, placed: number }) {
+  const [only] = wishIds
+  const wish = wishIds.length === 1 && !editing.value ? list.value.wishes.find(one => one.id === only) : undefined
+  if (wish) return onAdded(wish, landed)
+  await refresh()
+  barNote.value = t('place.done', { n: landed.placed, list: landed.title }, landed.placed)
+  say(() => barNote.value)
+}
+
 function onShareClose(made: boolean) {
   if (made && editing.value) stopEditing()
 }
@@ -1059,6 +1082,9 @@ async function addSection() {
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
               </artui-button>
               <artui-button>
+                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="place">{{ t('place.open') }}</button>
+              </artui-button>
+              <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
               </artui-button>
             </div>
@@ -1130,6 +1156,7 @@ async function addSection() {
                   @added="landed => onAdded(wish, landed)"
                   @removed="onAddRemoved(wish)"
                   @share="openShare([wish.id])"
+                  @place="openPlace([wish])"
                   @delete="clear => deleteWish(wish, clear)"
                 >
                   <template #message>
@@ -1289,6 +1316,8 @@ async function addSection() {
     <ListShare v-if="!list.deleted && !list.old" ref="shareSheet" :token="list.token" :title="list.title" :text="shareText" :owner="canManage" @refused="sentence => (bandError = sentence)" />
 
     <ImportDialog v-if="canManage" ref="importDialog" :token="list.token" :wishes="list.wishes" @added="onImported" />
+
+    <PlaceWishesDialog v-if="canManage" ref="placeDialog" :token="list.token" @placed="onPlaced" />
 
     <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @close="onShareClose" @failed="refreshList" @refused="sentence => (bandError = sentence)" />
 

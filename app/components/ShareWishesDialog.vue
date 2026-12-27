@@ -19,6 +19,7 @@ const shareWords = computed(() => ({
   text: t(mode.value === 'copy' ? 'share.copyShareText' : 'share.linkedShareText', { n: ids.value.length }, ids.value.length),
 }))
 const mode = ref<'copy' | 'linked'>('copy')
+const shown = ref(true)
 const path = ref<string | null>(null)
 const friends = ref<SheetPerson[]>([])
 const sent = reactive(new Set<number>())
@@ -37,6 +38,7 @@ async function open() {
   if (!dialog.value || dialog.value.open || !props.wishIds.length) return
   ids.value = [...props.wishIds]
   mode.value = 'copy'
+  shown.value = true
   path.value = null
   sent.clear()
   busy.clear()
@@ -60,6 +62,8 @@ function refused(failure: unknown) {
   emit('failed')
 }
 
+const invitation = () => ({ kind: 'wishes', mode: mode.value, wishIds: ids.value, hidden: mode.value === 'linked' && !shown.value })
+
 async function send(friend: SheetPerson) {
   if (busy.has(friend.id) || done.has(friend.id) || sent.has(friend.id)) return
   const mine = opening
@@ -71,7 +75,7 @@ async function send(friend: SheetPerson) {
   done.add(friend.id)
   const shown = new Promise(resolve => setTimeout(resolve, 1200))
   // Read at the press: the person may switch between Kopie and Samen while it is on its way.
-  const body = { kind: 'wishes', mode: mode.value, wishIds: ids.value, friends: [friend.id] }
+  const body = { ...invitation(), friends: [friend.id] }
   const request = $fetch<unknown>(`/api/lists/${props.token}/invites`, { method: 'POST', body })
   const answered = request.then(() => {
     if (mine === opening) delivered++
@@ -108,7 +112,7 @@ async function make() {
   try {
     const made = await $fetch<{ invite: string }>(`/api/lists/${props.token}/invites`, {
       method: 'POST',
-      body: { kind: 'wishes', mode: mode.value, wishIds: ids.value },
+      body: invitation(),
     })
     path.value = localePath(`/j/${made.invite}`)
     await nextTick()
@@ -165,6 +169,13 @@ defineExpose({ open })
             <span class="share-mode-hint">{{ t('share.modeLinkedHint', ids.length) }}</span>
           </label>
         </fieldset>
+        <div v-if="mode === 'linked'" class="switch-field">
+          <label class="switch">
+            <input v-model="shown" type="checkbox" role="switch" :aria-describedby="`${id}-shown`">
+            {{ t('share.show') }}
+          </label>
+          <p :id="`${id}-shown`" class="switch-hint">{{ t('share.showHint') }}</p>
+        </div>
 
         <div v-if="people.length" class="share-people">
           <p :id="`${id}-people`" class="share-modes-legend">{{ t('share.toFriends') }}</p>

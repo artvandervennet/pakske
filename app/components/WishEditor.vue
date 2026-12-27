@@ -3,11 +3,12 @@ import type { OwnerWish } from '#shared/schemas/list'
 import type { WishSave } from '~/composables/useSaving'
 import type { WishTickState } from '~/composables/useWishTick'
 
-const props = defineProps<{ wish: OwnerWish, saving: WishSave, tick: WishTickState, canDelete: boolean }>()
-const emit = defineEmits<{ changed: [], delete: [clearForBuyers: boolean] }>()
+const props = defineProps<{ wish: OwnerWish, saving: WishSave, tick: WishTickState, ownsList: boolean }>()
+const emit = defineEmits<{ changed: [], place: [], delete: [clearForBuyers: boolean] }>()
 
 const { t } = useI18n()
 const { parse } = useApiError()
+const localePath = useLocalePath()
 const changes = injectListChanges()
 const id = useId()
 
@@ -40,6 +41,17 @@ async function onUnlinkClose() {
   if (!document.activeElement || document.activeElement === document.body) row?.querySelector<HTMLElement>('.wish-fold')?.focus()
   const failure = await failed
   if (failure !== null) changes.cardErrors.set(wishId, parse(failure).message)
+}
+
+async function setShown(kind: 'showOwners' | 'showLists', event: Event) {
+  const input = event.target as HTMLInputElement
+  const wishId = props.wish.id
+  changes.cardErrors.delete(wishId)
+  const failure = await changes[kind](wishId, input.checked)
+  if (failure === null) return
+  changes.cardErrors.set(wishId, parse(failure).message)
+  await nextTick()
+  input.checked = kind === 'showOwners' ? !props.wish.hideOwners : props.wish.listsShown
 }
 
 const deleteDialog = useTemplateRef<HTMLDialogElement>('deleteDialog')
@@ -84,7 +96,7 @@ function onDeleteClose() {
   <div class="wish-card-foot">
     <WishGive :wish="wish" :tick="tick" />
     <p class="wish-saved" role="status">{{ saving.saved.value ? t('edit.saved') : '' }}</p>
-    <artui-button v-if="canDelete" class="wish-delete danger">
+    <artui-button v-if="ownsList" class="wish-delete danger">
       <button data-variant="quiet" data-size="s" type="button" @click="askToDelete">{{ t('listEdit.delete') }}</button>
     </artui-button>
   </div>
@@ -99,6 +111,27 @@ function onDeleteClose() {
         </artui-button>
       </li>
     </ul>
+    <label v-if="wish.sharedWith.length" class="switch">
+      <input type="checkbox" role="switch" :checked="!wish.hideOwners" :aria-describedby="`${id}-owners`" @change="event => setShown('showOwners', event)">
+      {{ t('joint.othersSee') }}
+    </label>
+  </div>
+  <div v-if="ownsList" class="wish-card-owners">
+    <template v-if="wish.otherLists.length">
+      <h4 :id="`${id}-lists`" class="wish-label">{{ t('joint.alsoOn') }}</h4>
+      <ul class="people co-owners" :aria-labelledby="`${id}-lists`">
+        <li v-for="other in wish.otherLists" :key="other.token">
+          <NuxtLink class="co-owner-name" :to="localePath(`/l/${other.token}`)">{{ other.title }}</NuxtLink>
+        </li>
+      </ul>
+      <label class="switch">
+        <input type="checkbox" role="switch" :checked="wish.listsShown" :aria-describedby="`${id}-lists`" @change="event => setShown('showLists', event)">
+        {{ t('joint.othersSee') }}
+      </label>
+    </template>
+    <artui-button class="wish-place">
+      <button data-variant="quiet" data-size="s" type="button" @click="emit('place')">{{ t('place.open') }}</button>
+    </artui-button>
   </div>
   <p v-if="actionError" class="form-message wish-card-error" role="alert">{{ actionError }}</p>
 
@@ -115,7 +148,7 @@ function onDeleteClose() {
     </form>
   </dialog>
 
-  <dialog v-if="canDelete" ref="deleteDialog" class="dialog" :aria-labelledby="`${id}-delete-title`" :aria-describedby="`${id}-delete-text`" @close="onDeleteClose">
+  <dialog v-if="ownsList" ref="deleteDialog" class="dialog" :aria-labelledby="`${id}-delete-title`" :aria-describedby="`${id}-delete-text`" @close="onDeleteClose">
     <h2 :id="`${id}-delete-title`">{{ t(wish.alsoElsewhere ? 'wish.deleteTitleElsewhere' : 'wish.deleteTitle', { title: wish.title }) }}</h2>
     <p :id="`${id}-delete-text`">{{ t(wish.alsoElsewhere ? 'wish.deleteBodyElsewhere' : 'wish.deleteBody') }}</p>
     <KeptForBuyers v-model="clearForBuyers" />

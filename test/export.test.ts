@@ -82,7 +82,7 @@ describe('the copy of an account\'s data', () => {
       link: `/l/${token}`,
       sharedWith: [],
       shownToFriends: ['Lotte'],
-      wishes: [{ title: 'Sokken', picture: '/uploads/socks.png', quantity: 1 }],
+      wishes: [{ title: 'Sokken', picture: '/uploads/socks.png', quantity: 1, hidesWhoSharesIt: false, namesYourOtherLists: false }],
     }])
     expect(copy.messages).toMatchObject([{ list: 'Kerst', asOwner: true, body: 'Blauw.' }])
     expect(copy.visitedLists).toMatchObject([{ list: 'Van Mom' }])

@@ -17,6 +17,7 @@ export type DomainErrorCode
     | 'message_limit'
     | 'quantity_exceeded'
     | 'wish_removed'
+    | 'already_on_list'
     | 'list_shared'
     | 'last_owner'
     | 'invite_closed'
