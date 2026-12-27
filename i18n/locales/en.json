@@ -458,6 +458,17 @@
     "removed": "This is no longer on the list. You can’t give more of it, only fewer.",
     "goneFromList": "“{title}” no longer exists and is off the list."
   },
+  "ideas": {
+    "title": "Your ideas",
+    "add": "Add an idea",
+    "new": "New idea, or paste a link",
+    "amount": "{n} of them",
+    "given": "Your idea",
+    "deleteTitle": "Delete “{title}”?",
+    "deleteBody": "Your idea will be gone. You can’t undo that.",
+    "deleted": "“{title}” was deleted.",
+    "pictureRemoveBody": "It goes from your idea."
+  },
   "notes": {
     "title": "Notes",
     "label": "Note for the others",
@@ -853,6 +864,7 @@
       "currency": "You see every price in your own currency: euro, or the one you choose in your settings. A price in another currency is converted at the European Central Bank’s rate of the day; the opened wish shows the price as its owner set it too.",
       "anonymous": "With “Give anonymously” the others don’t see it’s you. In your settings you can make that the default.",
       "notes": "On a wish you can write a note to the other givers, to club together, say. The list’s owners don’t see it.",
+      "ideas": "If you have an idea of your own that isn’t on the list, you put it under “Your ideas” on that list, with a link, a price or a photo. Only you see it.",
       "message": "A question for the owners goes at the bottom of their list. They don’t see who it’s from.",
       "overview": "On the home page, “What you’re giving” has the people you give to, a line each. Open a line to tick what you’ve already bought, or to write down what you’re giving that’s on no list. At the top is who you have nothing for yet: everyone with a list on your page or whom you drew, and the names you add yourself. Only you see that."
     },
@@ -884,7 +896,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "What this site keeps about you, who gets to see it, and how you take it away again.",
-    "updated": "Last changed on 10 December 2026.",
+    "updated": "Last changed on 27 December 2026.",
     "who": {
       "title": "Who keeps your data",
       "named": "{operator} runs this site, decides what happens with what you put on it, and is responsible for it.",
@@ -897,7 +909,7 @@
       "intro": "What you put on it yourself, and the little the site needs to work:",
       "account": "Your account: your name, your email address, your profile picture if you choose one, and when you made it. If you log in with Google, also the number Google knows your account by.",
       "lists": "Your lists and wishes: their titles, the note on a list, the names of groups, descriptions, links and pictures.",
-      "giving": "What you tick on other people’s lists: which wish, how many, whether you give anonymously, whether you’ve bought it yet, and the notes you write there. And what you write down yourself under “What you’re giving”: what it is, who it’s for, and whether you’ve bought it yet. Also the names you add there for people you have nothing for yet, and whom you took off.",
+      "giving": "What you tick on other people’s lists: which wish, how many, whether you give anonymously, whether you’ve bought it yet, and the notes you write there. And what you write down yourself under “What you’re giving”: what it is, who it’s for, and whether you’ve bought it yet. Also the names you add there for people you have nothing for yet, and whom you took off. Also your own ideas on someone else’s list: what it is, with the description, links, price and picture you add, whether you’re giving it and whether you’ve bought it yet.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
       "sharing": "The links you made to share wishes or a list, the ones you used, and the notices about who shares a wish or a list with you.",
@@ -914,6 +926,7 @@
       "feed": "Every list has a feed at its link, for a feed reader: the list’s name and note, and each wish on it with its description, links, picture and group, as a visitor without an account sees them. Nothing in it says who gives what. A reader keeps what it fetched, also after a wish is taken off the list, and a reader that runs as a service fetches the list’s link from its own servers. A new link ends the feed too.",
       "buyers": "Someone who is logged in sees, on other people’s wishes, who is giving what, with names and notes. If you give anonymously, they read “Someone else” where your name would be.",
       "owners": "The owners of a wish never see who gives it, how many are taken, or what was written about it.",
+      "ideas": "An idea you add to someone else’s list, the site shows to you alone: not to the owners, and not to the other givers. Its picture opens for nobody else either. It is in the database, though.",
       "messages": "If you write to the owners of a list, they read it without your name: the site never tells them who wrote. Who wrote is in the database, though, and your own words can give you away. Their answer comes with their name.",
       "picture": "A wish’s picture has a random address of its own. Whoever has that address can open the picture.",
       "hidden": "Other people never see your email address. No page lists the accounts or other people’s lists. Search engines may only take in the pages about the site itself, like this one; every other page asks them to stay out. Nobody sees who opened their list, with one exception: when a friend opens your list by its link, you see among your friends that they have it.",
@@ -951,7 +964,7 @@
       "until": "Until you take it away. You change and delete your lists, wishes, ticks, notes and messages yourself, and you delete your account under Settings.",
       "account": "Deleting your account removes it here and at Firebase, with your name, your email address and your profile picture, the lists that are yours alone, what you ticked on other people’s lists, your visited lists, your friends and requests, your links, your notices and your place in every Secret Santa group. Where the names were already drawn, whoever drew your name gets the name you had.",
       "stays": "A list you share with someone stays theirs, with its wishes. Your notes on other people’s lists stay too, with “Someone else” where your name was. So does what you wrote to the owners of a list, which never had your name on it. Both go when that wish or list is erased; delete them first if you want them gone sooner. An account you make later, even with the same email address, gets none of this.",
-      "deleted": "A deleted list or wish is first only marked as deleted. Whoever had ticked a wish of yours keeps seeing that wish for 30 days, with your name for as long as your account exists. Nobody else sees it. After those 30 days the server erases it from the database, with its picture and with what was ticked and written on it. When you delete it you can choose to have it gone for the buyers right away; the server still erases it after the 30 days. The lists of a deleted account go the same way.",
+      "deleted": "A deleted list or wish is first only marked as deleted. Whoever had ticked a wish of yours keeps seeing that wish for 30 days, with your name for as long as your account exists. Nobody else sees it. After those 30 days the server erases it from the database, with its picture and with what was ticked and written on it. When you delete it you can choose to have it gone for the buyers right away; the server still erases it after the 30 days. The lists of a deleted account go the same way. When someone deletes a list, your ideas on it go too, after 30 days.",
       "links": "A link to share wishes or a list, or to become friends, is erased 30 days after it was used up or ran out.",
       "erase": "If something of a deleted account stayed behind and you want it gone, ask whoever runs the site to erase it.",
       "backups": "Whoever runs the site can make backups. Something you deleted stays in a backup until that backup is replaced.",
@@ -1093,6 +1106,7 @@
     "section_limit": "A list can have at most 30 groups.",
     "note_limit": "This wish has too many notes. Delete one of your own notes first.",
     "gift_limit": "You can’t write down any more here. Delete something you wrote down first.",
+    "idea_limit": "You can’t add any more ideas to this list. Delete one first.",
     "person_limit": "You can’t add any more names here. Take one off first.",
     "message_limit": "No more messages fit here. Delete one of your own first.",
     "wrong_password": "Your current password is wrong.",

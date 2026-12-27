@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { H3Event } from 'h3'
 
 export const UPLOAD_MAX_BYTES = 3 * 1024 * 1024
 export const UPLOAD_NAME = /^[a-f0-9]{32}\.(jpg|png|webp)$/
@@ -29,6 +31,21 @@ export async function saveUpload(data: Buffer, ext: UploadExt): Promise<string> 
 
 export async function removeUpload(name: string | null): Promise<void> {
   if (name && UPLOAD_NAME.test(name)) await rm(join(uploadsDir(), name), { force: true })
+}
+
+/** Without `cache` the answer keeps the `Cache-Control` it has. */
+export async function sendUpload(event: H3Event, name: string, cache?: string) {
+  const match = UPLOAD_NAME.exec(name)
+  if (!match) fail(404, 'not_found')
+  const path = join(uploadsDir(), name)
+  const info = await stat(path).catch(() => null)
+  if (!info?.isFile()) fail(404, 'not_found')
+
+  setResponseHeader(event, 'Content-Type', UPLOAD_TYPES[match[1] as UploadExt])
+  setResponseHeader(event, 'Content-Length', info.size)
+  if (cache) setResponseHeader(event, 'Cache-Control', cache)
+  setResponseHeader(event, 'Content-Security-Policy', "default-src 'none'")
+  return sendStream(event, createReadStream(path))
 }
 
 /** Never throws: the change that freed them is already saved, and a file left behind costs only disk space. */

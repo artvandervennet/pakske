@@ -127,7 +127,7 @@ describe('beside what someone ticked, on their home page', () => {
 
   it('leaves what was ticked as it is when nothing is written down', () => {
     const ticked: GivenGroup[] = [{ names: ['Art'], wishes: [wish('Sokken')] }]
-    expect(withOwnGifts(ticked, [])).toEqual([{ names: ['Art'], wishes: [wish('Sokken')], own: [] }])
+    expect(withOwnGifts(ticked, [])).toEqual([{ names: ['Art'], wishes: [wish('Sokken')], own: [], ideas: [] }])
     expect(withOwnGifts([], [])).toEqual([])
   })
 })

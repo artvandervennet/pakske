@@ -3,10 +3,11 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import { plainAmount } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import {
-  friendLinks, friendRequests, friendships, invites, inviteUses, listFriends, listMessages, listOwners, lists,
+  friendLinks, friendRequests, friendships, ideas, invites, inviteUses, listFriends, listMessages, listOwners, lists,
   listSections, listThreads, listVisits, listWishes, notes, notices, ownGifts, purchases, santaGroups, santaMembers, toFindNames, toFindSkips, users, wishes,
 } from '../db/schema'
 import { DomainError } from './errors'
+import { ideaImageUrl } from './ideas'
 import { inListOrder, onListNow } from './placement'
 import { sectionsOf } from './sections'
 
@@ -81,6 +82,23 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, bought: row.inHand, since: iso(row.since) })),
     ownGifts: db.select().from(ownGifts).where(eq(ownGifts.userId, userId)).orderBy(asc(ownGifts.id)).all()
       .map(row => ({ title: row.title, for: row.forName, bought: row.inHand, writtenAt: iso(row.createdAt) })),
+    ideas: db.select({ idea: ideas, listTitle: lists.title, deletedAt: lists.deletedAt, token: lists.token }).from(ideas)
+      .innerJoin(lists, eq(lists.id, ideas.listId))
+      .where(eq(ideas.userId, userId)).orderBy(asc(ideas.id)).all()
+      .map(({ idea, listTitle, deletedAt, token }) => ({
+        list: liveTitle(listTitle, deletedAt),
+        title: idea.title,
+        description: idea.description,
+        links: idea.urls ?? [],
+        quantity: idea.quantity,
+        price: idea.priceCents !== null && idea.priceCurrency !== null
+          ? { amount: plainAmount({ cents: idea.priceCents, currency: idea.priceCurrency }), currency: idea.priceCurrency }
+          : null,
+        picture: ideaImageUrl(idea, token),
+        giving: idea.giving,
+        bought: idea.inHand,
+        writtenAt: iso(idea.createdAt),
+      })),
     stillToFind: {
       names: db.select().from(toFindNames).where(eq(toFindNames.userId, userId)).orderBy(asc(toFindNames.id)).all()
         .map(row => ({ name: row.name, addedAt: iso(row.createdAt) })),

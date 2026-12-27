@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { OwnerWish } from '#shared/schemas/list'
-import type { WishSave } from '~/composables/useWishSave'
+import type { EditableWish } from '#shared/schemas/list'
+import type { WishSave } from '~/composables/useSaving'
 
-const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
+const props = defineProps<{ wish: EditableWish, saving: WishSave }>()
 
 const { t } = useI18n()
 const id = useId()

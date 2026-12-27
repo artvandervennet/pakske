@@ -67,6 +67,7 @@ The home page shows someone what they give, per person it is for (`listGivenTo` 
 - A wish that left its list stays in the overview, marked "Taken off the list", for as long as it stays on the list's page for its buyer, and goes at the same moment.
 - The mark that something is bought (`purchases.in_hand`) is the buyer's own note. `setInHand` writes their own row and leaves `updated_at` alone. `listGivenTo`, the copy of someone's own data, and `setPurchase` for the buyer's own row are the only code that read it, and no list selects it. So neither an owner nor another buyer learns whether something is bought yet.
 - What someone writes down themselves, for what is on no list (`own_gifts`), is read and written for that person alone (`server/domain/own-gifts.ts`, which never reads purchases or notes). The name a gift is for is words. The server never matches it to an account: the page puts the gift under a name the person already sees there, and someone with that name gets nothing from it, on their home page, their lists or in a notice.
+- The ideas they ticked on other people's lists (see Ideas below) come beside those wishes (`withIdeas` in `server/domain/ideas.ts`), under the same condition: the list is on their page.
 - Who someone still looks for a present for (`server/domain/to-find.ts`) is worked out for that person alone, from the lists on their own page, whom they drew themselves, and their own ticks and gifts, which the route hands in: the file reads no purchases or notes. The names they add (`to_find_names`) are words, never matched to an account. Taking someone off (`to_find_skips`) is kept for the one who did it and read for nobody else, so the person taken off never learns it. Only someone who is on that person's page, or whom they drew, can be taken off; any other id is "not found", whether the account exists or not. Whom they drew is on it like anyone else, with nothing that says so (`listDrawn`, which reads the viewer's own row of the draw). The page's answer names whom they took off, to that person alone, so they can be put back by name; the field that does it looks through those names and no other account. The answer doesn't say in which group someone was drawn.
 
 Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purchases or notes. Tests read the sources of the files behind wishes, lists, placements, sharing, undo, links and notices to keep it that way.
@@ -74,6 +75,19 @@ Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purc
 `test/visibility.test.ts` builds two databases that differ only in what buyers, and the other owners of a joint wish, did. It checks that each owner and a visitor get identical results from both. An owner's own purchase is the one difference, and only that owner sees it.
 
 One limit: an owner can register a second account and open their own list as a buyer. Nothing in the code can stop that.
+
+## Ideas
+
+Someone who is logged in can put ideas of their own on someone else's list. An idea has the fields of a wish and is seen by the person who wrote it, and nobody else.
+
+- An idea is a row in `ideas`, not a wish. `getListView`, the feed and the preview read wishes, so none of them can come across one, and an idea doesn't count toward the wishes a list can hold.
+- `server/domain/ideas.ts` reads and writes the rows of the person asking. Someone else's idea answers "not found", like one that doesn't exist. It reads neither purchases nor notes, and a test reads its source to keep it that way.
+- `GET /api/lists/<token>` adds the viewer's own ideas beside the view. The answer to an owner has no such field and an owner can't add one, so nothing tells an owner whether others have ideas. Someone who becomes an owner of the list no longer sees the ideas they had on it.
+- A picture under `/uploads` opens for whoever has its address. The picture of an idea has another: `/api/lists/<token>/ideas/<id>/image`, which answers its writer alone and is sent with `no-store`. The name of its file is never sent, and `/uploads` answers "not found" for it.
+- Ticking an idea is a mark on the idea itself. It makes no purchase, so the other buyers don't learn of it either.
+- The ideas on a deleted list are gone from the list's page at once and are erased with the list after thirty days. A ticked one stays on its writer's home page until then.
+
+The limit: ideas are in the database, where whoever runs the server can read them.
 
 ## Writing to the owners
 

@@ -2,11 +2,11 @@ import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import type { GivenGroup, GivenWish } from '../../shared/schemas/list'
 import { keptForBuyers, leftListAt } from '../../shared/utils/kept-for-buyers'
 import type { Db } from '../db/client'
-import { listOwners, listVisits, lists, listWishes, purchases, users, wishOwners, wishes } from '../db/schema'
+import { listOwners, lists, listWishes, purchases, users, wishOwners, wishes } from '../db/schema'
 import { DomainError } from './errors'
-import { shownListIds } from './friends'
+import { listsOnPageOf } from './lists-on-page'
 import { wishOnList } from './placement'
-import { drewAnOwnerOf, groupListIds } from './santa'
+import { drewAnOwnerOf } from './santa'
 
 /**
  * The whole check runs in one synchronous transaction with no `await` in it, so two buyers who
@@ -95,9 +95,7 @@ export function listGivenTo(db: Db, userId: number, now = new Date()): GivenTo[]
     .where(and(eq(wishOwners.userId, userId), inArray(wishOwners.wishId, wishIds))).all().map(row => row.wishId))
   const ownLists = new Set(db.select({ listId: listOwners.listId }).from(listOwners)
     .where(eq(listOwners.userId, userId)).all().map(row => row.listId))
-  const openedAt = new Map(db.select({ listId: listVisits.listId, openedAt: listVisits.openedAt }).from(listVisits)
-    .where(eq(listVisits.userId, userId)).all().map(row => [row.listId, row.openedAt.getTime()]))
-  for (const listId of [...shownListIds(db, userId), ...groupListIds(db, userId)]) if (!openedAt.has(listId)) openedAt.set(listId, 0)
+  const openedAt = listsOnPageOf(db, userId)
 
   const placements = db.select({ wishId: listWishes.wishId, removedAt: listWishes.removedAt, clearedAt: listWishes.clearedAt, list: lists })
     .from(listWishes)
