@@ -12,6 +12,7 @@ export type DomainErrorCode
     | 'section_limit'
     | 'note_limit'
     | 'gift_limit'
+    | 'received_limit'
     | 'person_limit'
     | 'message_limit'
     | 'quantity_exceeded'

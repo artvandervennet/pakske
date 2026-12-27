@@ -7,7 +7,7 @@ import { createList, deleteList, listMyLists, ownedListId } from '../server/doma
 import { addNote } from '../server/domain/notes'
 import { addNotice, countUnseen, listNotices, markNoticesSeen } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
-import { removePurchase, setPurchase } from '../server/domain/purchases'
+import { markReceived, removePurchase, setPurchase } from '../server/domain/purchases'
 import { copyWish, linkWish, mayUnlink, unlinkOwner } from '../server/domain/sharing'
 import { updateDisplayName } from '../server/domain/users'
 import { addWish, deleteWish, setWishImage, updateWish } from '../server/domain/wishes'
@@ -54,8 +54,8 @@ describe('linking a wish', () => {
     setPurchase(db, A, game.id, lot.id, 1)
     expect(linkWish(db, lot.id, A, game.id, { list: L })).toEqual({ token: L, title: 'Lijst van Lotte', wishId: game.id })
     expect(ownerIds(db, game.id)).toEqual([art.id, lot.id])
-    expect(wishIn(getListView(db, L, lot.id), game.id)).toMatchObject({ role: 'owner', mine: 1 })
-    expect(wishIn(getListView(db, A, lot.id), game.id)).toMatchObject({ role: 'owner', mine: 1 })
+    expect(wishIn(getListView(db, L, lot.id), game.id)).toMatchObject({ role: 'owner', mine: 0, gives: 1 })
+    expect(wishIn(getListView(db, A, lot.id), game.id)).toMatchObject({ role: 'owner', mine: 0, gives: 1 })
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'wish_linked', actor: 'Lot', actorId: lot.id, title: 'Bordspel', token: A, wishId: game.id, canUndo: true, fresh: true }])
     expect(listNotices(db, lot.id)).toEqual([])
     expect(db.select().from(wishLinks).all()).toMatchObject([{ wishId: game.id, userId: lot.id }])
@@ -192,8 +192,9 @@ describe('unlinking someone', () => {
     const sis = addUser(db, 'sis')
     const puzzles = addWishTo(db, art.id, A, 'Puzzels', null)
     setWishImage(db, art.id, A, puzzles.id, 'puzzels.png')
+    setPurchase(db, A, puzzles.id, lot.id, 1)
     linkWish(db, lot.id, A, puzzles.id, { list: L })
-    setPurchase(db, L, puzzles.id, lot.id, 1)
+    markReceived(db, L, puzzles.id, lot.id, 4)
     setPurchase(db, L, puzzles.id, sis.id, 2)
     addNote(db, L, puzzles.id, sis.id, 'Voor de kerst')
     const before = db.select().from(wishes).where(eq(wishes.id, puzzles.id)).get()
@@ -206,7 +207,7 @@ describe('unlinking someone', () => {
     expect(ownerIds(db, puzzles.id)).toEqual([art.id])
     expect(purchaseRows(db, puzzles.id)).toEqual([{ userId: lot.id, quantity: 1 }, { userId: sis.id, quantity: 2 }])
     const hers = getListView(db, L, lot.id)!.wishes
-    expect(hers).toMatchObject([{ title: 'Puzzels', quantity: null, image: '/uploads/puzzels.png', role: 'owner', mine: 0 }])
+    expect(hers).toMatchObject([{ title: 'Puzzels', quantity: null, image: '/uploads/puzzels.png', role: 'owner', mine: 4, gives: 0 }])
     const copyId = hers[0]!.id
     expect(copyId).not.toBe(puzzles.id)
     expect(ownerIds(db, copyId)).toEqual([lot.id])
@@ -399,7 +400,7 @@ describe('notices', () => {
     const { db, art, mom, A } = setup()
     const puzzles = addWishTo(db, art.id, A, 'Puzzels', null)
     setPurchase(db, A, puzzles.id, mom.id, 1)
-    setPurchase(db, A, puzzles.id, art.id, 1)
+    markReceived(db, A, puzzles.id, art.id, 1)
     addNote(db, A, puzzles.id, mom.id, 'Ik heb er al een')
     expect(noticeRows(db)).toBe(0)
   })

@@ -20,6 +20,7 @@ const STATUS: Record<DomainErrorCode, number> = {
   section_limit: 409,
   note_limit: 409,
   gift_limit: 409,
+  received_limit: 409,
   person_limit: 409,
   message_limit: 409,
   quantity_exceeded: 409,

@@ -25,6 +25,27 @@ export const publicWishSchema = z.strictObject({
 
 export type PublicWish = z.infer<typeof publicWishSchema>
 
+export const receivedGiftSchema = z.strictObject({
+  id: z.string(),
+  title: z.string(),
+  image: z.string().nullable(),
+  from: z.string().nullable(),
+  quantity: z.number().int(),
+  receivedOn: z.string().nullable(),
+  useBy: z.string().nullable(),
+  used: z.boolean(),
+  /** Taking the check off the wish would lose something that a new check doesn't bring back. */
+  detailed: z.boolean(),
+})
+
+export type ReceivedGift = z.infer<typeof receivedGiftSchema>
+
+export interface ReceivedView {
+  gifts: ReceivedGift[]
+  /** Names to choose from for who gave something. */
+  names: string[]
+}
+
 // Each shape is strict, so a field that belongs to another role fails to parse.
 
 const sharedWith = z.array(z.string())
@@ -41,7 +62,11 @@ export const anonWishSchema = z.strictObject({
 export const ownerWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('owner'),
+  /** How many of it they say they got. */
   mine: z.number().int(),
+  got: z.array(receivedGiftSchema),
+  /** How many they said they give of it before it became theirs as well. */
+  gives: z.number().int(),
   sharedWith,
   coOwners: z.array(z.strictObject({
     id: z.number().int(),
@@ -60,6 +85,11 @@ export const buyerWishSchema = z.strictObject({
   removed: z.boolean(),
   bought: z.number().int(),
   mine: z.number().int(),
+  /** How many its owners say they got. */
+  received: z.number().int(),
+  /** The viewer's own day to give it, and whether the owners were shown it since. */
+  giveOn: z.string().nullable(),
+  given: z.boolean(),
   purchases: z.array(z.strictObject({
     name: z.string().nullable(),
     quantity: z.number().int(),
@@ -178,6 +208,8 @@ export interface GivenWish {
   image: string | null
   mine: number
   inHand: boolean
+  giveOn: string | null
+  given: boolean
   quantity: number | null
   token: string
   listTitle: string
@@ -233,6 +265,8 @@ export interface HomeView {
   openedTotal: number
   given: GivingGroup[]
   toFind: ToFind
+  /** The gifts that still have to be used, the soonest first. */
+  deadlines: ReceivedGift[]
   santa: SantaGroupRow[]
 }
 

@@ -5,6 +5,7 @@ import { listOwners, lists, listWishes, wishLinks, wishOwners, wishes } from '..
 import { DomainError } from './errors'
 import { targetListId } from './lists'
 import { addNotice } from './notices'
+import { moveReceived } from './received'
 import { assertRoom, onListNow, ownedWishOnList, ownsWish, putOnList, standing, takeOffList, wishOnList } from './placement'
 
 type Landed = { token: string, title: string, wishId: number }
@@ -90,6 +91,7 @@ export function unlink(db: Db, actorId: number, wishId: number, targetId: number
       .orderBy(asc(listOwners.listId))
       .get()!
     addNotice(db, { userId, kind: 'wish_unlinked', actorId, title: wish.title, wishId: copies.get(theirs.listId) })
+    moveReceived(db, userId, wishId, copies.get(theirs.listId)!)
   }
 }
 

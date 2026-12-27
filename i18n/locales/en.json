@@ -1093,6 +1093,7 @@
     "section_limit": "A list can have at most 30 groups.",
     "note_limit": "This wish has too many notes. Delete one of your own notes first.",
     "gift_limit": "You can’t write down any more here. Delete something you wrote down first.",
+    "received_limit": "You can’t keep any more gifts here. Delete one first.",
     "person_limit": "You can’t add any more names here. Take one off first.",
     "message_limit": "No more messages fit here. Delete one of your own first.",
     "wrong_password": "Your current password is wrong.",

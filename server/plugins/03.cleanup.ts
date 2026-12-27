@@ -1,3 +1,4 @@
+import { deliverGifts } from '../domain/purchases'
 import { picturesInUse, purge } from '../domain/purge'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -7,6 +8,8 @@ export default defineNitroPlugin((nitro) => {
   const daily = async () => {
     try {
       const db = useDb()
+      // Before the purge, which erases a tick together with its wish.
+      deliverGifts(db)
       await removeUploads(purge(db).unused)
       await sweepUploads(picturesInUse(db))
     }

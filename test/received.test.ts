@@ -1,0 +1,329 @@
+import { readFileSync } from 'node:fs'
+import { eq } from 'drizzle-orm'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { purchases, received } from '../server/db/schema'
+import { exportAccount } from '../server/domain/export'
+import { getListView } from '../server/domain/list-view'
+import { deliverGifts, listGiven, markReceived, removePurchase, setPurchase } from '../server/domain/purchases'
+import { purge } from '../server/domain/purge'
+import { addReceived, changeReceived, deleteReceived, listReceived, receivedNames } from '../server/domain/received'
+import { linkWish } from '../server/domain/sharing'
+import { deleteUser } from '../server/domain/users'
+import { rememberList } from '../server/domain/visits'
+import { deleteWish } from '../server/domain/wishes'
+import { purchaseInput, receivedInput, receivedPatchInput } from '../shared/schemas/input'
+import { dayOf, daysUntil, isDay } from '../shared/utils/day'
+import { byYear, deadlinesOf, urgencyOf } from '../shared/utils/deadlines'
+import type { ReceivedGift } from '../shared/schemas/list'
+import { addList, addUser, addWishTo, codeOf, makeDb, wishIn } from './helpers'
+
+const DAY = 24 * 60 * 60 * 1000
+const START = new Date('2026-12-20T10:00:00Z')
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(START)
+})
+afterEach(() => vi.useRealTimers())
+const goTo = (day: string) => vi.setSystemTime(new Date(`${day}T10:00:00Z`))
+
+function setup(quantity: number | null = 1) {
+  const db = makeDb()
+  const art = addUser(db, 'art')
+  const mom = addUser(db, 'mom')
+  const sis = addUser(db, 'sis')
+  const token = addList(db, art.id)
+  const wish = addWishTo(db, art.id, token, 'Cadeaubon', quantity)
+  const got = (userId = art.id) => listReceived(db, userId).map(({ from, quantity, receivedOn }) => [from, quantity, receivedOn])
+  const give = (who: { id: number }, count = 1, giveOn?: string | null, anonymous?: boolean) => setPurchase(db, token, wish.id, who.id, count, anonymous, giveOn)
+  const check = (count: number, who = art) => markReceived(db, token, wish.id, who.id, count)
+  return { db, art, mom, sis, token, wish, got, give, check }
+}
+
+describe('checking off a wish of your own', () => {
+  it('saves the day, and leaves open who it was from when nobody ticked it', () => {
+    const { got, check } = setup()
+    check(1)
+    expect(got()).toEqual([[null, 1, '2026-12-20']])
+  })
+
+  it('fills in who ticked it', () => {
+    const { got, give, check, mom } = setup()
+    give(mom)
+    check(1)
+    expect(got()).toEqual([['Mom', 1, '2026-12-20']])
+  })
+
+  it('goes again, and names the same person when it is checked again', () => {
+    const { got, give, check, mom } = setup()
+    give(mom)
+    for (const _ of [1, 2]) {
+      check(0)
+      expect(got()).toEqual([])
+      check(1)
+      expect(got()).toEqual([['Mom', 1, '2026-12-20']])
+    }
+  })
+
+  it('names a giver on their day itself', () => {
+    const { got, give, check, mom } = setup()
+    give(mom, 1, '2026-12-20')
+    check(1)
+    expect(got()).toEqual([['Mom', 1, '2026-12-20']])
+  })
+
+  it('leaves it open while several give and not all of it is in, and gives each a line once it is', () => {
+    const { got, give, check, mom, sis } = setup(3)
+    give(mom, 2)
+    give(sis, 1)
+    check(1)
+    check(2)
+    expect(got()).toEqual([[null, 2, '2026-12-20']])
+    check(3)
+    expect(got().sort()).toEqual([['Mom', 2, '2026-12-20'], ['Sis', 1, '2026-12-20']])
+  })
+
+  it('takes the newest off first', () => {
+    const { got, check } = setup(3)
+    check(2)
+    goTo('2026-12-25')
+    check(3)
+    check(1)
+    expect(got()).toEqual([[null, 1, '2026-12-20']])
+  })
+
+  it('is for the owners of the wish alone', () => {
+    const { db, token, wish, mom } = setup()
+    expect(codeOf(() => markReceived(db, token, wish.id, mom.id, 1))).toBe('not_found')
+  })
+
+  it('tells buyers that it is there, so nobody buys it as well', () => {
+    const { db, token, wish, mom, sis, give, check } = setup()
+    give(mom)
+    check(1)
+    expect(wishIn(getListView(db, token, sis.id), wish.id)).toMatchObject({ bought: 1, received: 1 })
+    removePurchase(db, token, wish.id, mom.id)
+    expect(codeOf(() => give(sis))).toBe('quantity_exceeded')
+  })
+})
+
+describe('a day to give it on', () => {
+  it('checks it off for the owner once, from the day after', () => {
+    const { db, got, give, mom } = setup()
+    give(mom, 1, '2026-12-24')
+    goTo('2026-12-24')
+    deliverGifts(db)
+    expect(got()).toEqual([])
+    goTo('2026-12-25')
+    deliverGifts(db)
+    deliverGifts(db)
+    expect(got()).toEqual([['Mom', 1, '2026-12-24']])
+  })
+
+  it('stays away once the owner took it off', () => {
+    const { db, got, give, check, mom } = setup()
+    give(mom, 1, '2026-12-20')
+    goTo('2026-12-21')
+    deliverGifts(db)
+    check(0)
+    deliverGifts(db)
+    expect(got()).toEqual([])
+  })
+
+  it('fills in a check that was there, and adds none', () => {
+    for (const anonymous of [false, true]) {
+      const { db, got, give, check, mom } = setup()
+      give(mom, 1, '2026-12-24', anonymous)
+      check(1)
+      expect(got()).toEqual([[null, 1, '2026-12-20']])
+      goTo('2026-12-25')
+      deliverGifts(db)
+      expect(got()).toEqual([[anonymous ? null : 'Mom', 1, '2026-12-20']])
+      goTo('2026-12-20')
+    }
+  })
+
+  it('leaves what the owner wrote about a wish they have', () => {
+    const { db, art, got, give, check, mom } = setup()
+    check(1)
+    changeReceived(db, art.id, listReceived(db, art.id)[0]!.id, { from: 'Oma' })
+    db.delete(purchases).run()
+    db.insert(purchases).values({ wishId: listWish(db), userId: mom.id, quantity: 1, giveOn: '2026-12-19' }).run()
+    deliverGifts(db)
+    expect(got()).toEqual([['Oma', 1, '2026-12-20']])
+    void give
+  })
+
+  it('counts two givers without a name as two', () => {
+    const { db, got, give, mom, sis } = setup(2)
+    give(mom, 1, '2026-12-20', true)
+    give(sis, 1, '2026-12-20', true)
+    goTo('2026-12-21')
+    deliverGifts(db)
+    expect(got()).toEqual([[null, 1, '2026-12-20'], [null, 1, '2026-12-20']])
+  })
+
+  it('shows only what is new when someone gives more later', () => {
+    const { db, got, give, mom, token, wish } = setup(null)
+    give(mom, 1, '2026-12-20')
+    goTo('2026-12-21')
+    deliverGifts(db)
+    give(mom, 3)
+    expect(wishIn(getListView(db, token, mom.id), wish.id)).toMatchObject({ giveOn: null, given: false })
+    deliverGifts(db)
+    expect(got()).toHaveLength(1)
+    give(mom, 3, '2026-12-25')
+    goTo('2026-12-26')
+    deliverGifts(db)
+    expect(got()).toEqual([['Mom', 2, '2026-12-25'], ['Mom', 1, '2026-12-20']])
+  })
+
+  it('can be changed and taken away until then, and never set in the past', () => {
+    const { db, token, wish, give, mom } = setup()
+    const day = () => (wishIn(getListView(db, token, mom.id), wish.id) as { giveOn: string | null }).giveOn
+    expect(codeOf(() => give(mom, 1, '2026-12-19'))).toBe('validation')
+    give(mom, 1, '2026-12-24')
+    give(mom, 1)
+    expect(day()).toBe('2026-12-24')
+    expect(codeOf(() => give(mom, 1, '2026-12-19'))).toBe('validation')
+    give(mom, 1, null)
+    expect(day()).toBeNull()
+  })
+
+  it('reaches every owner of a joint wish, and not the giver when they became one', () => {
+    const { db, token, wish, give, got, mom, sis } = setup()
+    const theirs = addList(db, sis.id)
+    give(mom, 1, '2026-12-20')
+    linkWish(db, sis.id, token, wish.id, { list: theirs })
+    linkWish(db, mom.id, token, wish.id, { list: addList(db, mom.id) })
+    goTo('2026-12-21')
+    deliverGifts(db)
+    expect(got()).toEqual([['Mom', 1, '2026-12-20']])
+    expect(got(sis.id)).toEqual([['Mom', 1, '2026-12-20']])
+    expect(got(mom.id)).toEqual([])
+  })
+
+  it('is on the giver\'s own page, and given counts as bought', () => {
+    const { db, token, give, mom } = setup()
+    rememberList(db, mom.id, token)
+    give(mom, 1, '2026-12-24')
+    expect(listGiven(db, mom.id)[0]!.wishes).toMatchObject([{ giveOn: '2026-12-24', given: false, inHand: false }])
+    goTo('2026-12-25')
+    deliverGifts(db)
+    expect(listGiven(db, mom.id)[0]!.wishes).toMatchObject([{ giveOn: '2026-12-24', given: true, inHand: true }])
+  })
+
+  it('is never told to another buyer', () => {
+    const { db, token, wish, give, mom, sis } = setup()
+    give(mom, 1, '2026-12-24')
+    expect(wishIn(getListView(db, token, sis.id), wish.id)).toMatchObject({ giveOn: null })
+    expect(JSON.stringify(getListView(db, token, sis.id))).not.toContain('2026-12-24')
+  })
+})
+
+function listWish(db: ReturnType<typeof makeDb>): number {
+  return db.select({ id: received.wishId }).from(received).get()!.id!
+}
+
+describe('what someone got', () => {
+  it('stays when the wish is deleted and erased', () => {
+    const { db, art, token, wish, check, got } = setup()
+    check(1)
+    deleteWish(db, art.id, token, wish.id)
+    purge(db, new Date(START.getTime() + 31 * DAY))
+    expect(got()).toEqual([[null, 1, '2026-12-20']])
+    expect(db.select().from(received).get()).toMatchObject({ wishId: null, title: 'Cadeaubon' })
+  })
+
+  it('keeps no name of a giver who deleted their account', () => {
+    const { db, mom, give, check, got } = setup()
+    give(mom)
+    check(1)
+    deleteUser(db, mom.id)
+    expect(got()).toEqual([[null, 1, '2026-12-20']])
+  })
+
+  it('goes with the account of whoever got it', () => {
+    const { db, art, check } = setup()
+    check(1)
+    deleteUser(db, art.id)
+    expect(db.select().from(received).all()).toEqual([])
+  })
+
+  it('takes something that was on no list, and is changed one field at a time', () => {
+    const { db, art } = setup()
+    const { id } = addReceived(db, art.id, receivedInput.parse({ title: 'Bon Standaard', from: 'Tante An', useBy: '2027-06-30' }))
+    changeReceived(db, art.id, id, receivedPatchInput.parse({ receivedOn: '2026-12-06' }))
+    changeReceived(db, art.id, id, { used: true })
+    expect(listReceived(db, art.id)).toEqual([{
+      id, title: 'Bon Standaard', image: null, from: 'Tante An', quantity: 1, receivedOn: '2026-12-06', useBy: '2027-06-30', used: true, detailed: true,
+    }])
+    expect(receivedNames(db, art.id)).toEqual(['Tante An'])
+    changeReceived(db, art.id, id, { used: false, useBy: null, from: null })
+    expect(listReceived(db, art.id)).toMatchObject([{ used: false, useBy: null, from: null }])
+    expect(exportAccount(db, art.id).received).toMatchObject([{ title: 'Bon Standaard', on: '2026-12-06' }])
+  })
+
+  it('keeps the account behind a name that comes back unchanged', () => {
+    const { db, art, mom, give, check } = setup()
+    give(mom)
+    check(1)
+    const { id } = listReceived(db, art.id)[0]!
+    changeReceived(db, art.id, id, { from: 'Mom', useBy: '2027-01-01' })
+    expect(db.select().from(received).where(eq(received.id, id)).get()).toMatchObject({ fromUserId: mom.id, fromName: null })
+  })
+
+  it('is nobody else\'s to read, change or delete', () => {
+    const { db, art, mom } = setup()
+    const { id } = addReceived(db, art.id, receivedInput.parse({ title: 'Sjaal' }))
+    expect(listReceived(db, mom.id)).toEqual([])
+    expect(codeOf(() => changeReceived(db, mom.id, id, { used: true }))).toBe('not_found')
+    expect(codeOf(() => deleteReceived(db, mom.id, id))).toBe('not_found')
+    deleteReceived(db, art.id, id)
+    expect(listReceived(db, art.id)).toEqual([])
+  })
+
+  it('is kept by a file that reads nothing of what buyers did', () => {
+    expect(readFileSync('server/domain/received.ts', 'utf8')).not.toMatch(/purchases\b(?!\.ts)|notes/i)
+  })
+})
+
+describe('days', () => {
+  it('turn at midnight in Brussels, in winter and in summer', () => {
+    expect(dayOf(new Date('2026-12-24T22:59:59Z'))).toBe('2026-12-24')
+    expect(dayOf(new Date('2026-12-24T23:00:00Z'))).toBe('2026-12-25')
+    expect(dayOf(new Date('2026-07-01T21:59:59Z'))).toBe('2026-07-01')
+    expect(dayOf(new Date('2026-07-01T22:00:00Z'))).toBe('2026-07-02')
+  })
+
+  it('are real ones', () => {
+    for (const day of ['2026-02-30', '2026-13-01', '26-12-24', '2026-12-24T00:00', '']) {
+      expect(isDay(day), day).toBe(false)
+      expect(purchaseInput.safeParse({ quantity: 1, giveOn: day }).success, day).toBe(false)
+    }
+    expect(isDay('2028-02-29')).toBe(true)
+  })
+
+  it('are counted across the change of the clock', () => {
+    expect(daysUntil('2027-03-29', '2027-03-27')).toBe(2)
+  })
+})
+
+describe('deadlines', () => {
+  const gift = (id: string, useBy: string | null, extra: Partial<ReceivedGift> = {}): ReceivedGift =>
+    ({ id, title: id, image: null, from: null, quantity: 1, receivedOn: null, useBy, used: false, detailed: true, ...extra })
+
+  it('come soonest first, with what is too late last and without what is used', () => {
+    const gifts = [gift('later', '2027-05-01'), gift('expired', '2026-11-01'), gift('today', '2026-12-20'), gift('used', '2026-12-21', { used: true }), gift('none', null), gift('soon', '2027-01-02')]
+    expect(deadlinesOf(gifts, '2026-12-20').map(one => one.id)).toEqual(['today', 'soon', 'later', 'expired'])
+  })
+
+  it('are close in the last month and closer in the last week', () => {
+    expect(['2026-12-19', '2026-12-20', '2026-12-27', '2026-12-28', '2027-01-19', '2027-01-20'].map(day => urgencyOf(day, '2026-12-20')))
+      .toEqual(['expired', 'week', 'week', 'month', 'month', 'later'])
+  })
+
+  it('leave everything someone got per year, the newest first', () => {
+    const gifts = [gift('a', null, { receivedOn: '2025-12-24' }), gift('b', null), gift('c', null, { receivedOn: '2026-01-02' }), gift('d', null, { receivedOn: '2026-12-06' })]
+    expect(byYear(gifts).map(({ year, gifts }) => [year, gifts.map(one => one.id)])).toEqual([['2026', ['d', 'c']], ['2025', ['a']], [null, ['b']]])
+  })
+})

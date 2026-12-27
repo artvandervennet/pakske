@@ -119,6 +119,7 @@ describe('the copy of an account\'s data', () => {
     const text = JSON.stringify(copy)
     expect(copy.giving).toEqual([])
     expect(copy.ownGifts).toEqual([])
+    expect(copy.received).toEqual([])
     expect(copy.notes).toEqual([])
     expect(text).not.toContain('Sjaal')
     expect(copy.stillToFind).toEqual({ names: [], takenOff: [] })

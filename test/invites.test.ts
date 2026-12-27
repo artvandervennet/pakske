@@ -167,7 +167,7 @@ describe('a link that makes wishes joint', () => {
     acceptInvite(db, lot.id, invite, { list: L })
     for (const [token, sharedWith] of [[A, []], [L, ['Art', 'Mom']]] as const) {
       const wish = wishIn(getListView(db, token, lot.id), game.id)
-      expect(wish).toEqual(expect.objectContaining({ role: 'owner', mine: 1 }))
+      expect(wish).toEqual(expect.objectContaining({ role: 'owner', mine: 0, gives: 1 }))
       const { coOwners, sharedWith: named, ...rest } = ownerWishSchema.parse(wish)
       expect(coOwners.map(owner => owner.name)).toEqual(['Art', 'Mom'])
       expect(named).toEqual(sharedWith)

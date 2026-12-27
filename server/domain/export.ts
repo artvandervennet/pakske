@@ -4,7 +4,7 @@ import { plainAmount } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import {
   friendLinks, friendRequests, friendships, invites, inviteUses, listFriends, listMessages, listOwners, lists,
-  listSections, listThreads, listVisits, listWishes, notes, notices, ownGifts, purchases, santaGroups, santaMembers, toFindNames, toFindSkips, users, wishes,
+  listSections, listThreads, listVisits, listWishes, notes, notices, ownGifts, purchases, received, santaGroups, santaMembers, toFindNames, toFindSkips, users, wishes,
 } from '../db/schema'
 import { DomainError } from './errors'
 import { inListOrder, onListNow } from './placement'
@@ -75,10 +75,12 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
           addedAt: iso(addedAt),
         })),
     })),
-    giving: db.select({ title: wishes.title, quantity: purchases.quantity, anonymous: purchases.anonymous, inHand: purchases.inHand, since: purchases.createdAt })
+    giving: db.select({ title: wishes.title, quantity: purchases.quantity, anonymous: purchases.anonymous, inHand: purchases.inHand, giveOn: purchases.giveOn, since: purchases.createdAt })
       .from(purchases).innerJoin(wishes, eq(wishes.id, purchases.wishId))
       .where(eq(purchases.userId, userId)).orderBy(asc(purchases.id)).all()
-      .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, bought: row.inHand, since: iso(row.since) })),
+      .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, bought: row.inHand, givenOn: row.giveOn, since: iso(row.since) })),
+    received: db.select().from(received).where(eq(received.userId, userId)).orderBy(asc(received.id)).all()
+      .map(row => ({ title: row.title, from: nameOf(row.fromUserId) ?? row.fromName, quantity: row.quantity, on: row.receivedOn, useBy: row.useBy, usedAt: iso(row.usedAt), writtenAt: iso(row.createdAt) })),
     ownGifts: db.select().from(ownGifts).where(eq(ownGifts.userId, userId)).orderBy(asc(ownGifts.id)).all()
       .map(row => ({ title: row.title, for: row.forName, bought: row.inHand, writtenAt: iso(row.createdAt) })),
     stillToFind: {

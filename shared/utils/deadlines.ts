@@ -1,0 +1,33 @@
+import type { ReceivedGift } from '../schemas/list'
+import { daysUntil } from './day'
+
+export type Urgency = 'expired' | 'week' | 'month' | 'later'
+
+/** Someone can still use it on the day itself. */
+export function urgencyOf(useBy: string, today: string): Urgency {
+  const days = daysUntil(useBy, today)
+  if (days < 0) return 'expired'
+  if (days <= 7) return 'week'
+  return days <= 30 ? 'month' : 'later'
+}
+
+/** What still has to be used, the soonest first, and what is too late after all of those. */
+export function deadlinesOf(gifts: ReceivedGift[], today: string): (ReceivedGift & { useBy: string })[] {
+  const open = gifts.filter((gift): gift is ReceivedGift & { useBy: string } => gift.useBy !== null && !gift.used)
+  const by = (a: { useBy: string, id: string }, b: { useBy: string, id: string }) => (a.useBy < b.useBy ? -1 : a.useBy > b.useBy ? 1 : a.id.localeCompare(b.id))
+  return [
+    ...open.filter(gift => gift.useBy >= today).sort(by),
+    ...open.filter(gift => gift.useBy < today).sort((a, b) => by(b, a)),
+  ]
+}
+
+/** Everything someone got, the newest first in the newest year first. What has no date comes last. */
+export function byYear(gifts: ReceivedGift[]): { year: string | null, gifts: ReceivedGift[] }[] {
+  const sorted = [...gifts].sort((a, b) => (b.receivedOn ?? '').localeCompare(a.receivedOn ?? '') || 0)
+  const years = new Map<string | null, ReceivedGift[]>()
+  for (const gift of sorted) {
+    const year = gift.receivedOn?.slice(0, 4) ?? null
+    years.set(year, [...(years.get(year) ?? []), gift])
+  }
+  return [...years].map(([year, of]) => ({ year, gifts: of }))
+}

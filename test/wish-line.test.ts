@@ -19,7 +19,7 @@ const base = {
 }
 
 function owner(quantity: number | null, mine: number, extra: Partial<OwnerWish> = {}): OwnerWish {
-  return { ...base, role: 'owner', quantity, mine, sharedWith: [], section: null, coOwners: [], alsoElsewhere: false, ...extra }
+  return { ...base, role: 'owner', quantity, mine, got: [], gives: 0, sharedWith: [], section: null, coOwners: [], alsoElsewhere: false, ...extra }
 }
 
 function buyer(quantity: number | null, purchases: BuyerWish['purchases'], extra: Partial<BuyerWish> = {}): BuyerWish {

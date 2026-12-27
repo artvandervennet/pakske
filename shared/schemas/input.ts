@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isDay } from '../utils/day'
 import { isCurrency, PRICE_MAX_CENTS } from '../utils/price'
 import { MAX_LINKS, PRICE_CURRENCIES, WISH_TITLE_MAX } from '../utils/wish-edit'
 import { IMPORT_MAX } from '../utils/wish-import'
@@ -218,7 +219,26 @@ export const importInput = z.strictObject({
     .max(IMPORT_MAX, 'too_long'),
 })
 
-export const purchaseInput = z.object({ quantity: amount, anonymous: z.boolean('invalid').optional() })
+const day = z.string('invalid').refine(isDay, 'invalid')
+
+export const purchaseInput = z.object({ quantity: amount, anonymous: z.boolean('invalid').optional(), giveOn: day.nullable().optional() })
+
+export const receivedCountInput = z.strictObject({ quantity: z.number('invalid_amount').int('invalid_amount').min(0, 'invalid_amount').max(999, 'invalid_amount') })
+
+export const receivedInput = z.strictObject({
+  title: requiredText(WISH_TITLE_MAX),
+  from: optionalText(60),
+  receivedOn: day.nullable().default(null),
+  useBy: day.nullable().default(null),
+})
+
+// Nothing has a default: a change to one field leaves the others.
+export const receivedPatchInput = z.strictObject({
+  from: optionalText(60).optional(),
+  receivedOn: day.nullable().optional(),
+  useBy: day.nullable().optional(),
+  used: z.boolean('invalid').optional(),
+}).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
 export const inHandInput = z.strictObject({ inHand: z.boolean('invalid') })
 
@@ -249,6 +269,8 @@ export type SectionPatchInput = z.infer<typeof sectionPatchInput>
 export type SectionDeleteInput = z.infer<typeof sectionDeleteInput>
 export type WishPatchInput = z.infer<typeof wishPatchInput>
 export type ImportInput = z.infer<typeof importInput>
+export type ReceivedInput = z.infer<typeof receivedInput>
+export type ReceivedPatchInput = z.infer<typeof receivedPatchInput>
 export type ListTarget = z.infer<typeof targetInput>
 export type InviteInput = z.infer<typeof inviteInput>
 

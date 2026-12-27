@@ -340,7 +340,7 @@ export function useListChanges(options: {
     const typed = urls.length ? { title, urls, ...(titleFromLink ? { titleFromLink } : {}) } : { title }
     const row: OwnerWish = {
       id, title, description: null, urls, image: null, imageFromLink: false, quantity: 1, price: null, createdAt: at, updatedAt: at,
-      role: 'owner', mine: 0, sharedWith: [], coOwners: [], alsoElsewhere: false, section: sectionId,
+      role: 'owner', mine: 0, got: [], gives: 0, sharedWith: [], coOwners: [], alsoElsewhere: false, section: sectionId,
     }
     const done = change<WishView | null>(`added:${id}`, row,
       () => options.inOrder(() => adding(id, async () => {

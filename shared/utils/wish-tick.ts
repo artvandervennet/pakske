@@ -1,26 +1,34 @@
 import type { WishView } from '../schemas/list'
 
+/**
+ * The most one buyer can give. What the owners got counts too, but only for as far as it can't
+ * be what the buyers gave: nobody told the site which of the two it is.
+ */
+export function leftFor(quantity: number, others: number, received: number, mine: number): number {
+  return Math.max(0, quantity - Math.max(others, received - mine))
+}
+
 /** An owner always may: holding them back would tell them that the others took everything. */
 export function canRaise(wish: WishView, mine: number): boolean {
   if (wish.role === 'anon') return false
   if (wish.role === 'owner') return true
   if (wish.removed) return false
   if (wish.quantity === null) return true
-  return wish.bought + (mine - wish.mine) < wish.quantity
+  return mine < leftFor(wish.quantity, wish.bought - wish.mine, wish.received, wish.mine)
 }
 
 export function tickCeiling(wish: WishView): number | null {
   if (wish.quantity === null) return null
   if (wish.role !== 'buyer') return wish.quantity
   if (wish.removed) return wish.mine
-  return Math.max(wish.mine, wish.quantity - (wish.bought - wish.mine))
+  return Math.max(wish.mine, leftFor(wish.quantity, wish.bought - wish.mine, wish.received, wish.mine))
 }
 
 /** An owner only by their own ticks: anything else would tell them what buyers did. */
 export function isCheckedOff(wish: WishView): boolean {
   if (wish.quantity === null || wish.role === 'anon') return false
   if (wish.role === 'owner') return wish.mine >= wish.quantity
-  return !wish.removed && wish.bought >= wish.quantity
+  return !wish.removed && Math.max(wish.bought, wish.received) >= wish.quantity
 }
 
 export function givenByMe(wish: WishView): boolean {
@@ -46,14 +54,15 @@ export function withMine(wish: WishView, mine: number, own: { name: string | nul
   return { ...wish, mine, bought: wish.bought - wish.mine + mine, purchases }
 }
 
+/** Taking a check off your own wish forgets what was written with it, so that asks first. */
 export function needsWarning(wish: WishView, from: number, to: number): boolean {
-  return wish.role === 'owner' && to > from
+  return wish.role === 'owner' && to < from && wish.got.some(gift => gift.detailed)
 }
 
 /** Without a choice the field is left out: the server knows the account's default, which may have changed in another tab. */
-export function tickBody(wish: WishView, quantity: number, chosen: boolean | undefined): { quantity: number, anonymous?: boolean } {
-  if (wish.role !== 'buyer' || chosen === undefined) return { quantity }
-  return { quantity, anonymous: chosen }
+export function tickBody(wish: WishView, quantity: number, chosen: boolean | undefined, giveOn?: string | null): { quantity: number, anonymous?: boolean, giveOn?: string | null } {
+  if (wish.role !== 'buyer') return { quantity }
+  return { quantity, ...(chosen === undefined ? {} : { anonymous: chosen }), ...(giveOn === undefined ? {} : { giveOn }) }
 }
 
 export function anonymousShown(wish: WishView, chosen: boolean | undefined, accountDefault: boolean): boolean {
@@ -70,7 +79,7 @@ export function tickRefusal(code: string, wantedOnce: boolean): { key: string, g
 }
 
 export function tickState(wish: WishView): string {
-  if (wish.role === 'buyer') return [wish.quantity, wish.bought, wish.mine, wish.removed].join('/')
+  if (wish.role === 'buyer') return [wish.quantity, wish.bought, wish.mine, wish.received, wish.removed].join('/')
   if (wish.role === 'owner') return [wish.quantity, wish.mine].join('/')
   return String(wish.quantity)
 }

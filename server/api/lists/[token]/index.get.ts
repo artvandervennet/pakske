@@ -2,6 +2,7 @@ import { ownersToBefriend } from '../../../domain/friends'
 import { getListView, oldLinkView } from '../../../domain/list-view'
 import { coOwnersOf } from '../../../domain/lists'
 import { threadsFor } from '../../../domain/messages'
+import { deliverGifts } from '../../../domain/purchases'
 import { drawnOwnersOf } from '../../../domain/santa'
 import { rememberList } from '../../../domain/visits'
 
@@ -9,6 +10,7 @@ export default defineEventHandler(async (event) => {
   const token = tokenParam(event)
   const viewerId = await sessionUserId(event)
   const db = useDb()
+  deliverGifts(db)
   const view = getListView(db, token, viewerId)
   if (!view) {
     const old = oldLinkView(db, token, viewerId)

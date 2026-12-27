@@ -7,7 +7,7 @@ import { addNote, editNote } from '../server/domain/notes'
 import { listNotices } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
 import { addOwnGift } from '../server/domain/own-gifts'
-import { removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
+import { deliverGifts, markReceived, removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
 import { addToFindName, takeOffToFind } from '../server/domain/to-find'
 import { rememberList } from '../server/domain/visits'
@@ -33,6 +33,12 @@ beforeEach(() => {
   vi.setSystemTime(START)
 })
 afterEach(() => vi.useRealTimers())
+
+// The ids of what someone got are random: that is the point of them.
+const sameIds = (view: ReturnType<typeof getListView>) => view && {
+  ...view,
+  wishes: view.wishes.map(wish => (wish.role === 'owner' ? { ...wish, got: wish.got.map(gift => ({ ...gift, id: '' })) } : wish)),
+}
 
 function world(buyersActive: boolean) {
   tokens.made = 0
@@ -114,20 +120,20 @@ describe('the owner and visitors who are not logged in', () => {
     }
   })
 
-  it('shows an owner their own purchase and nothing else', () => {
+  it('shows an owner what they got and nothing else', () => {
     const quiet = world(false)
     const busy = world(true)
     const before = getListView(busy.db, busy.token, busy.art.id)!
-    for (const { db, token, art, plugs } of [quiet, busy]) setPurchase(db, token, plugs.id, art.id, 1)
+    for (const { db, token, art, plugs } of [quiet, busy]) markReceived(db, token, plugs.id, art.id, 1)
 
     const after = getListView(busy.db, busy.token, busy.art.id)!
-    expect(after).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
+    expect(sameIds(after)).toEqual(sameIds(getListView(quiet.db, quiet.token, quiet.art.id)))
     expect(after.wishes.map(wish => [wish.title, (wish as { mine: number }).mine])).toEqual([
       ['Slimme stekkers', 1],
       ['Puzzels', 0],
       ['Boek', 0],
     ])
-    expect({ ...after, wishes: after.wishes.map(wish => ({ ...wish, mine: 0 })) }).toEqual(before)
+    expect({ ...after, wishes: after.wishes.map(wish => ({ ...wish, mine: 0, got: [] })) }).toEqual(before)
     expect(getListView(busy.db, busy.token, null)).toEqual(getListView(quiet.db, quiet.token, null))
   })
 
@@ -181,7 +187,7 @@ describe('the owner and visitors who are not logged in', () => {
     const quiet = world(false)
     const busy = world(true)
     const before = getListView(busy.db, busy.token, busy.art.id)
-    expect(codeOf(() => setPurchase(busy.db, busy.token, busy.book.id, busy.art.id, 1))).toBe('quantity_exceeded')
+    expect(codeOf(() => setPurchase(busy.db, busy.token, busy.book.id, busy.art.id, 1))).toBe('forbidden')
     expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(before)
     expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
   })
@@ -504,8 +510,8 @@ describe('a wish with several owners', () => {
       // Notes with the same time are in the order of their random ids, so give each its own.
       vi.advanceTimersByTime(1_000)
       addNote(db, L, game.id, sis.id, 'Ik de blauwe.')
-      if (others.ticker === 'art') setPurchase(db, A, game.id, art.id, 1)
-      else setPurchase(db, L, game.id, lot.id, 1)
+      if (others.ticker === 'art') markReceived(db, A, game.id, art.id, 1)
+      else markReceived(db, L, game.id, lot.id, 1)
       vi.setSystemTime(START)
     }
 
@@ -539,15 +545,15 @@ describe('a wish with several owners', () => {
       return w
     }
     const busy = raised(jointWorld({ ticker: 'lot' }))
-    setPurchase(busy.db, busy.A, busy.game.id, busy.art.id, 1)
+    markReceived(busy.db, busy.A, busy.game.id, busy.art.id, 1)
     const onlyArt = raised(jointWorld(null))
-    setPurchase(onlyArt.db, onlyArt.A, onlyArt.game.id, onlyArt.art.id, 1)
+    markReceived(onlyArt.db, onlyArt.A, onlyArt.game.id, onlyArt.art.id, 1)
     const onlyLot = raised(jointWorld(null))
-    setPurchase(onlyLot.db, onlyLot.L, onlyLot.game.id, onlyLot.lot.id, 1)
+    markReceived(onlyLot.db, onlyLot.L, onlyLot.game.id, onlyLot.lot.id, 1)
 
     for (const list of ['A', 'L'] as const) {
-      expect(view(busy, list, 'art'), `art on ${list}`).toEqual(view(onlyArt, list, 'art'))
-      expect(view(busy, list, 'lot'), `lot on ${list}`).toEqual(view(onlyLot, list, 'lot'))
+      expect(sameIds(view(busy, list, 'art')), `art on ${list}`).toEqual(sameIds(view(onlyArt, list, 'art')))
+      expect(sameIds(view(busy, list, 'lot')), `lot on ${list}`).toEqual(sameIds(view(onlyLot, list, 'lot')))
       expect(wishIn(view(busy, list, 'art'), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
       expect(wishIn(view(busy, list, 'lot'), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
     }
@@ -563,7 +569,7 @@ describe('a wish with several owners', () => {
     const quiet = jointWorld(null)
     const busy = jointWorld({ ticker: 'art' })
     const before = [view(busy, 'A', 'lot'), view(busy, 'L', 'lot')]
-    expect(codeOf(() => setPurchase(busy.db, busy.L, busy.game.id, busy.lot.id, 1))).toBe('quantity_exceeded')
+    expect(codeOf(() => setPurchase(busy.db, busy.L, busy.game.id, busy.lot.id, 1))).toBe('forbidden')
     expect([view(busy, 'A', 'lot'), view(busy, 'L', 'lot')]).toEqual(before)
     expect(before).toEqual([view(quiet, 'A', 'lot'), view(quiet, 'L', 'lot')])
   })
@@ -572,12 +578,11 @@ describe('a wish with several owners', () => {
     const { db, A, L, mom, sis, game } = jointWorld({ ticker: 'art' })
     const throughA = buyerWishSchema.parse(wishIn(getListView(db, A, mom.id), game.id))
     const throughL = buyerWishSchema.parse(wishIn(getListView(db, L, sis.id), game.id))
-    expect(throughA).toMatchObject({ removed: false, bought: 3, mine: 1 })
-    expect(throughL).toMatchObject({ removed: false, bought: 3, mine: 1 })
+    expect(throughA).toMatchObject({ removed: false, bought: 2, received: 1, mine: 1 })
+    expect(throughL).toMatchObject({ removed: false, bought: 2, received: 1, mine: 1 })
     expect(throughA.purchases).toEqual([
       { name: 'Mom', quantity: 1, mine: true, anonymous: false },
       { name: 'Sis', quantity: 1, mine: false, anonymous: false },
-      { name: 'Art', quantity: 1, mine: false, anonymous: false },
     ])
     expect(throughA.notes.map(note => [note.author, note.body, note.mine])).toEqual([
       ['Mom', 'Ik neem de rode.', true],
@@ -685,7 +690,7 @@ describe('a wish with several owners', () => {
     expect(listNotices(busy.db, busy[me].id).map(({ id, ...rest }) => rest))
       .toEqual(listNotices(quiet.db, quiet[me].id).map(({ id, ...rest }) => rest))
 
-    expect(wishIn(view(busy, 'A', 'mom'), busy.game.id)).toMatchObject({ role: 'buyer', removed: true, bought: 3, mine: 1 })
+    expect(wishIn(view(busy, 'A', 'mom'), busy.game.id)).toMatchObject({ role: 'buyer', removed: true, bought: 2, mine: 1 })
     expect(wishIn(view(quiet, 'A', 'mom'), quiet.game.id)).toBeUndefined()
     for (const w of [quiet, busy]) {
       expect(wishIn(view(w, 'L', 'lot'), w.game.id)).toMatchObject({ role: 'owner', sharedWith: [], coOwners: [], alsoElsewhere: false })
@@ -715,8 +720,8 @@ describe('a wish with several owners', () => {
     const { db, A, art, lot, game } = jointWorld({ ticker: 'art' })
     unlinkOwner(db, art.id, A, game.id, lot.id)
     const wish = buyerWishSchema.parse(wishIn(getListView(db, A, lot.id), game.id))
-    expect(wish).toMatchObject({ role: 'buyer', removed: false, bought: 3, mine: 0, sharedWith: [] })
-    expect(wish.purchases.map(p => p.name)).toEqual(['Mom', 'Sis', 'Art'])
+    expect(wish).toMatchObject({ role: 'buyer', removed: false, bought: 2, received: 1, mine: 0, sharedWith: [] })
+    expect(wish.purchases.map(p => p.name)).toEqual(['Mom', 'Sis'])
     expect(wish.notes.map(n => n.author)).toEqual(['Mom', 'Sis'])
   })
 
@@ -738,5 +743,69 @@ describe('a wish with several owners', () => {
     setPurchase(db, A, book.id, mom.id, 1)
     expect(wishIn(getListView(db, A, mom.id), book.id)).toMatchObject({ role: 'buyer', mine: 1 })
     expect(wishIn(getListView(db, L, mom.id), book.id)).toBeUndefined()
+  })
+})
+
+describe('a tick with a day on it', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const [today, tomorrow] = ['2026-12-01', '2026-12-02']
+
+  function dated(give: (w: ReturnType<typeof world>) => void) {
+    const w = world(false)
+    give(w)
+    return w
+  }
+  const both = (w: ReturnType<typeof world>) => {
+    deliverGifts(w.db)
+    return [sameIds(getListView(w.db, w.token, w.art.id)), getListView(w.db, w.token, null)]
+  }
+
+  it('changes nothing for the owner and a visitor up to and on that day, and without a day ever', () => {
+    const later = (w: ReturnType<typeof world>) => setPurchase(w.db, w.token, w.book.id, w.mom.id, 1, undefined, tomorrow)
+    const never = (w: ReturnType<typeof world>) => setPurchase(w.db, w.token, w.book.id, w.mom.id, 1)
+    for (const give of [later, never]) {
+      const busy = dated(give)
+      const quiet = dated(() => {})
+      for (const days of give === never ? [0, 1, 2, 400] : [0, 1]) {
+        vi.setSystemTime(START.getTime() + days * DAY)
+        expect(both(busy), `${days} days on`).toEqual(both(quiet))
+      }
+      vi.setSystemTime(START)
+    }
+  })
+
+  it('shows the owner that one gift from the day after, and a visitor still nothing', () => {
+    const w = dated(({ db, token, book, puzzles, mom, sis }) => {
+      setPurchase(db, token, book.id, mom.id, 1, undefined, today)
+      setPurchase(db, token, puzzles.id, sis.id, 5)
+    })
+    const [before, visitor] = both(w)
+    vi.setSystemTime(START.getTime() + DAY)
+    const [after, visitorAfter] = both(w)
+    expect(visitorAfter).toEqual(visitor)
+    expect(wishIn(after!, w.book.id)).toMatchObject({ mine: 1, got: [{ from: 'Mom', receivedOn: today, quantity: 1 }] })
+    const others = (view: typeof after) => view!.wishes.filter(wish => wish.id !== w.book.id)
+    expect(others(after)).toEqual(others(before))
+    expect(JSON.stringify(after)).not.toContain('Sis')
+  })
+
+  it('names nobody when it is given without a name', () => {
+    const w = dated(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, true, today))
+    vi.setSystemTime(START.getTime() + DAY)
+    const [after] = both(w)
+    expect(wishIn(after!, w.book.id)).toMatchObject({ mine: 1, got: [{ from: null, receivedOn: today }] })
+    expect(JSON.stringify(after)).not.toContain('Mom')
+  })
+
+  it('reads as if nobody ticked it when the owner checks off a wish given without a name, or on a day to come', () => {
+    const check = (give: (w: ReturnType<typeof world>) => void) => {
+      const w = dated(give)
+      markReceived(w.db, w.token, w.book.id, w.art.id, 1)
+      return both(w)
+    }
+    const nobody = check(() => {})
+    expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, true))).toEqual(nobody)
+    expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, false, tomorrow))).toEqual(nobody)
+    expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1))).not.toEqual(nobody)
   })
 })

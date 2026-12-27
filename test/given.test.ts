@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { answerRequest, askFriend, listRequests, setShownToOne } from '../server/domain/friends'
 import { deleteList, ownedListId, relinkList } from '../server/domain/lists'
 import { putOnList } from '../server/domain/placement'
-import { listGiven, removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
+import { listGiven, markReceived, removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
 import { deleteUser } from '../server/domain/users'
 import { forgetList, rememberList } from '../server/domain/visits'
 import { deleteWish } from '../server/domain/wishes'
@@ -46,7 +46,7 @@ describe('what someone gives, on their home page', () => {
     setPurchase(db, kerst, plugs.id, mom.id, 2)
     expect(listGiven(db, mom.id)).toEqual([{
       names: ['Art'],
-      wishes: [{ id: plugs.id, title: 'Slimme stekkers', image: null, mine: 2, inHand: false, quantity: 3, token: kerst, listTitle: 'Kerst', removed: false }],
+      wishes: [{ id: plugs.id, title: 'Slimme stekkers', image: null, mine: 2, inHand: false, giveOn: null, given: false, quantity: 3, token: kerst, listTitle: 'Kerst', removed: false }],
     }])
   })
 
@@ -158,18 +158,17 @@ describe('whose it is', () => {
   })
 
   it('leaves out a wish the person owns themselves', () => {
-    const { db, art, lot, kerst, verjaardag, plugs, book } = setup()
-    setPurchase(db, kerst, book.id, art.id, 1)
-    expect(listGiven(db, art.id)).toEqual([])
-    putOnList(db, ownedListId(db, lot.id, verjaardag), plugs.id)
+    const { db, art, verjaardag, game, kerst } = setup()
     rememberList(db, art.id, verjaardag)
-    setPurchase(db, verjaardag, plugs.id, art.id, 1)
+    setPurchase(db, verjaardag, game.id, art.id, 1)
+    expect(listGiven(db, art.id)).toHaveLength(1)
+    putOnList(db, ownedListId(db, art.id, kerst), game.id)
     expect(listGiven(db, art.id)).toEqual([])
   })
 
-  it('leaves out a wish the person ticked as its owner and then took off their own list', () => {
+  it('leaves out a wish the person got and then took off their own list', () => {
     const { db, art, kerst, book } = setup()
-    setPurchase(db, kerst, book.id, art.id, 1)
+    markReceived(db, kerst, book.id, art.id, 1)
     deleteWish(db, art.id, kerst, book.id)
     expect(listGiven(db, art.id)).toEqual([])
   })
