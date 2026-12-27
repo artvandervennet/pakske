@@ -8,6 +8,7 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   const { parse } = useApiError()
   const askWarning = useTickWarning()
   const { choiceFor } = useBuyAnonymously()
+  const { dayFor } = useGiveDay()
 
   const messageId = computed(() => `wish-${wish().id}-tick-message`)
 
@@ -19,11 +20,13 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
       const id = await list.real(wish().id)
       if (id === null) throw NOT_FOUND
       const current = wish()
-      const url = `/api/lists/${token()}/wishes/${id}/purchase`
+      const wishUrl = `/api/lists/${token()}/wishes/${id}`
+      if (current.role === 'owner') return $fetch(`${wishUrl}/received`, { method: 'PUT', body: tickBody(current, target, undefined) })
+      const url = `${wishUrl}/purchase`
       if (target === 0) return $fetch(url, { method: 'DELETE' })
       // The choice is read when the request goes out, so one made while another request was on its
       // way goes along.
-      return $fetch(url, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id)) })
+      return $fetch(url, { method: 'PUT', body: tickBody(current, target, choiceFor(current.id), dayFor(current.id)) })
     },
     {
       changed: () => version.value++,

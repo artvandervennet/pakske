@@ -1,6 +1,6 @@
 import { HOME_LISTS, type HomeView } from '../../shared/schemas/list'
 import { dayOf } from '../../shared/utils/day'
-import { deadlinesOf } from '../../shared/utils/deadlines'
+import { nextDeadlines } from '../../shared/utils/deadlines'
 import { withOwnGifts } from '../../shared/utils/giving'
 import { listOwnedLists } from '../domain/lists'
 import { listOwnGifts } from '../domain/own-gifts'
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event): Promise<HomeView> => {
     openedTotal: opened.length,
     given: withOwnGifts(givenTo.map(({ names, wishes }) => ({ names, wishes })), gifts),
     toFind: userId === null ? { people: [], skipped: [] } : listToFind(db, userId, givenTo, gifts),
-    deadlines: userId === null ? [] : deadlinesOf(listReceived(db, userId), dayOf(new Date())),
+    deadlines: userId === null ? [] : nextDeadlines(listReceived(db, userId), dayOf(new Date())),
     santa: userId === null ? [] : listGroups(db, userId),
   }
 })

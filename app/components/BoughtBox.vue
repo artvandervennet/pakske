@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ title: string, checked: boolean }>()
+defineProps<{ title: string, checked: boolean, used?: boolean }>()
 const emit = defineEmits<{ mark: [inHand: boolean] }>()
 
 const { t } = useI18n()
@@ -27,12 +27,12 @@ function onChange(event: Event) {
       <input
         type="checkbox"
         :checked="checked"
-        :aria-label="t('home.boughtOf', { title })"
+        :aria-label="t(used ? 'got.usedOf' : 'home.boughtOf', { title })"
         @change="onChange"
       >
       <AppIcon name="check" />
     </span>
     <!-- The box is named with the gift's name in it; these are the same words for the eye. -->
-    <span class="bought-word" aria-hidden="true">{{ t('home.bought') }}</span>
+    <span class="bought-word" aria-hidden="true">{{ t(used ? 'got.used' : 'home.bought') }}</span>
   </label>
 </template>

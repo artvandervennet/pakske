@@ -265,7 +265,7 @@ export interface HomeView {
   openedTotal: number
   given: GivingGroup[]
   toFind: ToFind
-  /** The gifts that still have to be used, the soonest first. */
+  /** The next few gifts that have to be used, the soonest first. */
   deadlines: ReceivedGift[]
   santa: SantaGroupRow[]
 }

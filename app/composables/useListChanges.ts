@@ -459,6 +459,7 @@ export function useListChanges(options: {
     sendMessage,
     settled,
     track,
+    idle: () => running.size === 0,
     real: temp.real,
     current: temp.current,
     keyOf: temp.keyOf,

@@ -26,7 +26,7 @@ CREATE INDEX `purchases_give_on_idx` ON `purchases` (`give_on`);--> statement-br
 -- giver or a day: nobody was ever asked for those. A tick from before the wish was theirs as
 -- well is a real gift to the other owners, and stays one.
 INSERT INTO `received` (`id`, `user_id`, `wish_id`, `title`, `quantity`, `created_at`)
-SELECT lower(hex(randomblob(16))), p.`user_id`, p.`wish_id`, w.`title`, p.`quantity`, p.`created_at` FROM `purchases` p
+SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6))), p.`user_id`, p.`wish_id`, w.`title`, p.`quantity`, p.`created_at` FROM `purchases` p
 JOIN `wishes` w ON w.`id` = p.`wish_id`
 JOIN `wish_owners` o ON o.`wish_id` = p.`wish_id` AND o.`user_id` = p.`user_id`
 WHERE p.`created_at` >= o.`added_at`;

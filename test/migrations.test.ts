@@ -152,6 +152,7 @@ describe('upgrading a database that has data in it', () => {
 
     const after = openDb(before.file)
     expect(after.select({ userId: purchases.userId }).from(purchases).all()).toEqual([{ userId: mom }])
+    expect(after.select().from(received).get()!.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(after.select().from(received).all()).toMatchObject([{ userId: art, wishId: lamp, title: 'Lamp', quantity: 1, receivedOn: null, fromUserId: null, fromName: null, useBy: null }])
     expect(after.$client.pragma('foreign_key_check')).toEqual([])
   })

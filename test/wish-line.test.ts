@@ -25,7 +25,7 @@ function owner(quantity: number | null, mine: number, extra: Partial<OwnerWish> 
 function buyer(quantity: number | null, purchases: BuyerWish['purchases'], extra: Partial<BuyerWish> = {}): BuyerWish {
   const bought = purchases.reduce((sum, purchase) => sum + purchase.quantity, 0)
   const mine = purchases.find(purchase => purchase.mine)?.quantity ?? 0
-  return { ...base, role: 'buyer', quantity, sharedWith: [], section: null, removed: false, bought, mine, purchases, notes: [], ...extra }
+  return { ...base, role: 'buyer', quantity, sharedWith: [], section: null, removed: false, bought, mine, received: 0, giveOn: null, given: false, purchases, notes: [], ...extra }
 }
 
 describe('what the links of a wish are called', () => {
@@ -57,6 +57,17 @@ describe("a row's second line", () => {
   it('tells an owner who got it themselves that they did', () => {
     expect(wishLine(owner(1, 1), t)).toBe('[wish.yours 1]')
     expect(wishLine(owner(3, 2), t)).toBe('[wish.yours 2]')
+  })
+
+  it('says who it came from once that is filled in, each name once', () => {
+    const from = (name: string | null) => ({ id: 'a', title: 'x', image: null, from: name, quantity: 1, receivedOn: null, useBy: null, used: false, detailed: false })
+    expect(wishLine(owner(1, 1, { got: [from('Mom')] }), t)).toMatch(/^\[wish\.yoursFrom .*names=Mom/)
+    expect(wishLine(owner(3, 3, { got: [from('Mom'), from(null), from('Mom')] }), t)).toMatch(/names=Mom(?!, Mom)/)
+  })
+
+  it('tells a buyer it was received, but not the one whose gift that was', () => {
+    expect(wishLine(buyer(1, [], { received: 1 }), t)).toBe('[wish.received 1]')
+    expect(wishLine(buyer(1, [{ name: 'Art', quantity: 1, mine: true, anonymous: false }], { received: 1, given: true }), t)).toBe('')
   })
 
   it("shows an owner who got nothing the wish's own text, or the shop of its first link", () => {

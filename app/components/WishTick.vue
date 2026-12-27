@@ -8,6 +8,10 @@ const { t } = useI18n()
 const countId = computed(() => `wish-${props.wish.id}-tick-count`)
 const own = computed(() => props.wish.role === 'owner')
 
+// Only for what is now all there. A visitor with reduced motion never has the mark, nor the paint.
+const splash = computed(() => own.value && (motion.value === 'on' || motion.value === 'up')
+  && isCheckedOff({ ...props.wish, mine: props.tick.mine } as WishView))
+
 const root = useTemplateRef<HTMLElement>('root')
 const { motion, was, mark: move, still, onAnimationDone } = useTickMotion(() => root.value)
 const mark = (before: number) => move(before, props.tick.mine)
@@ -40,6 +44,7 @@ async function onCount() {
     @animationend="onAnimationDone"
     @animationcancel="onAnimationDone"
   >
+    <span v-if="splash" class="splatter tick-splash" aria-hidden="true" />
     <label v-if="tick.once" class="tick-box drawn">
       <!-- aria-disabled instead of disabled: a control that turns disabled under the keyboard
            loses the focus, and the person pressing it would have to find their place again. -->
@@ -59,7 +64,7 @@ async function onCount() {
         type="button"
         class="tick-count"
         :class="{ on: tick.mine > 0 }"
-        :aria-label="t('tick.more', { title: wish.title })"
+        :aria-label="t(own ? 'tick.ownMore' : 'tick.more', { title: wish.title })"
         :aria-disabled="!tick.raisable || tick.blocked || undefined"
         :aria-describedby="tick.describedBy ? `${countId} ${tick.describedBy}` : countId"
         @click="onCount"

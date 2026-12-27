@@ -226,3 +226,47 @@
 .row-pick > .row-title { flex: 1 1 12rem; }
 .row.picking:has(.tick-box input:checked) { background: color-mix(in oklch, var(--accent) 10%, transparent); }
 .dialog-lists { max-block-size: 30vh; overflow: auto; margin-block: var(--space-3); padding-inline-start: 1.25em; }
+
+/* The gifts someone got. A deadline starts with a leaf of a calendar, so the dates stand under
+   each other and read before the words do. */
+.day-leaf {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  inline-size: 3.25rem;
+  min-block-size: 3.5rem;
+  overflow: clip;
+  border-radius: var(--radius-chip);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  font-variant-numeric: tabular-nums;
+}
+.day-leaf-month { justify-self: stretch; padding-block: 0.2em; background: var(--leaf, var(--ink-muted)); color: var(--surface-raised); font: var(--weight-bold) 0.75rem/1.2 var(--font-body); text-align: center; }
+.day-leaf-day { padding-block: 0.15em; font: var(--weight-bold) var(--step-1)/1.15 var(--font-body); }
+.day-leaf-year { padding-block-end: 0.3em; font-size: 0.75rem; line-height: 1; color: var(--ink-muted); }
+.deadline-row > .row-text { flex-basis: 8rem; }
+.deadline-row[data-urgency="month"] { --leaf: var(--accent); }
+.deadline-row[data-urgency="week"] { --leaf: var(--danger); }
+.deadline-row[data-urgency="week"] .deadline-left { color: var(--danger); }
+.deadline-row[data-urgency="expired"] .row-title { color: var(--ink-muted); }
+.deadline-row.bought .row-title { color: var(--ink-muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+.deadline-row.bought .day-leaf { opacity: 0.5; }
+.received-year { margin-block-start: var(--space-6); }
+.received-year-title { font: var(--weight-bold) var(--step-1)/1.3 var(--font-body); font-variant-numeric: tabular-nums; }
+.received-row { flex-wrap: wrap; }
+/* On a phone the tape goes on a line of its own under the name, and the arrow stays at the end. */
+@media (width < 40rem) {
+  .received-row > .tape { order: 1; margin-inline: calc(3rem + var(--space-3)) 100%; }
+  .received-row > .received-more { order: 2; }
+}
+.received-toggle { all: unset; flex: 1 1 0; min-inline-size: 0; display: grid; gap: var(--space-1); cursor: pointer; }
+.received-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.received-row > .wish-chevron.open { rotate: 180deg; }
+.received-more { flex: 1 0 100%; display: grid; gap: var(--space-3); padding-block: var(--space-2) var(--space-3); }
+.received-more[hidden] { display: none; }
+.received-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.received-foot > .bought-box { margin-inline-start: 0; }
+.received-foot .bought-word { display: inline; }
+.received-foot > .danger { margin-inline-start: auto; }
+.received-add { max-inline-size: none; }

@@ -279,15 +279,28 @@ page art; has "a list's page asks search engines to stay out" '<meta name="robot
 status_of /; has "the home page says what the site is, for search engines" '"@type":"WebApplication"'
 status_of /en/register; has "the form that makes an account links to the terms" 'href="/en/terms"'
 
-echo "── the owner ticks his own wishes"
-req art PUT "/api/lists/$TOKEN/wishes/$BOOK/purchase" '{"quantity":1}'; check "art ticks his own free wish" 204
-req art GET "/api/lists/$TOKEN"; has "… and his list shows it as his" '"mine":1'
+echo "── the owner checks off what he got"
+req art PUT "/api/lists/$TOKEN/wishes/$BOOK/purchase" '{"quantity":1}'; check "art can't give himself his own wish" 403
+req art PUT "/api/lists/$TOKEN/wishes/$BOOK/received" '{"quantity":1}'; check "art checks his own free wish off" 204
+req art GET "/api/lists/$TOKEN"; has "… and his list shows that he got it" '"mine":1'; same "… from nobody in particular" ".wishes.find(w=>w.id===$BOOK).got[0].from" null
 req art GET /api/home; same "… and his home page doesn't count it as something he gives" ".given.length" 0
-for secret in purchases notes bought removed Moeke Zus geheimpje; do lacks "… and still has no '$secret'" "$secret"; done
-req art PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1}'; check "art ticks the socks mom already has" 409; has "… with the code quantity_exceeded" quantity_exceeded
-REFUSAL=$(said)
-if printf %s "$REFUSAL" | grep -q 'Moeke'; then bad "the refusal names mom: $REFUSAL"; else ok "… the refusal names nobody"; fi
-if printf %s "$REFUSAL" | grep -q '[0-9]'; then bad "the refusal holds a number: $REFUSAL"; else ok "… and holds no number"; fi
+req mom PUT "/api/lists/$TOKEN/wishes/$BOOK/received" '{"quantity":1}'; check "mom can't check it off for him" 404
+req art PUT "/api/lists/$TOKEN/wishes/$SOCKS/received" '{"quantity":1}'; check "art checks off the socks mom gives" 204
+req art GET /api/received; check "art reads what he got" 200; same "… with mom's name on the socks" ".gifts[0].from" Moeke
+GOT=$(json ".gifts[0].id")
+req art PATCH "/api/received/$GOT" '{"useBy":"2099-06-30"}'; check "… puts a last day on them" 204
+req art PATCH "/api/received/$GOT" '{"useBy":"2099-02-30"}'; check "… but no day that doesn't exist" 422
+req art GET /api/home; same "… and his home page has it as a deadline" ".deadlines.map(g=>g.useBy).join()" 2099-06-30
+req mom PATCH "/api/received/$GOT" '{"used":true}'; check "mom can't change what art got" 404
+req mom GET /api/received; same "… or read it" ".gifts.length" 0
+req anon GET /api/received; check "nor can someone who isn't logged in" 401
+req art DELETE "/api/received/$GOT"; check "art deletes it" 204
+req art GET "/api/lists/$TOKEN"; same "… and its check is gone from his list" ".wishes.find(w=>w.id===$SOCKS).mine" 0
+req art POST /api/received '{"title":"Boekenbon","from":"Oma","useBy":"2099-01-31"}'; check "art adds something that was on no list" 201
+req mom PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1,"giveOn":"2020-01-01"}'; check "mom can't give on a day that has passed" 422
+req mom PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1,"giveOn":"2099-12-24"}'; check "mom says when she gives the socks" 204
+req art GET "/api/lists/$TOKEN"; lacks "… and art's list has no such day" '2099-12-24'
+for secret in purchases notes bought removed giveOn Moeke Zus geheimpje; do lacks "… and still has no '$secret'" "$secret"; done
 
 echo "── the owner changes things buyers already acted on"
 req art PATCH "/api/lists/$TOKEN/wishes/$PLUGS" '{"quantity":2}'; check "art lowers the amount below what is bought, sending only the amount" 200; has "… and gets the wish back" '"quantity":2'
@@ -525,13 +538,14 @@ req mom PUT "/api/lists/$XMAS/wishes/$TRAIN/purchase" '{"quantity":1}'; check "m
 req sis PUT "/api/lists/$LOTLIST/wishes/$TRAIN/purchase" '{"quantity":1}'; check "sis buys one through lot's list" 204
 req mom POST "/api/lists/$XMAS/wishes/$TRAIN/notes" '{"body":"Ik regel de bel, fluistertip."}'; check "mom writes a note" 201
 req sis POST "/api/lists/$LOTLIST/wishes/$TRAIN/notes" '{"body":"Ik neem de rails, verrassingsplan."}'; check "sis writes a note" 201
-req lot PUT "/api/lists/$LOTLIST/wishes/$TRAIN/purchase" '{"quantity":1}'; check "lot ticks one herself" 204
+req lot PUT "/api/lists/$LOTLIST/wishes/$TRAIN/received" '{"quantity":1}'; check "lot checks one off herself" 204
 req art GET "/api/lists/$XMAS"
 if cmp -s "$BODY" "$TMP/xmas-art-before"; then ok "art's list is byte for byte what it was"; else bad "art's list changed after others bought, ticked and wrote"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done
 req lot GET "/api/lists/$LOTLIST"
-CHANGED=$(diff <(lines "$TMP/lot-before") <(lines "$BODY") | grep '^[<>]' | tr -d ' ,\n')
-if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "lot's list differs only by her own tick"; else bad "lot's list changed by: $CHANGED"; fi
+node -e 'const fs=require("fs"),v=JSON.parse(fs.readFileSync(process.argv[1]));for(const w of v.wishes)if(w.got)w.got=[];fs.writeFileSync(process.argv[2],JSON.stringify(v))' "$BODY" "$TMP/lot-after"
+CHANGED=$(diff <(lines "$TMP/lot-before") <(lines "$TMP/lot-after") | grep '^[<>]' | tr -d ' ,\n')
+if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "lot's list differs only by her own check"; else bad "lot's list changed by: $CHANGED"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done
 req anon GET "/api/lists/$XMAS"
 if cmp -s "$BODY" "$TMP/xmas-anon-before"; then ok "a visitor gets art's list byte for byte as before"; else bad "the visitor's view of art's list changed"; fi
@@ -540,8 +554,8 @@ if cmp -s "$BODY" "$TMP/lot-anon-before"; then ok "… and lot's list"; else bad
 for who in mom sis; do
   [ "$who" = mom ] && list=$XMAS || list=$LOTLIST
   req $who GET "/api/lists/$list"; check "$who opens the list she bought through" 200
-  has "… and sees all three bought" '"bought":3'
-  for name in Moeke Zus Lotte; do has "… by $name" "\"name\":\"$name\""; done
+  has "… and sees two bought" '"bought":2'; has "… and one that lot got" '"received":1'
+  for name in Moeke Zus; do has "… by $name" "\"name\":\"$name\""; done
   for text in fluistertip verrassingsplan; do has "… and the note with '$text'" "$text"; done
 done
 
@@ -556,10 +570,6 @@ for list in "$XMAS" "$LOTLIST"; do
 done
 
 echo "── the owners of a joint wish"
-req art PUT "/api/lists/$XMAS/wishes/$TRAIN/purchase" '{"quantity":1}'; check "art ticks the train, which is gone" 409; has "… with the code quantity_exceeded" quantity_exceeded
-REFUSAL=$(said)
-if printf %s "$REFUSAL" | grep -qE 'Moeke|Zus|Lotte'; then bad "the refusal names someone: $REFUSAL"; else ok "… the refusal names nobody"; fi
-if printf %s "$REFUSAL" | grep -q '[0-9]'; then bad "the refusal holds a number: $REFUSAL"; else ok "… and holds no number"; fi
 req lot POST "/api/lists/$LOTLIST/wishes/$TRAIN/notes" '{"body":"Wie koopt hem?"}'; check "lot cannot write a note on it" 403
 req lot PATCH "/api/lists/$XMAS/wishes/$TRAIN" '{"description":"Met bel"}'; check "lot changes it through art's list" 200
 req art GET "/api/lists/$XMAS"; has "… and art sees the change" '"description":"Met bel"'
@@ -615,7 +625,7 @@ req lot DELETE "/api/lists/$LOTLIST/wishes/$TRAIN/owners/$ART_ID"; check "lot ca
 req mom DELETE "/api/lists/$XMAS/wishes/$TRAIN/owners/$LOT_ID"; check "mom cannot unlink anyone" 404
 req art DELETE "/api/lists/$XMAS/wishes/$TRAIN/owners/$LOT_ID"; check "art unlinks lot" 204
 req lot GET "/api/lists/$LOTLIST"
-same "lot's list has a copy, nothing ticked" ".wishes.filter(w=>w.title==='Speelgoedtrein').map(w=>(w.id===$TRAIN?'the wish':'a copy')+' '+w.role+' '+w.mine).join()" "a copy owner 0"
+same "lot's list has a copy, with what she got of it" ".wishes.filter(w=>w.title==='Speelgoedtrein').map(w=>(w.id===$TRAIN?'the wish':'a copy')+' '+w.role+' '+w.mine).join()" "a copy owner 1"
 req lot GET /api/notices; has "lot is told she was unlinked" '"kind":"wish_unlinked","actor":"Art"'
 req sis GET "/api/lists/$LOTLIST"; same "sis, who bought through lot's list, still gets the train there" ".wishes.find(w=>w.id===$TRAIN).removed" true
 req sis PUT "/api/lists/$LOTLIST/wishes/$TRAIN/purchase" '{"quantity":2}'; check "… cannot raise" 409; has "… with the code wish_removed" wish_removed

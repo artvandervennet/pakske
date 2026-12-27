@@ -490,7 +490,56 @@ const { order } = edit
 const blocks = computed(() => editing.value || edit.orderPending.value
   ? blocksInSequence(order.value, wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
-const shownBlocks = computed(() => blocks.value.filter(block => !block.section || canManage.value || block.wishes.length))
+
+// What the owner got stands in a folded group at the end, but not while they change the order.
+// A wish goes there once its check has landed and its row is closed, so nothing disappears from
+// under the hand; the same goes for the way back.
+const isGot = (wish: WishView) => list.value.viewerOwnsList && wish.role === 'owner' && isCheckedOff(wish)
+const filed = reactive(new Set(wishes.value.filter(isGot).map(wish => wish.id)))
+const toFile = computed(() => wishes.value.filter(wish => filed.has(wish.id) !== isGot(wish) && !open.has(wish.id)).map(wish => wish.id))
+const LANDING = 1100
+let filing: ReturnType<typeof setTimeout> | undefined
+watch(() => toFile.value.join(), (ids) => {
+  clearTimeout(filing)
+  if (ids) filing = setTimeout(fileGot, LANDING)
+})
+onBeforeUnmount(() => clearTimeout(filing))
+async function fileGot() {
+  // A row that moves is made anew, and its tick with it: not while a press is on its way.
+  if (!changes.idle()) {
+    filing = setTimeout(fileGot, LANDING)
+    return
+  }
+  const ids = toFile.value
+  const focused = document.activeElement?.closest('.wish-row')?.id
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!still) {
+    await Promise.all(ids.map((id) => {
+      const row = document.getElementById(`wish-${id}`)
+      if (!row?.offsetHeight) return
+      row.style.overflow = 'clip'
+      return row.animate(
+        [{ blockSize: `${row.offsetHeight}px`, opacity: 1, translate: '0 0' }, { blockSize: '0px', opacity: 0, translate: '0 1.5rem' }],
+        { duration: 400, easing: 'cubic-bezier(0.65, 0, 0.25, 1)', fill: 'forwards' },
+      ).finished.catch(() => {})
+    }))
+  }
+  for (const id of ids) {
+    const wish = wishes.value.find(one => one.id === id)
+    if (wish && isGot(wish)) filed.add(id)
+    else filed.delete(id)
+  }
+  await nextTick()
+  if (focused && (!document.activeElement || document.activeElement === document.body)) {
+    const box = document.querySelector<HTMLElement>(`#${focused}`)
+    ;(box?.checkVisibility() ? box.querySelector<HTMLElement>('.wish-tick :is(input, button)') : document.querySelector<HTMLElement>('.wish-group.got-group .wish-group-fold'))?.focus({ preventScroll: true })
+  }
+}
+
+const laidOut = computed(() => editing.value || edit.orderPending.value
+  ? blocks.value
+  : withGotLast(blocks.value, id => filed.has(id), t('got.group')))
+const shownBlocks = computed(() => laidOut.value.filter(block => !block.section || canManage.value || block.wishes.length))
 const budgeted = computed(() => {
   const most = budget.value
   if (most === null) return null
@@ -510,7 +559,7 @@ const budgetStatus = computed(() => {
   const amount = formatPrice(budget.value, locale.value)
   return t('budget.fits', { n: now.fits, total: now.total, amount }, now.fits)
 })
-const folds = useSectionFolds({ blocks: () => blocks.value, editing: () => editing.value, keyOf: changes.keyOf })
+const folds = useSectionFolds({ blocks: () => laidOut.value, editing: () => editing.value, keyOf: changes.keyOf })
 const sectionsShown = computed(() => blocks.value.flatMap(block => block.section ?? []))
 
 const wishArea = useTemplateRef<HTMLElement>('wishArea')
@@ -1075,12 +1124,13 @@ async function addSection() {
               v-for="block in pageBlocks"
               :key="block.section ? changes.keyOf(block.section.id) : 'none'"
               :ref="control => sectionRef(block.section, control)"
+              :class="{ 'got-group': block.section?.id === GOT_SECTION }"
               :section="block.section"
               :count="block.wishes.length"
               :folded="!!block.section && folds.isFolded(block.section)"
               :token="list.token"
               :refresh="refreshList"
-              :manage="canManage"
+              :manage="canManage && block.section?.id !== GOT_SECTION"
               :edit-mode="editing"
               @toggle="block.section && folds.toggle(block.section)"
               @found="block.section && folds.unfold(block.section)"
@@ -1123,6 +1173,7 @@ async function addSection() {
                   :refresh="refreshList"
                   :edit-mode="editing"
                   :bare="list.old"
+                  :filed="block.section?.id === GOT_SECTION"
                   @toggle="toggle(wish.id)"
                   @changed="onWishChanged(wish)"
                   @ticked="reason => onTickChanged(wish, reason)"
@@ -1174,7 +1225,7 @@ async function addSection() {
                     </div>
                   </template>
                 </WishRow>
-                <li v-if="canManage && !editing" class="wish-add">
+                <li v-if="canManage && !editing && block.section?.id !== GOT_SECTION" class="wish-add">
                   <QuickAdd
                     :label="t('list.add')"
                     :field-label="t('list.newWish')"

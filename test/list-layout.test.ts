@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListSection, WishView } from '../shared/schemas/list'
-import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep } from '../shared/utils/list-layout'
+import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep, withGotLast } from '../shared/utils/list-layout'
 
 const base = {
   title: 'Boek',
@@ -14,13 +14,28 @@ const base = {
 }
 
 const owner = (id: number, section: number | null = null): WishView =>
-  ({ ...base, id, role: 'owner', mine: 0, sharedWith: [], section, coOwners: [], alsoElsewhere: false })
+  ({ ...base, id, role: 'owner', mine: 0, got: [], gives: 0, sharedWith: [], section, coOwners: [], alsoElsewhere: false })
 const buyer = (id: number, section: number | null, removed: boolean): WishView =>
-  ({ ...base, id, role: 'buyer', sharedWith: [], section, removed, bought: 1, mine: 0, purchases: [], notes: [] })
+  ({ ...base, id, role: 'buyer', sharedWith: [], section, removed, bought: 1, mine: 0, received: 0, giveOn: null, given: false, purchases: [], notes: [] })
 const section = (id: number, title = `Groep ${id}`): ListSection => ({ id, title, folded: false })
 
 const shape = (wishes: WishView[], sections: ListSection[]) =>
   blocksOf(wishes, sections).map(block => [block.section?.id ?? null, block.wishes.map(wish => wish.id)])
+
+describe('what the owner got', () => {
+  const blocks = blocksOf([owner(1), owner(2, 10), owner(3)], [section(10)])
+
+  it('stands last in a folded group, in the order of the list, and keeps the group it is in', () => {
+    const laid = withGotLast(blocks, id => id < 3, 'Gekregen')
+    expect(laid.map(block => block.wishes.map(wish => wish.id))).toEqual([[3], [], [1, 2]])
+    expect(laid.at(-1)!.section).toMatchObject({ title: 'Gekregen', folded: true })
+    expect(laid.at(-1)!.wishes[1]!.section).toBe(10)
+  })
+
+  it('changes nothing when there is none', () => {
+    expect(withGotLast(blocks, () => false, 'Gekregen')).toBe(blocks)
+  })
+})
 
 describe('the blocks of a list’s page', () => {
   it('puts the wishes without a group first, then each group in the owners’ order', () => {

@@ -20,6 +20,19 @@ export function blocksOf(wishes: WishView[], sections: ListSection[]): ListBlock
   ]
 }
 
+// No group in the database has it, and the ones that are still on their way have negative numbers.
+export const GOT_SECTION = 0
+
+/** Moves what an owner got to a folded group at the end. Only for show: every wish keeps its own group. */
+export function withGotLast(blocks: ListBlock[], got: (id: number) => boolean, title: string): ListBlock[] {
+  const done = blocks.flatMap(block => block.wishes.filter(wish => got(wish.id)))
+  if (done.length === 0) return blocks
+  return [
+    ...blocks.map(block => ({ ...block, wishes: block.wishes.filter(wish => !got(wish.id)) })),
+    { section: { id: GOT_SECTION, title, folded: true }, wishes: done },
+  ]
+}
+
 export type ListSequence = string[]
 
 const wishKey = (id: number) => `wish-${id}`

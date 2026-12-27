@@ -21,6 +21,11 @@ export function deadlinesOf(gifts: ReceivedGift[], today: string): (ReceivedGift
   ]
 }
 
+/** For the home page: the first few that are not too late yet. */
+export function nextDeadlines(gifts: ReceivedGift[], today: string, most = 3) {
+  return deadlinesOf(gifts, today).filter(gift => gift.useBy >= today).slice(0, most)
+}
+
 /** Everything someone got, the newest first in the newest year first. What has no date comes last. */
 export function byYear(gifts: ReceivedGift[]): { year: string | null, gifts: ReceivedGift[] }[] {
   const sorted = [...gifts].sort((a, b) => (b.receivedOn ?? '').localeCompare(a.receivedOn ?? '') || 0)

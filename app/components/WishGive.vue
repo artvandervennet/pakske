@@ -36,7 +36,7 @@ const press = computed(() => ({
       <div class="stepper">
         <button
           type="button"
-          :aria-label="t('tick.less', { title: wish.title })"
+          :aria-label="t(own ? 'tick.ownLess' : 'tick.less', { title: wish.title })"
           :aria-disabled="!tick.canLower || tick.blocked || undefined"
           :aria-describedby="tick.describedBy"
           @click="tick.less()"
@@ -46,7 +46,7 @@ const press = computed(() => ({
         <span class="stepper-count" aria-hidden="true">{{ tick.mine }}</span>
         <button
           type="button"
-          :aria-label="t('tick.more', { title: wish.title })"
+          :aria-label="t(own ? 'tick.ownMore' : 'tick.more', { title: wish.title })"
           :aria-disabled="!tick.raisable || tick.blocked || undefined"
           :aria-describedby="tick.describedBy"
           @click="tick.more()"
@@ -57,7 +57,7 @@ const press = computed(() => ({
       <span v-if="tick.ceiling !== null" class="give-count-words" aria-hidden="true">{{ t('tick.of', { quantity: tick.ceiling }) }}</span>
       <span class="visually-hidden" aria-live="polite">{{ tick.countWords }}</span>
     </div>
-    <p v-if="full" class="wish-give-hint">{{ t('tick.full') }}</p>
+    <p v-if="full" class="wish-give-hint">{{ t(wish.role === 'buyer' && wish.received > 0 ? 'tick.received' : 'tick.full') }}</p>
     <p v-if="tick.message" :id="tick.messageId" class="wish-tick-message" role="alert">{{ tick.message }}</p>
   </div>
 </template>
