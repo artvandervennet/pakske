@@ -10,6 +10,7 @@ const { parse } = useApiError()
 // have the same one.
 const changes = useChanges(props.refresh)
 const list = injectListChanges()
+const undo = useUndo()
 const shown = computed(() => props.ideas
   .filter(idea => !changes.gone(`${idea.id}:gone`))
   .map((idea): Idea => ({
@@ -25,7 +26,6 @@ const shown = computed(() => props.ideas
 
 const heading = useTemplateRef<HTMLElement>('heading')
 const open = reactive(new Set<number>())
-const status = ref('')
 const error = ref('')
 
 // The home page links to one idea; the server never sees the part after #.
@@ -58,15 +58,13 @@ async function add(text: string) {
 
 async function remove(idea: Idea) {
   error.value = ''
-  const done = t('ideas.deleted', { title: idea.title })
-  status.value = done
-  const answer = list.track(changes.change(`${idea.id}:gone`, true, () => $fetch(`/api/lists/${props.token}/ideas/${idea.id}`, { method: 'DELETE' }).catch(notFoundIsDone)))
+  const url = `/api/lists/${props.token}/ideas/${idea.id}`
+  const answer = list.track(changes.change(`${idea.id}:gone`, true, () => undo.hold(t('ideas.deleted', { title: idea.title }),
+    () => $fetch<unknown>(url, { method: 'DELETE', keepalive: true }).catch(notFoundIsDone))), true)
   await nextTick()
   heading.value?.focus()
   const failure = await answer
-  if (failure === null) return
-  if (status.value === done) status.value = ''
-  error.value = parse(failure).message
+  if (failure !== null) error.value = parse(failure).message
 }
 
 function toggle(id: number) {
@@ -81,8 +79,6 @@ function toggle(id: number) {
         <h2 id="ideas-title" ref="heading" class="section-title" tabindex="-1">{{ t('ideas.title') }}</h2>
       </div>
       <div class="section-body">
-        <!-- Always there, so the words are announced when they appear. -->
-        <p class="visually-hidden" role="status">{{ status }}</p>
         <p v-if="error" class="form-message" role="alert">{{ error }}</p>
         <ul class="wish-list">
           <IdeaRow

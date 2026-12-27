@@ -49,8 +49,8 @@ async function endNote() {
   ;(noteStart.value ?? toggle.value)?.focus()
 }
 
-// A name they typed is gone for good, so that asks first. Someone with an account can be
-// put back by name.
+// A name they typed has to be typed again later, so that asks first. Someone with an account
+// can be put back by name.
 const confirm = useTemplateRef('confirm')
 async function remove(from: HTMLElement) {
   if (props.line.person?.kind === 'name' && !(await confirm.value?.ask(from))) return

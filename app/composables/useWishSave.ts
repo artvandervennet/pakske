@@ -2,7 +2,7 @@ export function useWishSave(wishId: () => number, token: () => string, refresh: 
   const changes = injectListChanges()
   return useSaving({
     url: () => `/api/lists/${token()}/wishes/${wishId()}`,
-    set: change => changes.setWish(wishId(), change),
+    set: (change, undoing) => changes.setWish(wishId(), change, undoing),
     removeImage: () => changes.removeImage(wishId()),
     refresh,
   })

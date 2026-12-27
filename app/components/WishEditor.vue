@@ -35,7 +35,7 @@ async function onUnlinkClose() {
   if (choice !== 'unlink' || !owner) return
   const wishId = props.wish.id
   changes.cardErrors.delete(wishId)
-  const failed = changes.unlinkOwner(wishId, owner.id)
+  const failed = changes.unlinkOwner(wishId, owner.id, owner.name)
   const row = root.value?.closest('.wish-row')
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) row?.querySelector<HTMLElement>('.wish-fold')?.focus()

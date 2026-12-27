@@ -66,7 +66,9 @@ async function onDone(index: number, how: 'enter' | 'escape' | 'blur') {
 async function remove(index: number) {
   if (saved.value[index] === undefined) return
   error.value = ''
-  const done = props.saving.save(linkRemoval(saved.value, index))
+  const change = linkRemoval(saved.value, index)
+  if (!change) return
+  const done = props.saving.remove(change, t('undo.link', { host: names.value[index] }))
   await nextTick()
   focusButton(-1)
   const reason = await done

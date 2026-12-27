@@ -1,10 +1,13 @@
 export function useForgetList(changes: PageChanges, after: () => HTMLElement | null | undefined) {
   const { parse } = useApiError()
+  const { t } = useI18n()
+  const undo = useUndo()
   const removeError = ref('')
 
   async function forget(token: string) {
     removeError.value = ''
-    const done = changes.change(`list:${token}`, true, () => $fetch(`/api/home/opened/${token}`, { method: 'DELETE' }).catch(notFoundIsDone))
+    const done = changes.change(`list:${token}`, true, () => undo.hold(t('undo.forgot', 1),
+      () => $fetch(`/api/home/opened/${token}`, { method: 'DELETE', keepalive: true }).catch(notFoundIsDone)))
     await nextTick()
     if (!document.activeElement || document.activeElement === document.body) after()?.focus()
     const failure = await done

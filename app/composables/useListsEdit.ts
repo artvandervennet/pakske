@@ -1,5 +1,6 @@
 export function useListsEdit(options: { changes: PageChanges }) {
   const { parse } = useApiError()
+  const undo = useUndo()
 
   const editing = ref(false)
   const selected = reactive(new Set<string>())
@@ -33,13 +34,19 @@ export function useListsEdit(options: { changes: PageChanges }) {
   }
 
   /** What a request needs must be read before this is called: it goes out after the press. */
-  async function each(tokens: string[], request: (token: string) => Promise<unknown>): Promise<void> {
+  async function each(tokens: string[], message: string, request: (token: string) => Promise<unknown>): Promise<void> {
     if (!tokens.length) return
     error.value = ''
     const choice = cleared
     for (const token of tokens) selected.delete(token)
+    // One undo for all of them, and still a request and an answer for each.
+    const sent = new Map<string, Promise<unknown>>()
+    const held = undo.hold(message, () => {
+      for (const token of tokens) sent.set(token, request(token).catch(notFoundIsDone))
+      return Promise.allSettled(sent.values())
+    })
     const answers = await Promise.all(tokens.map(async token =>
-      [token, await options.changes.change(`list:${token}`, true, () => request(token).catch(notFoundIsDone))] as const))
+      [token, await options.changes.change(`list:${token}`, true, () => held.then(() => sent.get(token)))] as const))
     const refused = answers.filter(([, failure]) => failure !== null)
     if (!refused.length) return
     error.value = parse(refused[0]![1]).message

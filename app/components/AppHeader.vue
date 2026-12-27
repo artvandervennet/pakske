@@ -6,6 +6,7 @@ const localePath = useLocalePath()
 const { loggedIn, user, clear } = useUserSession()
 const { unseen } = useNotices()
 const route = useRoute()
+const undo = useUndo()
 
 const loginLink = computed(() => {
   const login = localePath('/login')
@@ -27,6 +28,7 @@ onMounted(() => {
 onBeforeUnmount(() => stopPainting?.())
 
 async function logout() {
+  await undo.commit()
   await clear()
   // A full reload, so nothing a buyer saw stays in memory for the next person at this computer.
   window.location.assign(localePath('/'))

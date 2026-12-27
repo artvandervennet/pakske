@@ -9,6 +9,7 @@ const localePath = useLocalePath()
 const { parse } = useApiError()
 const { markSeen } = useNotices()
 const route = useRoute()
+const removal = useUndo()
 
 const sheet = useTemplateRef<HTMLDialogElement>('sheet')
 const menu = useTemplateRef<HTMLElement>('menu')
@@ -82,11 +83,11 @@ function onMenuToggle(event: Event) {
 
 watch(() => route.fullPath, close)
 
-async function settle(keys: string[], request: () => Promise<unknown>, done: string) {
-  status.value = done
+async function settle(keys: string[], request: () => Promise<unknown>, done: string, undoable = true) {
+  status.value = undoable ? '' : done
   error.value = ''
   let sent: Promise<unknown> | undefined
-  const send = () => (sent ??= request())
+  const send = () => (sent ??= undoable ? removal.hold(done, request) : request())
   const answers = Promise.all(keys.map(key => changes.change(key, true, send)))
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) heading()?.focus()
@@ -100,18 +101,19 @@ const undo = (notice: NoticeView) => settle(
   [`notice:${notice.id}`],
   () => $fetch<unknown>(`/api/lists/${notice.token}/wishes/${notice.wishId}/owners/${notice.actorId}/undo`, { method: 'POST' }),
   t('notice.undone'),
+  false,
 )
-const dismiss = (notice: NoticeView) => settle([`notice:${notice.id}`], () => $fetch<unknown>(`/api/notices/${notice.id}`, { method: 'DELETE' }), t('notice.dismissed'))
+const dismiss = (notice: NoticeView) => settle([`notice:${notice.id}`], () => $fetch<unknown>(`/api/notices/${notice.id}`, { method: 'DELETE', keepalive: true }), t('notice.dismissed'))
 const clearable = computed(() => notices.value.filter(notice => !notice.invite && !notice.canUndo))
 function clearAll() {
   // Read at the press: the rows are gone by the time the request goes out.
   const ids = clearable.value.map(notice => notice.id)
   if (!ids.length) return
-  return settle(ids.map(id => `notice:${id}`), () => $fetch<unknown>('/api/notices/dismiss', { method: 'POST', body: { ids } }), t('notice.cleared'))
+  return settle(ids.map(id => `notice:${id}`), () => $fetch<unknown>('/api/notices/dismiss', { method: 'POST', body: { ids }, keepalive: true }), t('notice.cleared'))
 }
 const decline = (request: FriendRequest) => busy.value ? undefined : settle(
   [`request:${request.id}`],
-  () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST' }),
+  () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST', keepalive: true }),
   t('friends.declined', { name: request.from }),
 )
 
@@ -133,6 +135,9 @@ async function accept(request: FriendRequest) {
   }
 }
 
+watch(shown, on => (removal.inPanel.value = on !== null))
+onBeforeUnmount(() => (removal.inPanel.value = false))
+
 defineExpose({ toggle, open: computed(() => shown.value !== null) })
 </script>
 
@@ -148,6 +153,7 @@ defineExpose({ toggle, open: computed(() => shown.value !== null) })
       <NoticeList :notices="notices" :requests="requests" :busy="busy" @accept="accept" @decline="decline" @undo="undo" @dismiss="dismiss" />
       <p v-if="empty" class="notice-none">{{ t('notice.none') }}</p>
       <p class="visually-hidden" role="status">{{ status }}</p>
+      <UndoToaster v-if="shown" in-panel />
     </div>
   </dialog>
   <div id="notices-menu" ref="menu" class="menu anchored end notices-menu" popover role="dialog" aria-labelledby="notices-menu-title" style="position-anchor: --bell" @toggle="onMenuToggle">
@@ -160,6 +166,7 @@ defineExpose({ toggle, open: computed(() => shown.value !== null) })
       <NoticeList :notices="notices" :requests="requests" :busy="busy" @accept="accept" @decline="decline" @undo="undo" @dismiss="dismiss" />
       <p v-if="empty" class="notice-none">{{ t('notice.none') }}</p>
       <p class="visually-hidden" role="status">{{ status }}</p>
+      <UndoToaster v-if="shown" in-panel />
     </template>
   </div>
 </template>

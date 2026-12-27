@@ -2,6 +2,7 @@ export function useApiError() {
   const { t, te } = useI18n()
 
   function parse(error: unknown): { code: string, message: string, fields: Record<string, string> } {
+    if (error === UNDONE) return { code: 'undone', message: '', fields: {} }
     const outer = (error as { data?: { data?: unknown } } | null)?.data
     const data = (outer?.data ?? outer ?? {}) as { code?: string, fields?: Record<string, string> }
     const code = data.code ?? 'unknown'

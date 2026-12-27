@@ -336,8 +336,10 @@
 .sheet-action { display: flex; }
 .sheet-action > :is(artui-button, .button) { flex: 1; display: flex; }
 .sheet-action > artui-button > button { flex: 1; justify-content: center; }
+/* On a phone every dialog is a sheet: it comes up from the bottom, by the thumb, as wide as the
+   screen, and so are its buttons. What it does comes first and the way out last. */
 @media (max-width: 40rem) {
-  .sheet {
+  .dialog {
     inline-size: 100%;
     max-inline-size: none;
     max-block-size: 85dvh;
@@ -345,7 +347,15 @@
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
-  .sheet-body { padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom)); }
+  .sheet-body, .dialog:not(.sheet) { padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom)); }
+  .dialog:not(.sheet) { padding-block-start: var(--space-6); padding-inline: var(--space-6); }
+  .dialog:not(.sheet) :is(.dialog > .actions, .form > .actions) { flex-flow: column-reverse; align-items: stretch; gap: var(--space-3); }
+  .dialog:not(.sheet) > .actions { margin-block-start: var(--space-6); }
+  .dialog:not(.sheet) .actions > artui-button { display: grid; }
+  .dialog:not(.sheet) .actions > artui-button > button { justify-content: center; }
+  /* The way out has the focus as it opens. A fill in the accent would make it look like a second
+     button that does something, so it fills with the wash. */
+  .dialog:not(.sheet) .actions > artui-button:has(> button[data-variant="secondary"]) { --button-fill: var(--accent-wash); --button-ink-fill: var(--accent); }
 }
 
 :root { --dur-fold: calc(var(--dur-wash) * 0.6); }
@@ -376,9 +386,9 @@
   }
 }
 @media (max-width: 40rem) and (prefers-reduced-motion: no-preference) {
-  .sheet:not([open]) { opacity: 1; scale: none; translate: 0 100%; }
+  .dialog:not([open]) { opacity: 1; scale: none; translate: 0 100%; }
   @starting-style {
-    .sheet[open] { opacity: 1; scale: none; translate: 0 100%; }
+    .dialog[open] { opacity: 1; scale: none; translate: 0 100%; }
   }
 }
 
@@ -1303,6 +1313,33 @@ html:has(.joint-bar) .header::before, html:has(.joint-bar) .header::after { disp
 .joint-bar > .form-message { flex: 1 0 100%; }
 .joint-bar-count:focus { outline: none; }
 
+/* The toast that says what was removed: one row, as wide as its words. It stays clear of the
+   line an iPhone draws along the bottom, and of the footer (--lift, from UndoToaster.vue).
+   Gesso's own rules for it are as specific as these, and come first. */
+artui-toaster { --artui-toast-max-inline-size: 36rem; }
+artui-toaster:is(artui-toaster)::part(toast) {
+  --_row: 1lh;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-end: calc(var(--space-2) + max(env(safe-area-inset-bottom), var(--lift, 0px)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-chip);
+}
+artui-toaster:is(artui-toaster)::part(icon) { display: none; }
+artui-toaster:is(artui-toaster)::part(title) { font-weight: var(--weight-medium); hanging-punctuation: none; text-wrap: pretty; }
+artui-toaster:is(artui-toaster)::part(action) { background: none; }
+artui-toaster:is(artui-toaster)::part(timer) { background: var(--accent); }
+@media (hover: hover) {
+  artui-toaster:is(artui-toaster)::part(action):hover { background: var(--accent-wash); color: var(--accent); }
+}
+/* On a phone the words need the room of the cross. With less motion the toast doesn't leave by
+   itself, so there the cross stays. */
+@media (max-width: 40rem) and (prefers-reduced-motion: no-preference) {
+  artui-toaster:is(artui-toaster)::part(close) { display: none; }
+  artui-toaster:is(artui-toaster)::part(toast) { gap: var(--space-2); }
+}
+
 .wish-list.manageable .wish-head {
   -webkit-user-select: none;
   user-select: none;
@@ -1406,7 +1443,7 @@ html:has(.joint-bar) .header::before, html:has(.joint-bar) .header::after { disp
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
-.dialog h2 { font-size: var(--step-2); overflow-wrap: anywhere; }
+.dialog h2 { font-size: var(--step-2); hanging-punctuation: none; overflow-wrap: anywhere; }
 .dialog-close { position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); margin: 0; }
 .dialog:has(> .dialog-close) > h2 { padding-inline-end: var(--space-6); }
 
