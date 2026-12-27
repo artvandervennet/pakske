@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1
+
+### Patch Changes
+
+- 8652fee: The buttons in every question Pakske asks work again. Since 1.9.0 neither "Annuleren" nor the button that says yes did anything, so ticking a wish of your own, deleting a wish or a list, removing a friend and drawing names for Secret Santa got stuck.
+- 8652fee: The question before you delete a wish is a few short lines now, and its button says what it does: "Wens verwijderen", or "Van deze lijst halen" when the wish is on another list too. The question before you tick a wish of your own says "Toch aanvinken" instead of "Doorgaan".
+
 ## 1.9.0
 
 ### Minor Changes
