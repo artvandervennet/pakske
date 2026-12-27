@@ -45,7 +45,7 @@ A list has a feed for a feed reader, at the list's address with `/feed.xml` behi
 
 Every request about a wish goes through a list link: the URL names the list's token, and the wish must be on that list now (`wishOnList` in `server/domain/placement.ts`). A wish's number alone gives no access. Lowering or withdrawing a purchase and writing a note also work on a wish that left the list; buying more there answers `wish_removed`. A few requests name no list. Deleting your own note and dismissing your own notice go by a random id, and only their owner gets anything but "not found". A share link goes by its own token.
 
-An owner checks off what they got, which is never refused and reads nothing about buyers but what the next section says. An owner can't be a buyer of their own wish: `setPurchase` answers `forbidden` before it looks at what anyone else ticked. The owner's row never says how many are left, and its count and its + are always enabled.
+An owner checks off what they got, which is refused only above the number they asked for and reads nothing about buyers but what the next section says. An owner can't be a buyer of their own wish: `setPurchase` answers `forbidden` before it looks at what anyone else ticked. The owner's row never says how many are left, and its count and its + stop only at the number asked for.
 
 Rules that keep an owner from finding out by a detour:
 
@@ -83,7 +83,7 @@ There are two ways in which an owner learns who gave something. Both are in `ser
 
 **Their own check.** `markReceived` saves today's date and fills in who had ticked the wish, when that is clear: there is one buyer, or as many were received as all of them give. Otherwise the giver is left open.
 
-- A buyer who gives without their name is never named, in either case. That includes whoever drew an owner in a Secret Santa. The answer to a check is then the same as when nobody had ticked the wish.
+- A buyer who gives without their name is never named, in either case, and doesn't count when a check looks for one clear giver: otherwise the missing name of another buyer would give them away. That includes whoever drew an owner in a Secret Santa. The answer to a check is then the same as when nobody had ticked the wish.
 - A buyer whose day is still to come isn't named by a check either.
 - Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only the two rules above limit it.
 

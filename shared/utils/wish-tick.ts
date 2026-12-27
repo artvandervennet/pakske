@@ -8,10 +8,10 @@ export function leftFor(quantity: number, others: number, received: number, mine
   return Math.max(0, quantity - Math.max(others, received - mine))
 }
 
-/** An owner always may: holding them back would tell them that the others took everything. */
+/** An owner is held back by what they asked for alone: anything else would tell them what the others took. */
 export function canRaise(wish: WishView, mine: number): boolean {
   if (wish.role === 'anon') return false
-  if (wish.role === 'owner') return true
+  if (wish.role === 'owner') return wish.quantity === null || mine < wish.quantity
   if (wish.removed) return false
   if (wish.quantity === null) return true
   return mine < leftFor(wish.quantity, wish.bought - wish.mine, wish.received, wish.mine)

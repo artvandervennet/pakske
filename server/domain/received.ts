@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { ReceivedInput, ReceivedPatchInput } from '../../shared/schemas/input'
 import type { ReceivedGift } from '../../shared/schemas/list'
+import { dayOf } from '../../shared/utils/day'
 import { plain } from '../../shared/utils/giving'
 import type { Db } from '../db/client'
 import { received, users, wishes, wishOwners } from '../db/schema'
@@ -8,7 +9,7 @@ import { DomainError } from './errors'
 
 // What people got. A person's rows are read for that person alone. The one thing that leaves
 // here for others is how many of a wish its owners got, for whoever would still buy it. Who
-// ticked what is not read here: `purchases.ts` hands in what an owner may know of it.
+// ticked what is not read here: what an owner may know of it is handed in.
 
 export const RECEIVED_MAX = 1000
 
@@ -33,7 +34,8 @@ const toGift = ({ row, name, image }: Joined): ReceivedGift => ({
   receivedOn: row.receivedOn,
   useBy: row.useBy,
   used: row.usedAt !== null,
-  detailed: row.fromName !== null || row.useBy !== null || row.usedAt !== null || row.byDate,
+  detailed: row.fromName !== null || row.useBy !== null || row.usedAt !== null || row.byDate
+    || (row.receivedOn !== null && row.receivedOn !== dayOf(row.createdAt)),
 })
 
 export function listReceived(db: Db, userId: number): ReceivedGift[] {

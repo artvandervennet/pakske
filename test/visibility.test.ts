@@ -808,4 +808,16 @@ describe('a tick with a day on it', () => {
     expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, false, tomorrow))).toEqual(nobody)
     expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1))).not.toEqual(nobody)
   })
+
+  it('hides that someone gives without a name beside someone who gives with one', () => {
+    const check = (count: number, hidden: boolean) => {
+      const w = dated(({ db, token, puzzles, mom, sis }) => {
+        setPurchase(db, token, puzzles.id, mom.id, 1, false)
+        if (hidden) setPurchase(db, token, puzzles.id, sis.id, 1, true)
+      })
+      markReceived(w.db, w.token, w.puzzles.id, w.art.id, count)
+      return both(w)
+    }
+    for (const count of [1, 2, 3]) expect(check(count, true), `${count} received`).toEqual(check(count, false))
+  })
 })

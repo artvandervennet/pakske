@@ -24,13 +24,12 @@ function buyer(quantity: number | null, bought: number, mine: number, extra: Par
 const anon: AnonWish = { ...base, role: 'anon', quantity: 1, sharedWith: [], section: null }
 
 describe('who may raise their number', () => {
-  it('lets an owner raise, whatever the numbers on the wish', () => {
-    for (const quantity of [1, 3, null]) {
-      for (const mine of [0, 1, 3, 5]) {
-        expect(canRaise(owner(quantity, mine), mine)).toBe(true)
-        expect(canRaise(owner(quantity, mine), mine + 1)).toBe(true)
-      }
-    }
+  it('lets an owner raise up to what they asked for, and without a limit when there is none', () => {
+    expect(canRaise(owner(3, 2), 2)).toBe(true)
+    expect(canRaise(owner(3, 3), 3)).toBe(false)
+    // Their own number, ahead of the list.
+    expect(canRaise(owner(3, 2), 3)).toBe(false)
+    expect(canRaise(owner(null, 5), 9)).toBe(true)
   })
 
   it("doesn't let a buyer raise when nothing is left", () => {

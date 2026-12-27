@@ -82,6 +82,23 @@ describe('checking off a wish of your own', () => {
     expect(got().sort()).toEqual([['Mom', 2, '2026-12-20'], ['Sis', 1, '2026-12-20']])
   })
 
+  it('goes no further than what was asked for, whatever buyers did', () => {
+    for (const buys of [false, true]) {
+      const { got, give, check, mom } = setup(2)
+      if (buys) give(mom, 2, null, true)
+      expect(codeOf(() => check(3))).toBe('quantity_exceeded')
+      expect(got()).toEqual([])
+    }
+  })
+
+  it('counts a day changed by hand as something a new check would not bring back', () => {
+    const { db, art, check } = setup()
+    check(1)
+    expect(listReceived(db, art.id)[0]!.detailed).toBe(false)
+    changeReceived(db, art.id, listReceived(db, art.id)[0]!.id, { receivedOn: '2026-12-06' })
+    expect(listReceived(db, art.id)[0]!.detailed).toBe(true)
+  })
+
   it('takes the newest off first', () => {
     const { got, check } = setup(3)
     check(2)
@@ -283,7 +300,7 @@ describe('what someone got', () => {
   })
 
   it('is kept by a file that reads nothing of what buyers did', () => {
-    expect(readFileSync('server/domain/received.ts', 'utf8')).not.toMatch(/purchases\b(?!\.ts)|notes/i)
+    expect(readFileSync('server/domain/received.ts', 'utf8')).not.toMatch(/purchases|notes/i)
   })
 })
 
