@@ -1,6 +1,7 @@
 import type { InjectionKey } from 'vue'
+import type { TickQuestion } from '#shared/utils/wish-tick'
 
-export type AskTickWarning = (title: string) => Promise<boolean>
+export type AskTickWarning = (title: string, question: TickQuestion) => Promise<boolean>
 
 const key: InjectionKey<AskTickWarning> = Symbol('tick-warning')
 

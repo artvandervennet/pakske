@@ -452,9 +452,12 @@
     "ownGroup": "How many of {title} you got",
     "of": "of {quantity}",
     "full": "Others are already giving this.",
-    "warningTitle": "Uncheck “{title}”?",
-    "warning": "What you wrote with it, such as who gave it or how long you can use it, goes too.",
-    "continue": "Uncheck",
+    "spoilerTitle": "Did you get “{title}” already?",
+    "spoiler": "If someone ticked it, Pakske fills in who it is from. If you don’t have it yet, that can spoil the surprise.",
+    "spoilerYes": "Yes, I got it",
+    "forgetTitle": "Uncheck “{title}”?",
+    "forget": "What you wrote with it, such as who gave it or how long you can use it, goes too.",
+    "forgetYes": "Uncheck",
     "cancel": "Cancel",
     "taken": "Someone already has this.",
     "notEnough": "There aren’t that many left.",
@@ -948,7 +951,8 @@
       "login": "A login cookie, from the moment you log in. It says which account is yours and holds the key that keeps you logged in at Firebase, sealed so that only the server can read it. It expires 60 days after it was last set.",
       "opened": "While you aren’t logged in, a cookie with the lists you opened, 50 at most, for a year. Logging in moves them to your account and removes the cookie.",
       "google": "During a login with Google, two cookies that remember where you were, for ten minutes at most.",
-      "scheme": "Your choice of light or dark, in the storage of your browser. The server never gets it."
+      "scheme": "Your choice of light or dark, in the storage of your browser. The server never gets it.",
+      "spoiler": "Whether you saw the warning about spoiling a surprise, in your browser’s storage, until you close the tab. The server never gets it."
     },
     "why": {
       "title": "Why the site may use it",

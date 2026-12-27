@@ -111,7 +111,7 @@ onMounted(async () => {
 })
 
 const warning = useTemplateRef<{ ask: AskTickWarning }>('warning')
-provideTickWarning(title => warning.value?.ask(title) ?? Promise.resolve(false))
+provideTickWarning((title, question) => warning.value?.ask(title, question) ?? Promise.resolve(false))
 
 const pictureViewer = useTemplateRef<{ open: ViewPicture }>('pictureViewer')
 providePictureViewer((picture, from) => pictureViewer.value?.open(picture, from))

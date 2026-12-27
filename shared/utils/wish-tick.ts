@@ -54,11 +54,18 @@ export function withMine(wish: WishView, mine: number, own: { name: string | nul
   return { ...wish, mine, bought: wish.bought - wish.mine + mine, purchases }
 }
 
-/** Taking a check off your own wish forgets what was written with it, so that asks first. What nothing is written with goes first. */
-export function needsWarning(wish: WishView, from: number, to: number): boolean {
-  if (wish.role !== 'owner' || to >= from) return false
+export type TickQuestion = 'spoiler' | 'forget'
+
+/**
+ * What an owner is asked before their own check changes. Checking off a wish they asked for once
+ * can name who gives it, which they hear once a session (`told`). Taking a check off forgets what
+ * was written with it; what nothing is written with goes first.
+ */
+export function tickQuestion(wish: WishView, from: number, to: number, told: boolean): TickQuestion | null {
+  if (wish.role !== 'owner') return null
+  if (to > from) return wish.quantity === 1 && !told ? 'spoiler' : null
   const open = wish.got.reduce((sum, gift) => sum + (gift.from === null && !gift.detailed ? gift.quantity : 0), 0)
-  return from - to > open && wish.got.some(gift => gift.detailed)
+  return from - to > open && wish.got.some(gift => gift.detailed) ? 'forget' : null
 }
 
 /** Without a choice the field is left out: the server knows the account's default, which may have changed in another tab. */

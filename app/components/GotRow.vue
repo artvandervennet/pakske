@@ -41,7 +41,7 @@ async function takeOff() {
   if (asking || gone.value) return
   if (gift.value.detailed) {
     asking = true
-    const sure = await askWarning(gift.value.title).finally(() => (asking = false))
+    const sure = await askWarning(gift.value.title, 'forget').finally(() => (asking = false))
     if (!sure) return
   }
   gone.value = true

@@ -7,6 +7,7 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
   const { t } = useI18n()
   const { parse } = useApiError()
   const askWarning = useTickWarning()
+  const spoiler = useSpoilerTold()
   const { choiceFor } = useBuyAnonymously()
   const { dayFor } = useGiveDay()
 
@@ -101,10 +102,12 @@ export function useWishTick(wish: () => WishView, token: () => string, changed: 
     if (blocked.value || asking) return false
     if (target > mine.value && !raisable.value) return false
     if (target < mine.value && !canLower.value) return false
-    if (needsWarning(wish(), mine.value, target)) {
+    const question = tickQuestion(wish(), mine.value, target, spoiler.told())
+    if (question) {
       asking = true
       try {
-        if (!(await askWarning(wish().title))) return false
+        if (!(await askWarning(wish().title, question))) return false
+        if (question === 'spoiler') spoiler.tell()
       }
       finally {
         asking = false

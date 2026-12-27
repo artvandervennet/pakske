@@ -452,9 +452,12 @@
     "ownGroup": "Hoeveel je kreeg van {title}",
     "of": "van {quantity}",
     "full": "Anderen geven dit al.",
-    "warningTitle": "Vinkje bij “{title}” weghalen?",
-    "warning": "Wat erbij staat, zoals van wie je het kreeg of tot wanneer je het kunt gebruiken, gaat dan ook weg.",
-    "continue": "Weghalen",
+    "spoilerTitle": "Kreeg je “{title}” al?",
+    "spoiler": "Pakske zet erbij van wie het is als iemand het aanvinkte. Heb je het nog niet, dan kan dat de verrassing verklappen.",
+    "spoilerYes": "Ja, gekregen",
+    "forgetTitle": "Vinkje bij “{title}” weghalen?",
+    "forget": "Wat erbij staat, zoals van wie je het kreeg of tot wanneer je het kunt gebruiken, gaat dan ook weg.",
+    "forgetYes": "Weghalen",
     "cancel": "Annuleren",
     "taken": "Iemand heeft dit al.",
     "notEnough": "Zoveel zijn er niet meer over.",
@@ -948,7 +951,8 @@
       "login": "Een inlogcookie, vanaf het moment dat je inlogt. Die zegt welk account van jou is en bevat de sleutel waarmee je bij Firebase ingelogd blijft, verzegeld zodat alleen de server hem kan lezen. Hij vervalt 60 dagen nadat hij voor het laatst gezet is.",
       "opened": "Zolang je niet ingelogd bent, een cookie met de lijsten die je opende, hoogstens 50, voor een jaar. Inloggen zet ze bij je account en haalt de cookie weg.",
       "google": "Tijdens het inloggen met Google, twee cookies die onthouden waar je was, hoogstens tien minuten.",
-      "scheme": "Je keuze voor licht of donker, in de opslag van je browser. De server krijgt die nooit."
+      "scheme": "Je keuze voor licht of donker, in de opslag van je browser. De server krijgt die nooit.",
+      "spoiler": "Of je de waarschuwing voor een verklapte verrassing al zag, in de opslag van je browser, tot je het tabblad sluit. De server krijgt dat nooit."
     },
     "why": {
       "title": "Waarom de site het mag gebruiken",

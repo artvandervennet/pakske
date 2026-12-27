@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnonWish, BuyerWish, OwnerWish } from '../shared/schemas/list'
-import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, needsWarning, tickBody, tickCeiling, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
+import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, tickBody, tickCeiling, tickQuestion, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
 
 const base = {
   id: 1,
@@ -80,15 +80,23 @@ describe('the question before a check goes', () => {
   it('is there only when something written with it would be lost', () => {
     const plainly = { ...owner(1, 1), got: [gift] }
     const written = { ...owner(1, 1), got: [{ ...gift, detailed: true }] }
-    expect(needsWarning(plainly, 1, 0)).toBe(false)
-    expect(needsWarning(written, 1, 0)).toBe(true)
-    expect(needsWarning(written, 1, 2)).toBe(false)
-    expect(needsWarning(owner(1, 0), 0, 1)).toBe(false)
+    expect(tickQuestion(plainly, 1, 0, true)).toBe(null)
+    expect(tickQuestion(written, 1, 0, true)).toBe('forget')
+    expect(tickQuestion(written, 1, 2, true)).toBe(null)
+    expect(tickQuestion(owner(1, 0), 0, 1, true)).toBe(null)
+  })
+
+  it('comes once before a check that can name a giver, and not where no name is filled in', () => {
+    expect(tickQuestion(owner(1, 0), 0, 1, false)).toBe('spoiler')
+    expect(tickQuestion(owner(1, 0), 0, 1, true)).toBe(null)
+    expect(tickQuestion(owner(1, 1), 1, 0, false)).toBe(null)
+    for (const asked of [2, null]) expect(tickQuestion(owner(asked, 0), 0, 1, false)).toBe(null)
+    expect(tickQuestion(buyer(1, 0, 0), 0, 1, false)).toBe(null)
   })
 
   it('is never needed for a buyer', () => {
-    expect(needsWarning(buyer(3, 0, 0), 0, 1)).toBe(false)
-    expect(needsWarning(buyer(3, 1, 1), 1, 0)).toBe(false)
+    expect(tickQuestion(buyer(3, 0, 0), 0, 1, true)).toBe(null)
+    expect(tickQuestion(buyer(3, 1, 1), 1, 0, true)).toBe(null)
   })
 })
 
