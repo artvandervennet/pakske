@@ -18,6 +18,16 @@ A list whose only owner deletes their account is deleted with it, as if they had
 
 Every viewer sees who else a wish belongs to: a row on Art's list that he shares with Lotte says "with Lotte". An owner also sees the other owners in the opened wish, under "Shared with".
 
+An owner can keep that to the owners. `wishes.hide_owners` is one switch for the whole wish, which any of its owners can turn. While it is on, `getListView` sends visitors and buyers no names, and the home page puts what someone gives under the owners of the list they opened and nobody else. The owners still see each other. Linking in secret, by button or by link, turns it on; linking openly never turns it off. It goes off when the wish is back to one owner.
+
+One wish can also be on several lists of the same person. `list_wishes.names_lists` says whether those lists name each other ("also on Sinterklaas", without a link). Two lists do so only when the wish has it on both and the lists share an owner, so a wish shared with Lotte never names Lotte's other lists on Art's page. Placing the wish or turning the switch sets it on that person's own lists only: someone else can't reveal them. A co-owner who isn't an owner of the second list isn't told of it, also not by the question before a delete (`alsoElsewhere`). Putting a wish in secret on a second list turns `hide_owners` on too when one of the lists has an owner the other doesn't, or the row would say "with" that person and give the other list away.
+
+What secrecy does not cover:
+
+- Buyers of both lists share the purchases and notes, or a present would be bought twice. So someone on Lotte's list can read the name of a buyer who only knows Art, or a note that mentions Art.
+- Someone with both links can work it out: the wish has the same name, picture and number, and a tick on one list shows on the other.
+- Someone who drew Lotte gives a wish she shares in secret without their name by default (`drewAnOwnerOf`), which hints at the link to that person alone. Leaving that out would let others read the draw.
+
 A wish with several owners:
 
 - Each owner sees only what they checked off themselves. When Lotte checks off the board game she shares with Art, Art's page doesn't change. A gift whose day has passed appears for every owner.
@@ -67,6 +77,7 @@ The home page shows someone what they give, per person it is for (`listGivenTo` 
 - A wish that left its list stays in the overview, marked "Taken off the list", for as long as it stays on the list's page for its buyer, and goes at the same moment.
 - The mark that something is bought (`purchases.in_hand`) is the buyer's own note. `setInHand` writes their own row and leaves `updated_at` alone, and `deliverGifts` sets it once the day to give has passed. `listGivenTo`, the copy of someone's own data, and `setPurchase` for the buyer's own row are the only code that read it, and no list selects it. So neither an owner nor another buyer learns whether something is bought yet.
 - What someone writes down themselves, for what is on no list (`own_gifts`), is read and written for that person alone (`server/domain/own-gifts.ts`, which never reads purchases or notes). The name a gift is for is words. The server never matches it to an account: the page puts the gift under a name the person already sees there, and someone with that name gets nothing from it, on their home page, their lists or in a notice.
+- The ideas they ticked on other people's lists (see Ideas below) come beside those wishes (`withIdeas` in `server/domain/ideas.ts`), under the same condition: the list is on their page.
 - Who someone still looks for a present for (`server/domain/to-find.ts`) is worked out for that person alone, from the lists on their own page, whom they drew themselves, and their own ticks and gifts, which the route hands in: the file reads no purchases or notes. The names they add (`to_find_names`) are words, never matched to an account. Taking someone off (`to_find_skips`) is kept for the one who did it and read for nobody else, so the person taken off never learns it. Only someone who is on that person's page, or whom they drew, can be taken off; any other id is "not found", whether the account exists or not. Whom they drew is on it like anyone else, with nothing that says so (`listDrawn`, which reads the viewer's own row of the draw). The page's answer names whom they took off, to that person alone, so they can be put back by name; the field that does it looks through those names and no other account. The answer doesn't say in which group someone was drawn.
 
 Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purchases or notes. Tests read the sources of the files behind wishes, lists, placements, sharing, undo, links and notices to keep it that way.
@@ -88,6 +99,19 @@ There are two ways in which an owner learns who gave something. Both are in `ser
 - Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only the two rules above limit it. So nobody does it by accident, the page warns before the first such check in a tab. The warning is the same whether or not anyone ticked the wish.
 
 What someone got is read and changed by that person alone. The giver is kept as an account (`from_user_id`), so their name goes when the account goes, or as a name the owner typed, which is never matched to an account. Buyers of a wish see how many its owners got, so nobody buys it again (`received` on a buyer's wish: the highest number among the owners). They don't see from whom, when, or the last day to use it. Another buyer doesn't see the day someone chose. A visitor sees none of it. The ids are random, like those of notes.
+
+## Ideas
+
+Someone who is logged in can put ideas of their own on someone else's list. An idea has the fields of a wish and is seen by the person who wrote it, and nobody else.
+
+- An idea is a row in `ideas`, not a wish. `getListView`, the feed and the preview read wishes, so none of them can come across one, and an idea doesn't count toward the wishes a list can hold.
+- `server/domain/ideas.ts` reads and writes the rows of the person asking. Someone else's idea answers "not found", like one that doesn't exist. It reads neither purchases nor notes, and a test reads its source to keep it that way.
+- `GET /api/lists/<token>` adds the viewer's own ideas beside the view. The answer to an owner has no such field and an owner can't add one, so nothing tells an owner whether others have ideas. Someone who becomes an owner of the list no longer sees the ideas they had on it.
+- A picture under `/uploads` opens for whoever has its address. The picture of an idea has another: `/api/lists/<token>/ideas/<id>/image`, which answers its writer alone and is sent with `no-store`. The name of its file is never sent, and `/uploads` answers "not found" for it.
+- Ticking an idea is a mark on the idea itself. It makes no purchase, so the other buyers don't learn of it either.
+- The ideas on a deleted list are gone from the list's page at once and are erased with the list after thirty days. A ticked one stays on its writer's home page until then.
+
+The limit: ideas are in the database, where whoever runs the server can read them.
 
 ## Writing to the owners
 

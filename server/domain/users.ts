@@ -2,6 +2,7 @@ import { and, count, eq } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { linkChanges, notices, users, wishLinks } from '../db/schema'
 import { DomainError } from './errors'
+import { ideaPicturesOf } from './ideas'
 import { insertList, listsOwnedAlone, removeList } from './lists'
 import { leaveEveryGroup } from './santa'
 import { dismissNotice, unusedImages } from './undo'
@@ -82,6 +83,7 @@ export function deleteUser(db: Db, userId: number): { unused: string[] } {
     const unused: string[] = []
     const own = tx.select({ imageFile: users.imageFile }).from(users).where(eq(users.id, userId)).get()
     if (own?.imageFile) unused.push(own.imageFile)
+    unused.push(...ideaPicturesOf(tx, userId))
     for (const notice of tx.select({ id: notices.id }).from(notices).where(eq(notices.userId, userId)).all()) {
       unused.push(...dismissNotice(tx, userId, notice.id).unused)
     }

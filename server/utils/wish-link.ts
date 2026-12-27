@@ -1,10 +1,11 @@
-import type { PublicWish } from '../../shared/schemas/list'
+import type { Idea, PublicWish } from '../../shared/schemas/list'
 import type { Price } from '../../shared/utils/price'
 import type { Db } from '../db/client'
+import { setIdeaCover, setIdeaPrice, setIdeaTitle } from '../domain/ideas'
 import { setWishPrice, setWishTitle } from '../domain/wishes'
 import { type BolReader, bolProductOf, siteBolReader } from './bol-product'
 import { type Cover, type FetchOptions, type Fetching, guardedGet, pictureAt, withinTime } from './guarded-fetch'
-import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, keepCover } from './link-cover'
+import { atLatest, COVER_BUDGET_MS, COVER_FETCHES, COVER_WINDOW_MS, keepCover, saveCover } from './link-cover'
 import { countHit, isLimited } from './rate-limit'
 import { productCover, productPrice, productTitle } from './shop-import'
 
@@ -44,39 +45,76 @@ export async function fetchLink(address: string, want: LinkWant, options: LinkOp
   return loadLink(address, want, options).catch(() => ({ cover: null, price: null }))
 }
 
-export async function refreshLink(
+/** Where what a link says is kept: each answers with the row as it is now, or null when it kept nothing. */
+export interface LinkKeeper<Row> {
+  title: (title: string) => Row | null
+  price: (price: Price) => Row | null
+  cover: (cover: Cover) => Promise<Row | null>
+}
+
+type LinkFetcher = (address: string, want: LinkWant) => Promise<LinkRead>
+
+export function refreshLink(
   db: Db,
   userId: number,
   token: string,
   wishId: number,
   address: string,
   want: LinkWant,
-  fetcher: (address: string, want: LinkWant) => Promise<LinkRead> = fetchLink,
+  fetcher: LinkFetcher = fetchLink,
   budgetMs = COVER_BUDGET_MS,
 ): Promise<PublicWish | null> {
+  return keepLink(userId, address, want, {
+    title: title => setWishTitle(db, userId, token, wishId, address, title),
+    price: price => setWishPrice(db, userId, token, wishId, address, price),
+    cover: cover => keepCover(db, userId, token, wishId, address, cover),
+  }, fetcher, budgetMs)
+}
+
+export function refreshIdeaLink(
+  db: Db,
+  userId: number,
+  token: string,
+  ideaId: number,
+  address: string,
+  want: LinkWant,
+  fetcher: LinkFetcher = fetchLink,
+  budgetMs = COVER_BUDGET_MS,
+): Promise<Idea | null> {
+  return keepLink(userId, address, want, {
+    title: title => setIdeaTitle(db, userId, token, ideaId, address, title),
+    price: price => setIdeaPrice(db, userId, token, ideaId, address, price),
+    cover: cover => saveCover(cover, (name) => {
+      const { idea, unused } = setIdeaCover(db, userId, token, ideaId, address, name)
+      return { row: idea, unused }
+    }),
+  }, fetcher, budgetMs)
+}
+
+async function keepLink<Row>(userId: number, address: string, want: LinkWant, keep: LinkKeeper<Row>, fetcher: LinkFetcher, budgetMs: number): Promise<Row | null> {
   if (!want.cover && !want.price && !want.title) return null
   const key = `cover:${userId}`
   if (isLimited(key, COVER_FETCHES)) return null
   countHit(key, COVER_WINDOW_MS)
 
-  const step = async (): Promise<PublicWish | null> => {
+  const step = async (): Promise<Row | null> => {
     const read = await fetcher(address, want)
-    let wish: PublicWish | null = null
+    let row: Row | null = null
     if (want.title && read.title) {
       try {
-        wish = setWishTitle(db, userId, token, wishId, address, read.title)
+        row = keep.title(read.title)
       }
       catch {}
     }
     if (want.price && read.price) {
       try {
-        wish = setWishPrice(db, userId, token, wishId, address, read.price) ?? wish
+        row = keep.price(read.price) ?? row
       }
       catch {}
     }
-    // The cover is saved last, so its answer is the wish with the price on it too.
-    if (want.cover && read.cover) wish = await keepCover(db, userId, token, wishId, address, read.cover) ?? wish
-    return wish
+    // The cover is saved last, so its answer is the row with the price on it too.
+    if (want.cover && read.cover) row = await keep.cover(read.cover) ?? row
+    return row
   }
   return atLatest(step().catch(() => null), budgetMs)
 }

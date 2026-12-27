@@ -196,7 +196,9 @@
     "copyLinkText": "De link werkt 30 dagen.",
     "linkedLinkText": "De link werkt één keer.",
     "copyShareText": "Hey, ik deel een wens met je. Open deze link om een kopie op je eigen lijst te zetten. | Hey, ik deel {n} wensen met je. Open deze link om er een kopie van op je eigen lijst te zetten.",
-    "linkedShareText": "Hey, zullen we deze wens delen? Open deze link en de wens staat op onze beide lijsten. De link werkt één keer. | Hey, zullen we deze {n} wensen delen? Open deze link en de wensen staan op onze beide lijsten. De link werkt één keer."
+    "linkedShareText": "Hey, zullen we deze wens delen? Open deze link en de wens staat op onze beide lijsten. De link werkt één keer. | Hey, zullen we deze {n} wensen delen? Open deze link en de wensen staan op onze beide lijsten. De link werkt één keer.",
+    "show": "Tonen dat jullie delen",
+    "showHint": "Zet dit uit om het onder jullie te houden. Wat iemand geeft, telt wel op beide lijsten."
   },
   "preview": {
     "title": "Pakske, verlanglijstjes voor familie en vrienden",
@@ -286,6 +288,8 @@
     "deleteConfirm": "Wens verwijderen",
     "deleteConfirmElsewhere": "Van deze lijst halen",
     "deleted": "“{title}” is van je lijst gehaald.",
+    "withSecret": "met {names}, in het geheim",
+    "alsoOn": "ook op {names}",
     "yoursFrom": "Gekregen van {names} | {n} gekregen, van {names}",
     "received": "Al gekregen | Al {n} gekregen"
   },
@@ -299,7 +303,9 @@
   "joint": {
     "sharedWith": "Samen met",
     "make": "Delen",
-    "tooMany": "Kies er hoogstens 50."
+    "tooMany": "Kies er hoogstens 50.",
+    "alsoOn": "Ook op",
+    "othersSee": "Anderen zien dit"
   },
   "kept": {
     "why": "Wie dit al aanvinkte, ziet het nog {days} dagen.",
@@ -377,6 +383,19 @@
     "done": "“{title}” staat nu op {list}.",
     "removed": "Deze wens staat niet meer op de lijst."
   },
+  "place": {
+    "open": "Koppelen aan een lijst of persoon",
+    "bar": "Koppelen",
+    "title": "Deze wens koppelen | Deze {n} wensen koppelen",
+    "how": "Waaraan wil je koppelen?",
+    "modeList": "Een andere lijst van mij",
+    "modeListHint": "Het blijft één wens, op twee lijsten. | Het blijven dezelfde wensen, op twee lijsten.",
+    "modePerson": "Iemand anders",
+    "show": "Tonen op beide lijsten",
+    "showHint": "Op elke lijst staat dan de naam van de andere. Zet dit uit om dat voor jezelf te houden.",
+    "confirm": "Koppelen",
+    "done": "De wens staat nu ook op “{list}”. | {n} wensen staan nu ook op “{list}”."
+  },
   "invite": {
     "title": "Een link van {from}",
     "ownTitle": "Jouw link",
@@ -401,7 +420,8 @@
     "makeNew": "Maak op je lijst een nieuwe als je nog wilt delen.",
     "used": "Je hebt deze link al gebruikt. Hij werkt één keer per persoon.",
     "own": "Dit is je eigen link. Stuur hem naar de persoon met wie je wilt delen.",
-    "alreadyOwner": "Je bent al mede-eigenaar van deze lijst."
+    "alreadyOwner": "Je bent al mede-eigenaar van deze lijst.",
+    "hiddenLead": "{from} houdt dit onder jullie: op de lijsten staat niet dat jullie delen."
   },
   "import": {
     "open": "Importeren uit een winkel",
@@ -467,6 +487,17 @@
     "ownMore": "Nog een {title} gekregen",
     "ownLess": "Eén {title} minder gekregen",
     "received": "Dit is al gekregen."
+  },
+  "ideas": {
+    "title": "Jouw ideeën",
+    "add": "Een idee toevoegen",
+    "new": "Nieuw idee, of plak een link",
+    "amount": "{n} stuks",
+    "given": "Jouw idee",
+    "deleteTitle": "“{title}” verwijderen?",
+    "deleteBody": "Je idee verdwijnt. Dat kun je niet ongedaan maken.",
+    "deleted": "“{title}” is verwijderd.",
+    "pictureRemoveBody": "Ze verdwijnt van je idee."
   },
   "notes": {
     "title": "Notities",
@@ -865,6 +896,7 @@
       "currency": "Elke prijs zie je in je eigen munt: euro, of de munt die je in je instellingen kiest. Een prijs in een andere munt wordt omgerekend tegen de koers van de dag van de Europese Centrale Bank; in de geopende wens staat ook de prijs zoals de eigenaar hem zette.",
       "anonymous": "Met “Anoniem geven” zien de anderen niet dat jij het bent. In je instellingen maak je dat de standaard.",
       "notes": "Bij een wens schrijf je een notitie voor de andere gevers, om bijvoorbeeld samen te leggen. De eigenaars van de lijst zien die niet.",
+      "ideas": "Heb je zelf een idee dat niet op de lijst staat, dan zet je het onder “Jouw ideeën” op die lijst, met een link, een prijs of een foto. Alleen jij ziet het.",
       "message": "Een vraag voor de eigenaars schrijf je onderaan hun lijst. Zij zien niet van wie het bericht komt.",
       "overview": "Op de beginpagina staat onder “Wat je geeft” voor wie je iets geeft, een regel per persoon. Open een regel om aan te vinken wat je al kocht, of om te noteren wat je geeft dat op geen lijst staat. Bovenaan staat voor wie je nog niets hebt: wie een lijst op je pagina heeft of wie je trok, en de namen die je zelf toevoegt. Alleen jij ziet dat."
     },
@@ -909,7 +941,7 @@
       "intro": "Wat je er zelf op zet, en het weinige dat de site nodig heeft om te werken:",
       "account": "Je account: je naam, je e-mailadres, je profielfoto als je er een kiest, en wanneer je het maakte. Log je in met Google, dan ook het nummer waaronder Google je account kent.",
       "lists": "Je lijsten en wensen: titels, de notitie bij een lijst, de namen van groepen, beschrijvingen, links en foto’s.",
-      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, op welke dag je het geeft als je dat invulde, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde.",
+      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, op welke dag je het geeft als je dat invulde, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde. Ook je eigen ideeën bij andermans lijst: wat het is, met de beschrijving, links, prijs en foto die je erbij zet, of je het geeft en of je het al kocht.",
       "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
@@ -927,6 +959,7 @@
       "feed": "Elke lijst heeft op haar link een feed, voor een feedlezer: de naam en de notitie van de lijst, en elke wens erop met beschrijving, links, foto en groep, zoals een bezoeker zonder account ze ziet. Er staat niet in wie wat geeft. Een lezer houdt bij wat hij ophaalde, ook nadat een wens van de lijst is gehaald, en een lezer die als dienst draait haalt de link van de lijst op vanaf zijn eigen servers. Met een nieuwe link stopt ook de feed.",
       "buyers": "Wie ingelogd is, ziet bij andermans wensen wie wat geeft, met naam en notities. Geef je anoniem, dan staat er “Iemand anders” waar je naam zou staan.",
       "owners": "De eigenaars van een wens zien niet wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is. Daar zijn twee uitzonderingen op. Kies je een dag waarop je het geeft, dan zien zij vanaf de dag erna dat ze het kregen, en van wie. En vinkt een eigenaar een wens die één keer gevraagd is zelf aan als gekregen, dan ziet die wie hem gaf, tenzij de dag die je koos nog moet komen. Geef je anoniem, dan staat je naam er in geen van beide gevallen bij.",
+      "ideas": "Een idee dat je bij andermans lijst zet, toont de site alleen aan jou: niet aan de eigenaars, en niet aan de andere gevers. Ook de foto ervan opent voor niemand anders. Het staat wel in de database.",
       "messages": "Schrijf je naar de eigenaars van een lijst, dan lezen zij dat zonder je naam: de site zegt hun nooit wie het schreef. Wie het schreef, staat wel in de database, en je eigen woorden kunnen je verraden. Hun antwoord komt met hun naam.",
       "picture": "De foto van een wens heeft een eigen, willekeurig adres. Wie dat adres heeft, kan de foto openen.",
       "hidden": "Anderen zien je e-mailadres nooit. Geen pagina toont de accounts of andermans lijsten. Zoekmachines mogen alleen de pagina’s over de site zelf opnemen, zoals deze; alle andere pagina’s vragen hun weg te blijven. Niemand ziet wie zijn lijst opende, op één geval na: opent een vriend je lijst via de link, dan zie je bij je vrienden dat die hem heeft.",
@@ -965,7 +998,7 @@
       "until": "Tot je het weghaalt. Je lijsten, wensen, vinkjes, notities, berichten en wat je kreeg, wijzig en verwijder je zelf, en je account verwijder je bij Instellingen.",
       "account": "Verwijder je je account, dan verdwijnt het hier en bij Firebase, met je naam, je e-mailadres en je profielfoto, de lijsten die alleen van jou zijn, wat je aanvinkte op de lijsten van anderen, wat je kreeg, je bezochte lijsten, je vrienden en verzoeken, je links, je meldingen en je plaats in elke Secret Santa-groep. Waren de namen daar al getrokken, dan krijgt wie jouw naam trok de naam die jij had.",
       "stays": "Een lijst die je met iemand deelt, blijft van die persoon, met de wensen erop. Ook je notities op de lijsten van anderen blijven staan, met “Iemand anders” waar je naam stond. Dat geldt ook voor wat je aan de eigenaars van een lijst schreef, waar je naam nooit bij stond. Wat iemand van jou kreeg, blijft bij die persoon staan, zonder je naam, tenzij die je naam zelf had ingetypt. Beide verdwijnen wanneer die wens of lijst gewist wordt; verwijder ze eerst als je ze eerder weg wilt. Een account dat je later maakt, ook met hetzelfde e-mailadres, krijgt hier niets van.",
-      "deleted": "Een verwijderde lijst of wens wordt eerst alleen als verwijderd gemarkeerd. Wie een wens van jou had aangevinkt, ziet die wens nog 30 dagen, met je naam zolang je account bestaat. Niemand anders ziet hem. Na die 30 dagen wist de server hem uit de database, met zijn foto en met wat erbij aangevinkt en geschreven is. Kreeg je de wens, dan blijft die bij jou onder “Gekregen” staan tot je hem daar weghaalt. Bij het verwijderen kun je kiezen dat hij voor de kopers meteen weg is; de server wist hem ook dan na de 30 dagen. Met de lijsten van een verwijderd account gaat het net zo.",
+      "deleted": "Een verwijderde lijst of wens wordt eerst alleen als verwijderd gemarkeerd. Wie een wens van jou had aangevinkt, ziet die wens nog 30 dagen, met je naam zolang je account bestaat. Niemand anders ziet hem. Na die 30 dagen wist de server hem uit de database, met zijn foto en met wat erbij aangevinkt en geschreven is. Kreeg je de wens, dan blijft die bij jou onder “Gekregen” staan tot je hem daar weghaalt. Bij het verwijderen kun je kiezen dat hij voor de kopers meteen weg is; de server wist hem ook dan na de 30 dagen. Met de lijsten van een verwijderd account gaat het net zo. Verwijdert iemand een lijst, dan verdwijnen je ideeën erbij na 30 dagen mee.",
       "links": "Een link om wensen of een lijst te delen, of om vrienden te worden, wordt gewist 30 dagen nadat hij opgebruikt of verlopen is.",
       "erase": "Bleef er iets van een verwijderd account staan en wil je het weg, vraag dan aan wie de site beheert om het te wissen.",
       "backups": "Wie de site beheert, kan back-ups maken. Wat je verwijderde, blijft in een back-up staan tot die vervangen is.",
@@ -1107,6 +1140,7 @@
     "section_limit": "Een lijst kan hoogstens 30 groepen hebben.",
     "note_limit": "Deze wens heeft te veel notities. Verwijder eerst een van je eigen notities.",
     "gift_limit": "Meer kun je hier niet noteren. Verwijder eerst iets dat je zelf noteerde.",
+    "idea_limit": "Meer ideeën kun je bij deze lijst niet zetten. Verwijder er eerst een.",
     "received_limit": "Meer cadeaus kun je hier niet bewaren. Verwijder er eerst een.",
     "person_limit": "Meer namen kun je hier niet toevoegen. Haal er eerst een weg.",
     "message_limit": "Hier passen geen berichten meer bij. Verwijder eerst een van je eigen berichten.",
@@ -1131,7 +1165,8 @@
     "santa_drawn": "De namen zijn al getrokken. Laad de pagina opnieuw.",
     "santa_too_few": "Om namen te trekken zijn er minstens drie deelnemers nodig.",
     "santa_full": "Deze groep zit vol.",
-    "santa_limit": "Je zit al in twintig groepen. Verlaat er eerst een."
+    "santa_limit": "Je zit al in twintig groepen. Verlaat er eerst een.",
+    "already_on_list": "Dat staat al op deze lijst. Kies een andere."
   },
   "fields": {
     "required": "Vul dit in.",

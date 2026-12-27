@@ -6,6 +6,7 @@ import { changeList, deleteList, listOwnedLists, ownedListId, relinkList } from 
 import { addNote, editNote } from '../server/domain/notes'
 import { listNotices } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
+import { addIdea, listIdeas, setIdeaGiving, setIdeaImage, setIdeaInHand } from '../server/domain/ideas'
 import { addOwnGift } from '../server/domain/own-gifts'
 import { deliverGifts, markReceived, removePurchase, setInHand, setPurchase } from '../server/domain/purchases'
 import { copyWish, linkWish, unlinkOwner } from '../server/domain/sharing'
@@ -15,7 +16,7 @@ import { undoLink } from '../server/domain/undo'
 import { createUser } from '../server/domain/users'
 import { addSection, deleteSection, updateSection } from '../server/domain/sections'
 import { deleteWish, deleteWishes, reorderWishes, setWishImage, updateWish } from '../server/domain/wishes'
-import { wishInput } from '../shared/schemas/input'
+import { ideaInput, wishInput } from '../shared/schemas/input'
 import { anonWishSchema, buyerWishSchema, ownerWishSchema, type BuyerWish } from '../shared/schemas/list'
 import { addList, addOwner, addUser, addWishTo, codeOf, expectOwnersSettled, makeDb, purchaseRows, titles, wishIn } from './helpers'
 
@@ -62,6 +63,10 @@ function world(buyersActive: boolean) {
     setPurchase(db, token, socks.id, mom.id, 1)
     setInHand(db, socks.id, mom.id, true)
     addOwnGift(db, mom.id, { title: 'Sjaal', forName: 'Art', inHand: true })
+    const idea = addIdea(db, mom.id, token, ideaInput.parse({ title: 'Verrassingsreis', description: 'Naar Rome' }))
+    setIdeaImage(db, mom.id, token, idea.id, 'rome.png')
+    setIdeaGiving(db, mom.id, token, idea.id, true)
+    setIdeaInHand(db, mom.id, idea.id, true)
     addToFindName(db, mom.id, 'Art')
     rememberList(db, sis.id, token)
     takeOffToFind(db, sis.id, art.id)
@@ -86,6 +91,14 @@ describe('the owner and visitors who are not logged in', () => {
     const busy = world(true)
     expect(getListView(busy.db, busy.token, busy.art.id)).toEqual(getListView(quiet.db, quiet.token, quiet.art.id))
     expect(getListView(busy.db, busy.token, null)).toEqual(getListView(quiet.db, quiet.token, null))
+  })
+
+  it('has an idea in nobody\'s list, and in the ideas of its writer alone', () => {
+    const { db, token, art, mom, sis } = world(true)
+    for (const viewer of [art.id, mom.id, sis.id, null]) expect(JSON.stringify(getListView(db, token, viewer))).not.toMatch(/Verrassingsreis|Rome|rome/)
+    expect(listIdeas(db, mom.id, token).map(idea => idea.title)).toEqual(['Verrassingsreis'])
+    expect(listIdeas(db, sis.id, token)).toEqual([])
+    expect(codeOf(() => listIdeas(db, art.id, token))).toBe('forbidden')
   })
 
   it('answers them the same at the address a list had before a new link', () => {

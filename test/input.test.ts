@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptInput, accountDeleteInput, emailChangeInput, fieldErrors, inviteInput, listInput, listOrderInput, listPatchInput, profileInput, registerInput, sectionInput, sectionPatchInput, targetInput, noticeIdsInput, wishInput, wishPatchInput } from '../shared/schemas/input'
+import { acceptInput, accountDeleteInput, emailChangeInput, fieldErrors, inviteInput, linkInput, placeInput, listInput, listOrderInput, listPatchInput, profileInput, registerInput, sectionInput, sectionPatchInput, targetInput, noticeIdsInput, wishInput, wishPatchInput } from '../shared/schemas/input'
 
 const wish = (over: Record<string, unknown> = {}) => wishInput.safeParse({ title: 'Boek', description: '', urls: [], quantity: 1, ...over })
 
@@ -321,5 +321,20 @@ describe('the notices "clear all" names', () => {
     expect(fieldErrors(noticeIdsInput.safeParse({ ids: Array.from({ length: 501 }, (_, i) => `n${i}`) }).error!)).toEqual({ ids: 'too_long' })
     expect(noticeIdsInput.safeParse({ ids: [7] }).success).toBe(false)
     expect(noticeIdsInput.safeParse({ ids: ['a'], all: true }).success).toBe(false)
+  })
+})
+
+describe('linking and placing', () => {
+  it('links openly unless it says otherwise', () => {
+    expect(linkInput.parse({ list: 'abc' })).toEqual({ target: { list: 'abc' }, hidden: false })
+    expect(linkInput.parse({ newList: ' Samen ', hidden: true })).toEqual({ target: { newList: 'Samen' }, hidden: true })
+    expect(linkInput.safeParse({ list: 'abc', newList: 'Samen' }).success).toBe(false)
+  })
+
+  it('places wishes on one list, and must say whether that shows', () => {
+    expect(placeInput.parse({ list: 'abc', wishIds: [1, 2], shown: false })).toEqual({ target: { list: 'abc' }, wishIds: [1, 2], shown: false })
+    expect(placeInput.safeParse({ list: 'abc', wishIds: [1] }).success).toBe(false)
+    expect(placeInput.safeParse({ list: 'abc', wishIds: [], shown: true }).success).toBe(false)
+    expect(placeInput.safeParse({ wishIds: [1], shown: true }).success).toBe(false)
   })
 })

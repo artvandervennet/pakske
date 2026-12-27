@@ -21,7 +21,8 @@ CREATE INDEX `received_user_idx` ON `received` (`user_id`);--> statement-breakpo
 CREATE INDEX `received_wish_idx` ON `received` (`wish_id`);--> statement-breakpoint
 ALTER TABLE `purchases` ADD `give_on` text;--> statement-breakpoint
 ALTER TABLE `purchases` ADD `given_quantity` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
-CREATE INDEX `purchases_give_on_idx` ON `purchases` (`give_on`);--> statement-breakpoint
+CREATE INDEX `purchases_give_on_idx` ON `purchases` (`give_on`);
+--> statement-breakpoint
 -- An owner's tick on their own wish said "I have this". It is now something they got, without a
 -- giver or a day: nobody was ever asked for those. A tick from before the wish was theirs as
 -- well is a real gift to the other owners, and stays one.

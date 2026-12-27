@@ -8,7 +8,8 @@ import { addNote } from '../server/domain/notes'
 import { addNotice, countUnseen, listNotices, markNoticesSeen } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
 import { markReceived, removePurchase, setPurchase } from '../server/domain/purchases'
-import { copyWish, linkWish, mayUnlink, unlinkOwner } from '../server/domain/sharing'
+import { copyWish, linkWish, mayUnlink, placeWishes, showLists, unlinkOwner } from '../server/domain/sharing'
+import { undoLink } from '../server/domain/undo'
 import { updateDisplayName } from '../server/domain/users'
 import { addWish, deleteWish, setWishImage, updateWish } from '../server/domain/wishes'
 import { wishInput } from '../shared/schemas/input'
@@ -236,9 +237,9 @@ describe('unlinking someone', () => {
     expect(ownerIds(db, game.id)).toEqual([art.id])
     const onL = getListView(db, L, lot.id)!.wishes.find(wish => wish.title === 'Bordspel')!
     const onL2 = getListView(db, L2, lot.id)!.wishes.find(wish => wish.title === 'Bordspel')!
-    expect(onL.id).not.toBe(onL2.id)
+    expect(onL.id).not.toBe(game.id)
+    expect(onL2.id, 'the link between their own lists stays').toBe(onL.id)
     expect(ownerIds(db, onL.id)).toEqual([lot.id, mom.id])
-    expect(ownerIds(db, onL2.id)).toEqual([lot.id])
     expect(listNotices(db, lot.id).filter(notice => notice.kind === 'wish_unlinked')).toMatchObject([{ wishId: onL.id }])
     expect(listNotices(db, mom.id)).toMatchObject([{ kind: 'wish_unlinked', actor: 'Art', wishId: onL.id, token: L }])
     expectOwnersSettled(db)
@@ -407,5 +408,212 @@ describe('notices', () => {
 
   it.each(['sharing.ts', 'notices.ts'])('server/domain/%s never touches purchases or notes', (file) => {
     expect(readFileSync(`server/domain/${file}`, 'utf8')).not.toMatch(/purchases|notes/i)
+  })
+})
+
+describe('what someone got of a wish they are unlinked from', () => {
+  it('follows the one copy that is on both of their lists', () => {
+    const { db, art, lot, A, L } = setup()
+    const other = createList(db, lot.id, 'Sinterklaas')
+    const puzzles = addWishTo(db, art.id, A, 'Puzzels', null)
+    linkWish(db, lot.id, A, puzzles.id, { list: L })
+    placeWishes(db, lot.id, L, [puzzles.id], { list: other.token }, true)
+    markReceived(db, L, puzzles.id, lot.id, 2)
+    unlinkOwner(db, art.id, A, puzzles.id, lot.id)
+    for (const token of [L, other.token]) {
+      expect(getListView(db, token, lot.id)!.wishes.filter(wish => wish.title === 'Puzzels')).toMatchObject([{ role: 'owner', mine: 2 }])
+    }
+    expect(wishIn(getListView(db, A, art.id), puzzles.id)).toMatchObject({ mine: 0 })
+  })
+})
+
+describe('putting a wish on a second list', () => {
+  const named = (db: ReturnType<typeof makeDb>, token: string, viewerId: number | null, id: number) => wishIn(getListView(db, token, viewerId), id)!.alsoOn
+
+  it('is one wish on both lists, for edits and for purchases', () => {
+    const { db, art, mom, A, game } = setup()
+    const B = addList(db, art.id, 'Sinterklaas')
+    expect(placeWishes(db, art.id, A, [game.id], { list: B }, true)).toEqual({ token: B, title: 'Sinterklaas', placed: 1 })
+    updateWish(db, art.id, B, game.id, { title: 'Schaakspel' })
+    setPurchase(db, A, game.id, mom.id, 1)
+    expect(titles(getListView(db, A, null))).toEqual(['Schaakspel'])
+    expect(wishIn(getListView(db, B, mom.id), game.id)).toMatchObject({ role: 'buyer', bought: 1, mine: 1 })
+    expect(noticeRows(db)).toBe(0)
+    expectOwnersSettled(db)
+  })
+
+  it('names the other list to everyone, or to its owner alone', () => {
+    const { db, art, mom, A, game } = setup()
+    const B = addList(db, art.id, 'Sinterklaas')
+    placeWishes(db, art.id, A, [game.id], { list: B }, true)
+    for (const viewer of [null, mom.id, art.id]) {
+      expect(named(db, A, viewer, game.id)).toEqual(['Sinterklaas'])
+      expect(named(db, B, viewer, game.id)).toEqual(['Kerst'])
+    }
+    expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ listsShown: true, otherLists: [{ token: B, title: 'Sinterklaas' }] })
+
+    showLists(db, art.id, B, game.id, false)
+    for (const viewer of [null, mom.id, art.id]) {
+      expect(named(db, A, viewer, game.id)).toEqual([])
+      expect(named(db, B, viewer, game.id)).toEqual([])
+    }
+    expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ listsShown: false, alsoElsewhere: true, otherLists: [{ token: B, title: 'Sinterklaas' }] })
+    expect(codeOf(() => showLists(db, mom.id, A, game.id, true))).toBe('not_found')
+  })
+
+  it('takes several at once and leaves out what is there already', () => {
+    const { db, art, lot, A, game } = setup()
+    const lamp = addWishTo(db, art.id, A, 'Lamp')
+    const B = addList(db, art.id, 'Sinterklaas')
+    placeWishes(db, art.id, A, [game.id], { list: B }, false)
+    expect(placeWishes(db, art.id, A, [game.id, lamp.id], { list: B }, true)).toMatchObject({ placed: 1 })
+    expect(named(db, A, null, game.id)).toEqual([])
+    expect(named(db, A, null, lamp.id)).toEqual(['Sinterklaas'])
+    expect(codeOf(() => placeWishes(db, art.id, A, [game.id], { list: B }, true))).toBe('already_on_list')
+    expect(codeOf(() => placeWishes(db, art.id, A, [game.id], { list: A }, true))).toBe('already_on_list')
+    expect(codeOf(() => placeWishes(db, lot.id, A, [game.id], { newList: 'Van mij' }, true))).toBe('not_found')
+    expect(placeWishes(db, art.id, A, [game.id], { newList: 'Verjaardag' }, false)).toMatchObject({ title: 'Verjaardag' })
+  })
+
+  it('starts secret again when a wish comes back to a list', () => {
+    const { db, art, A, game } = setup()
+    const B = addList(db, art.id, 'Sinterklaas')
+    placeWishes(db, art.id, A, [game.id], { list: B }, true)
+    deleteWish(db, art.id, B, game.id)
+    expect(named(db, A, null, game.id)).toEqual([])
+    placeWishes(db, art.id, A, [game.id], { list: B }, false)
+    expect(named(db, A, null, game.id)).toEqual([])
+  })
+
+  it('does not name lists of someone the wish is shared with', () => {
+    const { db, art, lot, mom, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L })
+    const L2 = addList(db, lot.id, 'Verjaardag')
+    placeWishes(db, lot.id, L, [game.id], { list: L2 }, true)
+    expect(named(db, L, mom.id, game.id)).toEqual(['Verjaardag'])
+    expect(named(db, A, mom.id, game.id)).toEqual([])
+    expect(named(db, A, art.id, game.id)).toEqual([])
+  })
+
+  it('tells a co-owner nothing of a secret second list, and lets them not reveal it', () => {
+    const { db, art, lot, A, game } = setup()
+    addOwner(db, A, lot.id)
+    const before = wishIn(getListView(db, A, lot.id), game.id)
+    const B = addList(db, art.id, 'Geheim')
+    placeWishes(db, art.id, A, [game.id], { list: B }, false)
+    expect(wishIn(getListView(db, A, lot.id), game.id)).toEqual(before)
+    showLists(db, lot.id, A, game.id, true)
+    expect(JSON.stringify([getListView(db, A, lot.id), getListView(db, A, null)])).not.toContain('Geheim')
+  })
+
+  it('hides whom it is shared with when a secret second list has another owner', () => {
+    const { db, art, lot, mom, A, game } = setup()
+    const B = addList(db, art.id, 'Samen')
+    addOwner(db, B, lot.id)
+    placeWishes(db, art.id, A, [game.id], { list: B }, false)
+    expect(ownerIds(db, game.id)).toEqual([art.id, lot.id])
+    for (const viewer of [null, mom.id]) expect(wishIn(getListView(db, A, viewer), game.id)).toMatchObject({ sharedWith: [], alsoOn: [] })
+    expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ sharedWith: ['Lot'], hideOwners: true })
+  })
+
+  it('keeps the first owner first after the wish left its first list', () => {
+    const { db, art, lot, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L })
+    const B = addList(db, art.id, 'Sinterklaas')
+    placeWishes(db, art.id, A, [game.id], { list: B }, true)
+    deleteWish(db, art.id, A, game.id)
+    expect(mayUnlink(db, game.id, lot.id, art.id)).toBe(false)
+    expect(mayUnlink(db, game.id, art.id, lot.id)).toBe(true)
+  })
+
+  it('lets someone who joined later be unlinked from all their lists', () => {
+    const { db, art, lot, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L }, { hidden: true })
+    const L2 = addList(db, lot.id, 'Verjaardag')
+    placeWishes(db, lot.id, L, [game.id], { list: L2 }, true)
+    unlinkOwner(db, art.id, A, game.id, lot.id)
+    const copy = getListView(db, L, null)!.wishes[0]!
+    expect(copy.alsoOn).toEqual(['Verjaardag'])
+    expect(titles(getListView(db, L2, null))).toEqual(['Bordspel'])
+    expect(wishIn(getListView(db, L, lot.id), copy.id)).toMatchObject({ hideOwners: false })
+    expectOwnersSettled(db)
+  })
+})
+
+describe('linking with someone in secret', () => {
+  it('tells the owners and nobody else', () => {
+    const { db, art, lot, mom, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L }, { hidden: true })
+    for (const viewer of [null, mom.id]) {
+      expect(wishIn(getListView(db, A, viewer), game.id)!.sharedWith).toEqual([])
+      expect(wishIn(getListView(db, L, viewer), game.id)!.sharedWith).toEqual([])
+    }
+    expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ sharedWith: ['Lot'], hideOwners: true })
+    expect(listNotices(db, art.id)).toMatchObject([{ kind: 'wish_linked', actor: 'Lot' }])
+
+    updateWish(db, art.id, A, game.id, { hideOwners: false })
+    expect(wishIn(getListView(db, A, null), game.id)!.sharedWith).toEqual(['Lot'])
+  })
+
+  it('stays secret when someone else links it openly', () => {
+    const { db, lot, mom, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L }, { hidden: true })
+    linkWish(db, mom.id, A, game.id, { newList: 'Mama' })
+    expect(wishIn(getListView(db, A, null), game.id)!.sharedWith).toEqual([])
+  })
+
+  it('is forgotten once the wish has one owner', () => {
+    const { db, lot, mom, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L }, { hidden: true })
+    deleteWish(db, lot.id, L, game.id)
+    linkWish(db, mom.id, A, game.id, { newList: 'Mama' })
+    expect(wishIn(getListView(db, A, null), game.id)!.sharedWith).toEqual(['Mom'])
+  })
+
+  it('goes back to how it was when the link is undone', () => {
+    const { db, art, lot, mom, A, game, L } = setup()
+    linkWish(db, mom.id, A, game.id, { newList: 'Mama' })
+    linkWish(db, lot.id, A, game.id, { list: L }, { hidden: true })
+    expect(wishIn(getListView(db, A, null), game.id)!.sharedWith).toEqual([])
+    undoLink(db, art.id, A, game.id, lot.id)
+    expect(wishIn(getListView(db, A, null), game.id)!.sharedWith).toEqual(['Mom'])
+  })
+})
+
+describe('secrets that lean on each other', () => {
+  it('stays hidden for a second secret link when the first is undone', () => {
+    const { db, art, lot, A, game, L } = setup()
+    const sis = addUser(db, 'sis')
+    linkWish(db, lot.id, A, game.id, { list: L }, { hidden: true })
+    linkWish(db, sis.id, A, game.id, { newList: 'Van Sis' }, { hidden: true })
+    undoLink(db, art.id, A, game.id, lot.id)
+    expect(ownerIds(db, game.id)).toEqual([art.id, sis.id])
+    expect(wishIn(getListView(db, A, null), game.id)!.sharedWith).toEqual([])
+  })
+
+  it('does not name a co-owner of the first list on a secret second one', () => {
+    const { db, art, lot, A, game } = setup()
+    addOwner(db, A, lot.id)
+    const B = addList(db, art.id, 'Alleen van mij')
+    placeWishes(db, art.id, A, [game.id], { list: B }, false)
+    expect(wishIn(getListView(db, B, null), game.id)!.sharedWith).toEqual([])
+    expect(wishIn(getListView(db, B, art.id), game.id)).toMatchObject({ sharedWith: ['Lot'], hideOwners: true })
+  })
+
+  it('leaves an open link open when its wish goes on a second list in secret', () => {
+    const { db, art, lot, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L })
+    placeWishes(db, art.id, A, [game.id], { newList: 'Tweede' }, false)
+    expect(wishIn(getListView(db, A, null), game.id)).toMatchObject({ sharedWith: ['Lot'], alsoOn: [] })
+  })
+
+  it('gives a co-owner of the second list no seniority over someone who linked before', () => {
+    const { db, art, lot, mom, A, game, L } = setup()
+    linkWish(db, lot.id, A, game.id, { list: L })
+    const B = addList(db, art.id, 'Samen')
+    addOwner(db, B, mom.id)
+    placeWishes(db, art.id, A, [game.id], { list: B }, true)
+    expect(mayUnlink(db, game.id, mom.id, lot.id)).toBe(false)
+    expect(mayUnlink(db, game.id, art.id, lot.id)).toBe(true)
   })
 })

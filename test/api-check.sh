@@ -170,6 +170,33 @@ req mom PUT "/api/home/gifts/$GIFT" '{"inHand":false}'; check "mom says she hasn
 req mom DELETE "/api/home/gifts/$GIFT"; check "… and deletes it" 204
 req mom PUT "/api/home/given/$SOCKS" '{"inHand":false}'; check "mom takes the mark off the socks" 204
 
+echo "── ideas on someone else's list, for their writer alone"
+req mom POST "/api/lists/$TOKEN/ideas" '{"title":"Geheim plan"}'; check "mom adds an idea to art's list" 201; IDEA=$(json .id)
+req mom PATCH "/api/lists/$TOKEN/ideas/$IDEA" '{"description":"Samen naar zee","quantity":2,"price":{"cents":1999,"currency":"EUR"}}'; check "… and says more about it" 200
+upload mom "/api/lists/$TOKEN/ideas/$IDEA/image" "$TMP/pic.png"; check "… with a photo" 200; IDEAPIC=$(json .image)
+req mom GET "$IDEAPIC"; check "she gets the photo" 200
+if curl -s -D - -o /dev/null -b "$TMP/mom.jar" "$BASE$IDEAPIC" | grep -qi '^cache-control:.*no-store'; then ok "… which no browser keeps"; else bad "the photo of an idea may be kept"; fi
+for who in art sis anon; do
+  req $who GET "/api/lists/$TOKEN"; check "$who opens the list" 200; lacks "… and reads nothing of the idea" "Geheim plan"
+  want=404; [ $who = anon ] && want=401
+  req $who GET "$IDEAPIC"; check "… nor gets its photo" $want
+  [ $who = art ] && want=403
+  req $who PATCH "/api/lists/$TOKEN/ideas/$IDEA" '{"title":"X"}'; check "… nor changes it" $want
+  req $who PUT "/api/lists/$TOKEN/ideas/$IDEA/giving" '{"giving":true}'; check "… nor ticks it" $want
+  req $who DELETE "/api/lists/$TOKEN/ideas/$IDEA"; check "… nor deletes it" $want
+done
+req sis GET "/api/lists/$TOKEN"; same "sis has no ideas of her own there" ".ideas.length" 0
+req art GET "/api/lists/$TOKEN"; same "art's answer has no such field" ".ideas" undefined
+req art POST "/api/lists/$TOKEN/ideas" '{"title":"X"}'; check "art adds no idea to his own list" 403
+status_of "/l/$TOKEN/feed.xml"; check "the list's feed answers" 200; lacks "… with nothing of the idea" "Geheim plan"
+req mom PUT "/api/home/ideas/$IDEA" '{"inHand":true}'; check "what isn't ticked can't be marked as bought" 404
+req mom PUT "/api/lists/$TOKEN/ideas/$IDEA/giving" '{"giving":true}'; check "mom ticks it" 204
+req mom PUT "/api/home/ideas/$IDEA" '{"inHand":true}'; check "… and has bought it" 204
+req sis PUT "/api/home/ideas/$IDEA" '{"inHand":false}'; check "… which sis cannot change" 404
+req mom GET /api/home; same "it is on her home page, under art" ".given[0].ideas.map(i=>i.title+' '+i.inHand).join(', ')" "Geheim plan true"
+req mom DELETE "/api/lists/$TOKEN/ideas/$IDEA"; check "mom deletes it" 204
+req mom GET "$IDEAPIC"; check "… and the photo is gone" 404
+
 echo "── who someone still looks for a present for"
 req mom POST /api/home/to-find/names '{"name":"Oma"}'; check "mom adds a name of her own" 201; NAME=$(json .id)
 req mom POST /api/home/to-find/names '{"name":" oma "}'; same "… which is kept once, whatever the capitals" ".id" "$NAME"
@@ -621,6 +648,31 @@ req art GET /api/notices; lacks "… and has no notice about the vase" Vaas
 upload mom "/api/lists/$MOMLIST/wishes/$COPY/image" "$TMP/pic.png"; check "mom replaces the picture on her copy" 200
 status_of "$VASEIMG"; check "… and art's picture is still there" 200
 req art GET "/api/lists/$XMAS"; has "… on his vase" "$VASEIMG"
+
+echo "── Linked in secret, and on two lists of one person"
+req art POST /api/lists '{"title":"Geheim en open"}'; LINKLIST=$(json .token)
+req art POST "/api/lists/$LINKLIST/wishes" '{"title":"Kompas"}'; COMPASS=$(json .id)
+req mom POST "/api/lists/$LINKLIST/wishes/$COMPASS/link" '{"newList":"Mama deelt","hidden":true}'; check "mom links the compass in secret" 201; MOMLINK=$(json .token)
+for who in anon sis; do
+  req $who GET "/api/lists/$LINKLIST"; lacks "… $who doesn't read it on art's list" Moeke
+  req $who GET "/api/lists/$MOMLINK"; same "… nor on mom's" ".wishes[0].sharedWith.length" 0
+done
+req art GET "/api/lists/$LINKLIST"; same "… and art knows" ".wishes[0].sharedWith.join()+' '+v.wishes[0].hideOwners" "Moeke true"
+req sis PATCH "/api/lists/$LINKLIST/wishes/$COMPASS" '{"hideOwners":false}'; check "sis can't show it" 404
+req art PATCH "/api/lists/$LINKLIST/wishes/$COMPASS" '{"hideOwners":false}'; check "art shows it after all" 200
+req anon GET "/api/lists/$LINKLIST"; has "… and a visitor reads it" '"sharedWith":["Moeke"]'
+req art POST "/api/lists/$LINKLIST/wishes/place" "{\"newList\":\"Tweede lijst\",\"wishIds\":[$COMPASS],\"shown\":false}"; check "art puts it on a second list" 201; SECOND=$(json .token)
+req art POST "/api/lists/$LINKLIST/wishes/place" "{\"list\":\"$SECOND\",\"wishIds\":[$COMPASS],\"shown\":true}"; check "… not twice" 409; has "… with the code already_on_list" already_on_list
+req sis POST "/api/lists/$LINKLIST/wishes/place" "{\"newList\":\"Niet van mij\",\"wishIds\":[$COMPASS],\"shown\":true}"; check "sis can't place a wish that isn't hers" 404
+for who in anon sis mom; do req $who GET "/api/lists/$LINKLIST"; lacks "… $who isn't told of the second list" "Tweede"; done
+req sis PUT "/api/lists/$SECOND/wishes/$COMPASS/purchase" '{"quantity":1}'; check "sis gives it through the second list" 204
+req sis GET "/api/lists/$LINKLIST"; same "… and it is ticked on the first" ".wishes[0].bought" 1
+req mom PUT "/api/lists/$LINKLIST/wishes/$COMPASS/lists-shown" '{"shown":true}'; check "mom switches her own lists" 204
+req anon GET "/api/lists/$LINKLIST"; lacks "… which doesn't reveal art's" "Tweede"
+req art PUT "/api/lists/$LINKLIST/wishes/$COMPASS/lists-shown" '{"shown":true}'; check "art shows his" 204
+req anon GET "/api/lists/$LINKLIST"; has "… and the first list names the second" '"alsoOn":["Tweedelijst"]'
+req anon GET "/api/lists/$SECOND"; has "… and the second the first" '"alsoOn":["Geheimenopen"]'
+req anon PUT "/api/lists/$LINKLIST/wishes/$COMPASS/lists-shown" '{"shown":true}'; check "that needs a login" 401
 
 echo "── the lists a wish can go on"
 req lot GET /api/me/lists; check "lot asks for her lists" 200; has "… and gets hers" "\"token\":\"$LOTLIST\""; has "… and which one was used last" '"last":'

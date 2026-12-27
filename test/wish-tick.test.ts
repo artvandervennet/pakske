@@ -14,14 +14,14 @@ const base = {
 }
 
 function owner(quantity: number | null, mine: number): OwnerWish {
-  return { ...base, role: 'owner', quantity, mine, got: [], gives: 0, sharedWith: [], section: null, coOwners: [], alsoElsewhere: false }
+  return { ...base, role: 'owner', quantity, mine, got: [], gives: 0, sharedWith: [], alsoOn: [], section: null, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false }
 }
 
 function buyer(quantity: number | null, bought: number, mine: number, extra: Partial<BuyerWish> = {}): BuyerWish {
-  return { ...base, role: 'buyer', quantity, sharedWith: [], section: null, removed: false, bought, mine, received: 0, giveOn: null, given: false, purchases: [], notes: [], ...extra }
+  return { ...base, role: 'buyer', quantity, sharedWith: [], alsoOn: [], section: null, removed: false, bought, mine, received: 0, giveOn: null, given: false, purchases: [], notes: [], ...extra }
 }
 
-const anon: AnonWish = { ...base, role: 'anon', quantity: 1, sharedWith: [], section: null }
+const anon: AnonWish = { ...base, role: 'anon', quantity: 1, sharedWith: [], alsoOn: [], section: null }
 
 describe('who may raise their number', () => {
   it('lets an owner raise up to what they asked for, and without a limit when there is none', () => {

@@ -391,6 +391,7 @@ function onEndClose() {
           <button type="submit" value="draw">{{ t(group.drawn ? 'santa.redraw' : 'santa.drawConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
 
     <dialog v-if="group.organiser" ref="removeDialog" class="dialog" aria-labelledby="santa-remove-title" aria-describedby="santa-remove-text" @close="onRemoveClose">
@@ -404,6 +405,7 @@ function onEndClose() {
           <button type="submit" value="remove">{{ t('santa.removeConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
 
     <dialog ref="endDialog" class="dialog" aria-labelledby="santa-end-title" aria-describedby="santa-end-text" @close="onEndClose">
@@ -431,6 +433,7 @@ function onEndClose() {
           <button type="submit" :value="ending">{{ t(ending === 'delete' ? 'santa.deleteConfirm' : 'santa.leaveConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
   </div>
 

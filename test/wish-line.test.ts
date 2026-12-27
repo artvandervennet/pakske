@@ -19,13 +19,13 @@ const base = {
 }
 
 function owner(quantity: number | null, mine: number, extra: Partial<OwnerWish> = {}): OwnerWish {
-  return { ...base, role: 'owner', quantity, mine, got: [], gives: 0, sharedWith: [], section: null, coOwners: [], alsoElsewhere: false, ...extra }
+  return { ...base, role: 'owner', quantity, mine, got: [], gives: 0, sharedWith: [], alsoOn: [], section: null, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false, ...extra }
 }
 
 function buyer(quantity: number | null, purchases: BuyerWish['purchases'], extra: Partial<BuyerWish> = {}): BuyerWish {
   const bought = purchases.reduce((sum, purchase) => sum + purchase.quantity, 0)
   const mine = purchases.find(purchase => purchase.mine)?.quantity ?? 0
-  return { ...base, role: 'buyer', quantity, sharedWith: [], section: null, removed: false, bought, mine, received: 0, giveOn: null, given: false, purchases, notes: [], ...extra }
+  return { ...base, role: 'buyer', quantity, sharedWith: [], alsoOn: [], section: null, removed: false, bought, mine, received: 0, giveOn: null, given: false, purchases, notes: [], ...extra }
 }
 
 describe('what the links of a wish are called', () => {
@@ -111,7 +111,7 @@ describe("a row's second line", () => {
 })
 
 function anon(extra: Partial<AnonWish> = {}): AnonWish {
-  return { ...base, role: 'anon', quantity: 1, sharedWith: [], section: null, ...extra }
+  return { ...base, role: 'anon', quantity: 1, sharedWith: [], alsoOn: [], section: null, ...extra }
 }
 
 describe('the tag that says whose wish it is too', () => {
@@ -144,5 +144,12 @@ describe('the tag that says whose wish it is too', () => {
 
   it('has no tag on a wish that was taken off this list', () => {
     expect(wishOwnerTag(buyer(1, [{ name: 'Moeke', quantity: 1, mine: false }], { removed: true, sharedWith: ['Lotte'] }), false)).toBeNull()
+  })
+})
+
+describe('the tag of a wish shared in secret', () => {
+  it('tells an owner that others don\'t see it', () => {
+    expect(wishOwnerTag(owner(1, 0, { sharedWith: ['Lotte'], hideOwners: true }), true)).toEqual({ key: 'wish.withSecret', names: ['Lotte'] })
+    expect(wishOwnerTag(owner(1, 0, { sharedWith: ['Lotte'] }), true)).toEqual({ key: 'wish.with', names: ['Lotte'] })
   })
 })

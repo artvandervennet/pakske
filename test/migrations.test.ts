@@ -51,6 +51,10 @@ function oldDb(last: number) {
       sql.prepare(`INSERT INTO list_wishes (list_id, wish_id, added_at) VALUES (?, ?, ?)`).run(listId, wishId, now)
       return wishId
     },
+    alsoOn: (wishId: number, listId: number, joinOrder: number, userId?: number) => {
+      sql.prepare(`INSERT INTO list_wishes (list_id, wish_id, added_at, join_order) VALUES (?, ?, ?, ?)`).run(listId, wishId, now, joinOrder)
+      if (userId !== undefined) sql.prepare(`INSERT INTO wish_owners (wish_id, user_id, added_at) VALUES (?, ?, ?)`).run(wishId, userId, now)
+    },
     purchase: (wishId: number, userId: number) => {
       sql.prepare(`INSERT INTO purchases (wish_id, user_id, quantity, created_at, updated_at) VALUES (?, ?, 1, ?, ?)`).run(wishId, userId, now, now)
     },
@@ -173,5 +177,18 @@ describe('upgrading a database that has data in it', () => {
     deleteUser(after, mom)
     expect(written()).toEqual([{ userId: null, body: 'Ik haal hem zaterdag.' }, { userId: lot, body: 'Ik doe mee.' }])
     expect(after.$client.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('keeps showing who shares a wish, and names no lists, for links from before that was a choice', () => {
+    const before = oldDb(26)
+    const art = before.user('art')
+    const lot = before.user('lot')
+    const [A, B, L] = ['A', 'B', 'L'].map(letter => letter.repeat(22)) as [string, string, string]
+    const lamp = before.wish(art, before.list(art, A), 'Lamp')
+    before.alsoOn(lamp, before.list(art, B), 1)
+    before.alsoOn(lamp, before.list(lot, L), 2, lot)
+    before.close()
+    const after = openDb(before.file)
+    expect(getListView(after, A, null)!.wishes).toMatchObject([{ sharedWith: ['lot'], alsoOn: [] }])
   })
 })

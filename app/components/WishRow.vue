@@ -20,6 +20,7 @@ const emit = defineEmits<{
   added: [list: { token: string, title: string }]
   removed: []
   share: []
+  link: []
   delete: [clearForBuyers: boolean]
 }>()
 
@@ -60,12 +61,14 @@ const askDay = computed(() => justTicked.value && !props.bare && !props.editMode
 const ownerTag = computed(() => {
   const tag = wishOwnerTag(props.wish, props.viewerOwnsList)
   if (!tag) return null
-  return tag.key === 'wish.with' ? t(tag.key, { names: names(tag.names) }) : t(tag.key)
+  return 'names' in tag ? t(tag.key, { names: names(tag.names) }) : t(tag.key)
 })
+const listsTag = computed(() => (props.wish.alsoOn.length && !removed.value ? t('wish.alsoOn', { names: names(props.wish.alsoOn) }) : null))
 
 const ownWish = computed(() => (props.wish.role === 'owner' ? props.wish : null))
 const editing = computed(() => props.open && ownWish.value !== null)
 const cardOwnerTag = computed(() => (ownWish.value && props.wish.sharedWith.length ? null : ownerTag.value))
+const cardListsTag = computed(() => (ownWish.value && props.viewerOwnsList ? null : listsTag.value))
 const cardAmount = computed(() => (ownWish.value ? null : amount.value))
 
 const saving = useWishSave(() => props.wish.id, () => props.token, () => props.refresh())
@@ -180,10 +183,11 @@ defineExpose({ settle })
         <span v-if="line" class="wish-line">{{ line }}</span>
         <span v-if="giveDay && !askDay" class="wish-line">{{ giveDay }}</span>
       </button>
-      <div v-if="amount || removed || ownerTag || price || (got && !filed)" class="wish-tags">
+      <div v-if="amount || removed || ownerTag || listsTag || price || (got && !filed)" class="wish-tags">
         <span v-if="got && !filed" class="tape got-stamp">{{ t('got.stamp') }}</span>
         <span v-if="removed" class="tape" data-pigment="complement">{{ t('wish.removed') }}</span>
         <span v-if="ownerTag" class="tape wish-owner-tag">{{ ownerTag }}</span>
+        <span v-if="listsTag" class="tape wish-owner-tag">{{ listsTag }}</span>
         <span v-if="amount" class="tape">{{ amount }}</span>
         <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price }}</span>
       </div>
@@ -200,9 +204,10 @@ defineExpose({ settle })
           <EditableText class="wish-title-edit" :value="wish.title" :label="t('edit.title')" :save="saveTitle" :maxlength="WISH_TITLE_MAX" :over-limit="t('fields.title_too_long')" instant />
         </template>
         <h3 v-else class="wish-card-title">{{ wish.title }}</h3>
-        <div v-if="cardAmount || removed || cardOwnerTag" class="wish-tags">
+        <div v-if="cardAmount || removed || cardOwnerTag || cardListsTag" class="wish-tags">
           <span v-if="removed" class="tape" data-pigment="complement">{{ t('wish.removed') }}</span>
           <span v-if="cardOwnerTag" class="tape wish-owner-tag">{{ cardOwnerTag }}</span>
+          <span v-if="cardListsTag" class="tape wish-owner-tag">{{ cardListsTag }}</span>
           <span v-if="cardAmount" class="tape">{{ cardAmount }}</span>
         </div>
       </div>
@@ -243,7 +248,7 @@ defineExpose({ settle })
         <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
-        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :token="token" :can-delete="viewerOwnsList" @changed="emit('changed')" @delete="clear => emit('delete', clear)" />
+        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :token="token" :owns-list="viewerOwnsList" @changed="emit('changed')" @link="emit('link')" @delete="clear => emit('delete', clear)" />
         <WishBuyerDetails v-else :wish="shownWish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
       </div>
     </div>

@@ -6,6 +6,7 @@ import { answerRequest, askFriend, setShownTo } from '../server/domain/friends'
 import { changeList } from '../server/domain/lists'
 import { sendMessage } from '../server/domain/messages'
 import { addNote } from '../server/domain/notes'
+import { addIdea } from '../server/domain/ideas'
 import { addOwnGift } from '../server/domain/own-gifts'
 import { setInHand, setPurchase } from '../server/domain/purchases'
 import { createGroup, drawNames, joinGroup } from '../server/domain/santa'
@@ -15,6 +16,7 @@ import { addSection } from '../server/domain/sections'
 import { rememberList } from '../server/domain/visits'
 import { addWish, setWishImage, updateWish } from '../server/domain/wishes'
 import { wishInput, wishPatchInput } from '../shared/schemas/input'
+import { ideaInput } from '../shared/schemas/input'
 import { addList, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
 function setup() {
@@ -32,6 +34,7 @@ function setup() {
   setPurchase(db, token, sokken.id, mom.id, 1, true)
   setInHand(db, sokken.id, mom.id, true)
   addOwnGift(db, mom.id, { title: 'Sjaal', forName: 'Oma', inHand: false })
+  addIdea(db, mom.id, token, ideaInput.parse({ title: 'Muts', urls: ['https://winkel.test/muts'] }))
   addNote(db, token, sokken.id, mom.id, 'Maat 43.')
   const { thread } = sendMessage(db, mom.id, token, 'Welke kleur?')
   sendMessage(db, art.id, token, 'Blauw.', thread)
@@ -79,7 +82,7 @@ describe('the copy of an account\'s data', () => {
       link: `/l/${token}`,
       sharedWith: [],
       shownToFriends: ['Lotte'],
-      wishes: [{ title: 'Sokken', picture: '/uploads/socks.png', quantity: 1 }],
+      wishes: [{ title: 'Sokken', picture: '/uploads/socks.png', quantity: 1, hidesWhoSharesIt: false, namesYourOtherLists: false }],
     }])
     expect(copy.messages).toMatchObject([{ list: 'Kerst', asOwner: true, body: 'Blauw.' }])
     expect(copy.visitedLists).toMatchObject([{ list: 'Van Mom' }])
@@ -103,6 +106,7 @@ describe('the copy of an account\'s data', () => {
     const copy = exportAccount(db, mom.id)
     expect(copy.giving).toMatchObject([{ wish: 'Sokken', quantity: 1, anonymous: true, bought: true }])
     expect(copy.ownGifts).toMatchObject([{ title: 'Sjaal', for: 'Oma', bought: false }])
+    expect(copy.ideas).toMatchObject([{ list: 'Kerst', title: 'Muts', links: ['https://winkel.test/muts'], picture: null, giving: false, bought: false }])
     expect(copy.notes).toMatchObject([{ wish: 'Sokken', body: 'Maat 43.' }])
     expect(copy.messages).toMatchObject([{ list: 'Kerst', asOwner: false, body: 'Welke kleur?' }])
     expect(copy.friendRequests.received).toMatchObject([{ from: 'Art', declined: true }])
@@ -120,6 +124,7 @@ describe('the copy of an account\'s data', () => {
     expect(copy.giving).toEqual([])
     expect(copy.ownGifts).toEqual([])
     expect(copy.received).toEqual([])
+    expect(copy.ideas).toEqual([])
     expect(copy.notes).toEqual([])
     expect(text).not.toContain('Sjaal')
     expect(copy.stillToFind).toEqual({ names: [], takenOff: [] })

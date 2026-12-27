@@ -105,6 +105,7 @@ export const inviteInput = z.discriminatedUnion('kind', [
     kind: z.literal('wishes'),
     mode: z.enum(['linked', 'copy'], 'invalid').default('copy'),
     wishIds: z.array(wishId, 'required').min(1, 'required').max(50, 'too_long'),
+    hidden: z.boolean('invalid').optional(),
     friends: sendTo,
   }),
   z.strictObject({ kind: z.literal('list'), friends: sendTo }),
@@ -148,6 +149,24 @@ const chosenWishIds = z.array(wishId, 'required')
   .optional()
 
 const [onList, onNewList] = targetInput.options
+
+const targetOf = (input: { list: string } | { newList: string }): ListTarget => 'list' in input ? { list: input.list } : { newList: input.newList }
+
+const hidden = z.boolean('invalid').default(false)
+
+export const linkInput = z.union([
+  z.strictObject({ ...onList.shape, hidden }),
+  z.strictObject({ ...onNewList.shape, hidden }),
+]).transform(input => ({ target: targetOf(input), hidden: input.hidden }))
+
+const placed = { wishIds: wishIdsInput.shape.wishIds, shown: z.boolean('invalid') }
+
+export const placeInput = z.union([
+  z.strictObject({ ...onList.shape, ...placed }),
+  z.strictObject({ ...onNewList.shape, ...placed }),
+]).transform(input => ({ target: targetOf(input), wishIds: input.wishIds, shown: input.shown }))
+
+export const listsShownInput = z.strictObject({ shown: z.boolean('invalid') })
 
 // The empty shape names every key as never, and the reshaping comes after the union, so a bad field is still reported rather than a union that matched nothing.
 export const acceptInput = z.union([
@@ -207,7 +226,27 @@ export const wishPatchInput = z.object({
   urls: wishFields.urls.optional(),
   quantity: wishFields.quantity.optional(),
   price: priceOr<null>(true).optional(),
+  hideOwners: z.boolean('invalid').optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
+
+// Always a number: an idea says how many someone thinks of giving, and "no limit" isn't one.
+export const ideaInput = z.strictObject({
+  title: wishFields.title,
+  description: wishFields.description.default(null),
+  urls: wishFields.urls.default([]),
+  quantity: amount.default(1),
+  titleFromLink: z.boolean('invalid').optional(),
+})
+
+export const ideaPatchInput = z.strictObject({
+  title: wishFields.title.optional(),
+  description: wishFields.description.optional(),
+  urls: wishFields.urls.optional(),
+  quantity: amount.optional(),
+  price: priceOr<null>(true).optional(),
+}).refine(change => Object.values(change).some(value => value !== undefined), 'required')
+
+export const ideaGivingInput = z.strictObject({ giving: z.boolean('invalid') })
 
 const link = z.string('invalid').trim().max(2000, 'too_long').refine(isHttpUrl, 'invalid_url')
 
@@ -264,6 +303,8 @@ export const noticeIdsInput = z.strictObject({
   ids: z.array(z.string('invalid').min(1, 'invalid').max(64, 'too_long'), 'required').min(1, 'required').max(500, 'too_long'),
 })
 
+export type IdeaInput = z.infer<typeof ideaInput>
+export type IdeaPatchInput = z.infer<typeof ideaPatchInput>
 export type WishInput = z.infer<typeof wishInput>
 export type SectionInput = z.infer<typeof sectionInput>
 export type SectionPatchInput = z.infer<typeof sectionPatchInput>

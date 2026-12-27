@@ -48,9 +48,21 @@ export interface ReceivedView {
   names: string[]
 }
 
+/** What the fields of the wish editor read, on a wish and on an idea alike. */
+export type EditableWish = Pick<PublicWish, 'id' | 'title' | 'description' | 'urls' | 'image' | 'imageFromLink' | 'quantity' | 'price'>
+
+/** What someone thinks of giving, on someone else's list. Only that person gets it. */
+export interface Idea extends EditableWish {
+  quantity: number
+  giving: boolean
+}
+
 // Each shape is strict, so a field that belongs to another role fails to parse.
 
 const sharedWith = z.array(z.string())
+
+/** The titles of other lists the wish is on, as far as whoever put it there lets them be named. */
+const alsoOn = z.array(z.string())
 
 const section = z.number().int().nullable()
 
@@ -58,6 +70,7 @@ export const anonWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('anon'),
   sharedWith,
+  alsoOn,
   section,
 })
 
@@ -70,12 +83,16 @@ export const ownerWishSchema = z.strictObject({
   /** How many they said they give of it before it became theirs as well. */
   gives: z.number().int(),
   sharedWith,
+  alsoOn,
   coOwners: z.array(z.strictObject({
     id: z.number().int(),
     name: z.string(),
     canUnlink: z.boolean(),
   })),
   alsoElsewhere: z.boolean(),
+  hideOwners: z.boolean(),
+  otherLists: z.array(z.strictObject({ token: z.string(), title: z.string() })),
+  listsShown: z.boolean(),
   section,
 })
 
@@ -83,6 +100,7 @@ export const buyerWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('buyer'),
   sharedWith,
+  alsoOn,
   section,
   removed: z.boolean(),
   bought: z.number().int(),
@@ -148,6 +166,8 @@ export interface ListView {
   coOwners?: { id: number, name: string, canRemove: boolean }[]
   drewOwners?: string[]
   threads?: ListThread[]
+  /** The viewer's own, and left out for an owner of the list. */
+  ideas?: Idea[]
 }
 
 export interface OpenedList {
@@ -174,6 +194,7 @@ export interface MyLists {
 export interface InviteView {
   kind: 'wishes' | 'list'
   mode: 'linked' | 'copy'
+  hidden: boolean
   state: 'open' | 'closed' | 'expired' | 'own' | 'used'
   from: string
   yours: boolean
@@ -218,6 +239,18 @@ export interface GivenWish {
   removed: boolean
 }
 
+/** An idea someone ticked: what they give that the person it is for didn't ask. */
+export interface GivenIdea {
+  id: number
+  title: string
+  image: string | null
+  quantity: number
+  inHand: boolean
+  token: string
+  listTitle: string
+  listDeleted: boolean
+}
+
 export interface GivenGroup {
   names: string[]
   wishes: GivenWish[]
@@ -232,6 +265,7 @@ export interface OwnGift {
 
 export interface GivingGroup extends GivenGroup {
   own: OwnGift[]
+  ideas: GivenIdea[]
 }
 
 export interface ListLink {

@@ -41,8 +41,10 @@ const lead = computed(() => {
 useHead({ title })
 
 const explain = computed(() => {
-  const { mode, from, wishes } = invite.value
-  return mode === 'copy' ? t('invite.copyLead', { from }, wishes.length) : t('invite.linkedLead', wishes.length)
+  const { mode, hidden, from, wishes } = invite.value
+  if (mode === 'copy') return t('invite.copyLead', { from }, wishes.length)
+  const linked = t('invite.linkedLead', wishes.length)
+  return hidden ? `${linked} ${t('invite.hiddenLead', { from })}` : linked
 })
 
 const locked = (wish: InviteView['wishes'][number]) => invite.value.mode === 'linked' && wish.owned

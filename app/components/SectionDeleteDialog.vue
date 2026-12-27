@@ -68,5 +68,6 @@ defineExpose({ ask })
         <button type="submit" value="delete">{{ withWishes && count ? t('listEdit.deleteSectionConfirmDrop') : t('listEdit.deleteSectionConfirm') }}</button>
       </artui-button>
     </form>
+    <DialogClose />
   </dialog>
 </template>

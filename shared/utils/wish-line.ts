@@ -50,9 +50,11 @@ function givingWords(wish: BuyerWish, purchase: BuyerWish['purchases'][number], 
 }
 
 export function wishOwnerTag(wish: WishView, viewerOwnsList: boolean):
-  { key: 'wish.with', names: string[] } | { key: 'wish.alsoYours' } | null {
+  { key: 'wish.with' | 'wish.withSecret', names: string[] } | { key: 'wish.alsoYours' } | null {
   if (wish.role === 'buyer' && wish.removed) return null
-  if (wish.sharedWith.length > 0) return { key: 'wish.with', names: wish.sharedWith }
+  if (wish.sharedWith.length > 0) {
+    return { key: wish.role === 'owner' && wish.hideOwners ? 'wish.withSecret' : 'wish.with', names: wish.sharedWith }
+  }
   if (wish.role === 'owner' && !viewerOwnsList) return { key: 'wish.alsoYours' }
   return null
 }

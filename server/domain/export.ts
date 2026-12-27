@@ -3,10 +3,11 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import { plainAmount } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import {
-  friendLinks, friendRequests, friendships, invites, inviteUses, listFriends, listMessages, listOwners, lists,
+  friendLinks, friendRequests, friendships, ideas, invites, inviteUses, listFriends, listMessages, listOwners, lists,
   listSections, listThreads, listVisits, listWishes, notes, notices, ownGifts, purchases, received, santaGroups, santaMembers, toFindNames, toFindSkips, users, wishes,
 } from '../db/schema'
 import { DomainError } from './errors'
+import { ideaImageUrl } from './ideas'
 import { inListOrder, onListNow } from './placement'
 import { sectionsOf } from './sections'
 
@@ -56,13 +57,13 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
         .all()
         .map(friend => friend.name),
       groups: sectionsOf(db, list.id).map(section => section.title),
-      wishes: inListOrder(db.select({ wish: wishes, addedAt: listWishes.addedAt, group: listSections.title }).from(listWishes)
+      wishes: inListOrder(db.select({ wish: wishes, addedAt: listWishes.addedAt, group: listSections.title, namesLists: listWishes.namesLists }).from(listWishes)
         .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
         .innerJoin(lists, eq(lists.id, listWishes.listId))
         .where(and(eq(listWishes.listId, list.id), onListNow))
         .$dynamic())
         .all()
-        .map(({ wish, addedAt, group }) => ({
+        .map(({ wish, addedAt, group, namesLists }) => ({
           title: wish.title,
           description: wish.description,
           links: wish.urls ?? [],
@@ -72,6 +73,8 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
             : null,
           picture: picture(wish.imageFile),
           group,
+          hidesWhoSharesIt: wish.hideOwners,
+          namesYourOtherLists: namesLists,
           addedAt: iso(addedAt),
         })),
     })),
@@ -83,6 +86,23 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       .map(row => ({ title: row.title, from: nameOf(row.fromUserId) ?? row.fromName, quantity: row.quantity, on: row.receivedOn, useBy: row.useBy, usedAt: iso(row.usedAt), writtenAt: iso(row.createdAt) })),
     ownGifts: db.select().from(ownGifts).where(eq(ownGifts.userId, userId)).orderBy(asc(ownGifts.id)).all()
       .map(row => ({ title: row.title, for: row.forName, bought: row.inHand, writtenAt: iso(row.createdAt) })),
+    ideas: db.select({ idea: ideas, listTitle: lists.title, deletedAt: lists.deletedAt, token: lists.token }).from(ideas)
+      .innerJoin(lists, eq(lists.id, ideas.listId))
+      .where(eq(ideas.userId, userId)).orderBy(asc(ideas.id)).all()
+      .map(({ idea, listTitle, deletedAt, token }) => ({
+        list: liveTitle(listTitle, deletedAt),
+        title: idea.title,
+        description: idea.description,
+        links: idea.urls ?? [],
+        quantity: idea.quantity,
+        price: idea.priceCents !== null && idea.priceCurrency !== null
+          ? { amount: plainAmount({ cents: idea.priceCents, currency: idea.priceCurrency }), currency: idea.priceCurrency }
+          : null,
+        picture: ideaImageUrl(idea, token),
+        giving: idea.giving,
+        bought: idea.inHand,
+        writtenAt: iso(idea.createdAt),
+      })),
     stillToFind: {
       names: db.select().from(toFindNames).where(eq(toFindNames.userId, userId)).orderBy(asc(toFindNames.id)).all()
         .map(row => ({ name: row.name, addedAt: iso(row.createdAt) })),
@@ -119,10 +139,10 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
         .map(row => ({ from: row.name, declined: row.status === 'declined', sentAt: iso(row.sentAt) })),
     },
     links: {
-      made: db.select({ kind: invites.kind, mode: invites.mode, title: lists.title, deletedAt: lists.deletedAt, sentTo: invites.sentTo, madeAt: invites.createdAt, expiresAt: invites.expiresAt })
+      made: db.select({ kind: invites.kind, mode: invites.mode, hidden: invites.hideOwners, title: lists.title, deletedAt: lists.deletedAt, sentTo: invites.sentTo, madeAt: invites.createdAt, expiresAt: invites.expiresAt })
         .from(invites).innerJoin(lists, eq(lists.id, invites.listId))
         .where(eq(invites.createdBy, userId)).orderBy(asc(invites.id)).all()
-        .map(row => ({ shares: row.kind, as: row.mode, list: liveTitle(row.title, row.deletedAt), sentTo: nameOf(row.sentTo), madeAt: iso(row.madeAt), expiresAt: iso(row.expiresAt) })),
+        .map(row => ({ shares: row.kind, as: row.mode, hidden: row.hidden, list: liveTitle(row.title, row.deletedAt), sentTo: nameOf(row.sentTo), madeAt: iso(row.madeAt), expiresAt: iso(row.expiresAt) })),
       used: db.select({ title: lists.title, deletedAt: lists.deletedAt, usedAt: inviteUses.usedAt })
         .from(inviteUses).innerJoin(invites, eq(invites.id, inviteUses.inviteId)).innerJoin(lists, eq(lists.id, invites.listId))
         .where(eq(inviteUses.userId, userId)).all()

@@ -12,6 +12,8 @@ export interface WishPending {
   price?: WishView['price']
   gone?: boolean
   unlinked?: number[]
+  hideOwners?: boolean
+  listsShown?: boolean
   notesGone?: string[]
   notesAdded?: BuyerWish['notes']
   notesEdited?: Reworded[]
@@ -75,6 +77,11 @@ function overlayWish(wish: WishView, pending: WishPending): WishView {
     }
     shown.sharedWith = sharedWith
     shown.coOwners = shown.coOwners.filter(other => !pending.unlinked!.includes(other.id))
+  }
+  if (shown.role === 'owner' && has(pending, 'hideOwners')) shown.hideOwners = pending.hideOwners!
+  if (shown.role === 'owner' && has(pending, 'listsShown')) {
+    shown.listsShown = pending.listsShown!
+    shown.alsoOn = pending.listsShown ? shown.otherLists.map(list => list.title) : []
   }
   if (has(pending, 'image')) {
     shown.image = null

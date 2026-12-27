@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { OwnerWish } from '#shared/schemas/list'
-import type { WishSave } from '~/composables/useWishSave'
+import type { EditableWish } from '#shared/schemas/list'
+import type { WishSave } from '~/composables/useSaving'
 
-const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
+const props = defineProps<{ wish: EditableWish, saving: WishSave, removeBody?: string }>()
 
 const { t } = useI18n()
 const id = useId()
@@ -68,7 +68,6 @@ async function upload() {
 }
 
 const changes = injectListChanges()
-const { parse } = useApiError()
 let removing: Promise<unknown> = Promise.resolve()
 
 const confirm = useTemplateRef('confirm')
@@ -76,12 +75,12 @@ async function remove(from: HTMLElement) {
   if (busy.value) return
   if (!await confirm.value?.ask(from)) return
   error.value = ''
-  const done = changes.removeImage(props.wish.id)
+  const done = props.saving.removeImage()
   removing = done
   await nextTick()
   picture.value?.focus()
-  const failure = await done
-  if (failure !== null) error.value = parse(failure).message
+  const reason = await done
+  if (reason) error.value = reason
 }
 
 const picture = useTemplateRef<HTMLButtonElement>('picture')
@@ -142,6 +141,6 @@ function enlarge() {
       @change="onFile"
     >
     <p v-if="error" :id="errorId" class="inline-field-error" role="alert">{{ error }}</p>
-    <ConfirmDialog ref="confirm" :title="t('edit.pictureRemoveTitle')" :body="t('edit.pictureRemoveBody')" :confirm="t('edit.pictureRemove')" />
+    <ConfirmDialog ref="confirm" :title="t('edit.pictureRemoveTitle')" :body="removeBody ?? t('edit.pictureRemoveBody')" :confirm="t('edit.pictureRemove')" />
   </div>
 </template>

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { count, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { invites, inviteUses, listOwners, lists, notices, wishes } from '../server/db/schema'
-import { acceptInvite, COPY_LINK_DAYS, createInvite, getInviteView, INVITE_LINK_DAYS, listInviteLink, MAX_OPEN_INVITES } from '../server/domain/invites'
+import { friendships, invites, inviteUses, listOwners, lists, notices, wishes } from '../server/db/schema'
+import { acceptInvite, COPY_LINK_DAYS, createInvite, getInviteView, INVITE_LINK_DAYS, listInviteLink, MAX_OPEN_INVITES, sendInvite } from '../server/domain/invites'
 import { getListView } from '../server/domain/list-view'
 import { createList, deleteList, leaveList, listOwnedLists, ownedListId, relinkList } from '../server/domain/lists'
 import { listNotices } from '../server/domain/notices'
@@ -66,6 +66,7 @@ describe('a link that makes wishes joint', () => {
     expect(view).toEqual({
       kind: 'wishes',
       mode: 'linked',
+      hidden: false,
       state: 'open',
       from: 'Art',
       listTitle: 'Kerst',
@@ -168,7 +169,7 @@ describe('a link that makes wishes joint', () => {
     for (const [token, sharedWith] of [[A, []], [L, ['Art', 'Mom']]] as const) {
       const wish = wishIn(getListView(db, token, lot.id), game.id)
       expect(wish).toEqual(expect.objectContaining({ role: 'owner', mine: 0, gives: 1 }))
-      const { coOwners, sharedWith: named, ...rest } = ownerWishSchema.parse(wish)
+      const { coOwners, sharedWith: named, otherLists: _own, ...rest } = ownerWishSchema.parse(wish)
       expect(coOwners.map(owner => owner.name)).toEqual(['Art', 'Mom'])
       expect(named).toEqual(sharedWith)
       expect(JSON.stringify(rest)).not.toMatch(/Lot|Mom|Art/)
@@ -176,6 +177,24 @@ describe('a link that makes wishes joint', () => {
     expect(listNotices(db, art.id)).toHaveLength(1)
     expect(listNotices(db, mom.id)).toEqual([])
     expectOwnersSettled(db)
+  })
+
+  it('keeps a secret link secret, by link and sent to a friend', () => {
+    const { db, art, lot, mom, A, game, book, L } = setup()
+    const { invite } = createInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [game.id], hidden: true })
+    expect(getInviteView(db, invite, lot.id)).toMatchObject({ hidden: true })
+    acceptInvite(db, lot.id, invite, { list: L })
+    expect(wishIn(getListView(db, A, null), game.id)).toMatchObject({ sharedWith: [] })
+    expect(wishIn(getListView(db, L, mom.id), game.id)).toMatchObject({ sharedWith: [] })
+    expect(wishIn(getListView(db, A, art.id), game.id)).toMatchObject({ sharedWith: ['Lot'], hideOwners: true })
+
+    db.insert(friendships).values({ userLow: Math.min(art.id, lot.id), userHigh: Math.max(art.id, lot.id) }).run()
+    sendInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [book.id] }, [lot.id])
+    sendInvite(db, art.id, A, { kind: 'wishes', mode: 'linked', wishIds: [book.id], hidden: true }, [lot.id])
+    const [sent, ...more] = listNotices(db, lot.id).filter(notice => notice.kind === 'sent_linked')
+    expect(more, 'sending it again replaces the earlier one').toEqual([])
+    acceptInvite(db, lot.id, sent!.invite!, { list: L })
+    expect(wishIn(getListView(db, A, null), book.id)).toMatchObject({ sharedWith: [] })
   })
 
   it('skips a wish the accepter owns already, and names only what they took', () => {

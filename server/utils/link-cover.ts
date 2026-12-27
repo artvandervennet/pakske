@@ -130,11 +130,19 @@ export const COVER_WINDOW_MS = 10 * 60 * 1000
 export const COVER_BUDGET_MS = 6000
 
 export async function keepCover(db: Db, userId: number, token: string, wishId: number, address: string, cover: Cover): Promise<PublicWish | null> {
+  return saveCover(cover, (name) => {
+    const { wish, unused } = setWishCover(db, userId, token, wishId, address, name)
+    return { row: wish, unused }
+  })
+}
+
+/** Saves a cover's file and gives its name to `set`; the file goes again when that fails. */
+export async function saveCover<Row>(cover: Cover, set: (name: string) => { row: Row | null, unused: string[] }): Promise<Row | null> {
   const name = await saveUpload(cover.data, cover.ext)
   try {
-    const { wish, unused } = setWishCover(db, userId, token, wishId, address, name)
+    const { row, unused } = set(name)
     await removeUploads(unused)
-    return wish
+    return row
   }
   catch {
     await removeUpload(name).catch(() => {})
