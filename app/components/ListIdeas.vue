@@ -81,7 +81,6 @@ function toggle(id: number) {
         <h2 id="ideas-title" ref="heading" class="section-title" tabindex="-1">{{ t('ideas.title') }}</h2>
       </div>
       <div class="section-body">
-        <p class="muted thread-lead">{{ t('ideas.lead') }}</p>
         <!-- Always there, so the words are announced when they appear. -->
         <p class="visually-hidden" role="status">{{ status }}</p>
         <p v-if="error" class="form-message" role="alert">{{ error }}</p>

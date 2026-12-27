@@ -460,7 +460,6 @@
   },
   "ideas": {
     "title": "Your ideas",
-    "lead": "Only you see this. Tick what you’re giving, and it’s under “What you’re giving” too.",
     "add": "Add an idea",
     "new": "New idea, or paste a link",
     "amount": "{n} of them",
