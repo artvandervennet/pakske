@@ -5,13 +5,13 @@ The server decides this per wish, not per list. A wish's owners are in `wish_own
 | | The wish | Who bought how many | Notes |
 | --- | --- | --- | --- |
 | Visitor, not logged in | yes | no | no |
-| An owner of the wish | yes | only their own tick | no |
+| An owner of the wish | yes | no, except as in [What an owner got](#what-an-owner-got) | no |
 | Anyone else who is logged in | yes | yes, with names | yes |
 
 `getListView` in `server/domain/list-view.ts` builds a list for one viewer. It splits the wishes into the ones the viewer owns and the rest, and builds each kind with different code:
 
 - A visitor gets the wishes from `server/domain/public-wishes.ts`. That file only reads wishes and the list they are on.
-- An owner gets the same wishes and their own purchase. The purchases table is read for the viewer's own rows only.
+- An owner gets the same wishes and what they got of each themselves (`received`). The purchases table is read for the viewer's own rows only: someone who ticked a wish before it was theirs as well still gives it, and can withdraw that in the opened wish.
 - Anyone who owns neither the wish nor the list gets every purchase with name and number ("someone else" instead of the name when that buyer chose to give anonymously; the name never leaves the server), the notes, and the wishes that left the list after someone bought them. A note whose writer deleted their account stays, also as "someone else": the note no longer points at an account.
 
 A list whose only owner deletes their account is deleted with it, as if they had deleted it themselves (see below). A list from before that was so can still be live with no owners, until the daily purge deletes it: everyone who is logged in is a buyer on it, and nobody gets an owner's row, unless they share one of its wishes through a list of their own.
@@ -20,7 +20,7 @@ Every viewer sees who else a wish belongs to: a row on Art's list that he shares
 
 A wish with several owners:
 
-- Each owner sees only their own purchase. When Lotte ticks the board game she shares with Art, Art's page doesn't change. When there aren't enough left, the refusal is the same as on a wish of your own.
+- Each owner sees only what they checked off themselves. When Lotte checks off the board game she shares with Art, Art's page doesn't change. A gift whose day has passed appears for every owner.
 - Buyers see one shared state. Mom buying through Art's list and Sis buying through Lotte's list see the same total, the same names and the same notes.
 - A wish taken off a list stays on that list for the people who have a purchase on it, marked "Taken off the list", and for nobody else: someone who bought none of it no longer gets it, whoever else did. A buyer can lower or withdraw their own purchase there and write notes, but not buy more; once they withdraw it the wish is gone for them too. Thirty days after it left the list it is gone for them anyway (`keptForBuyers` in `shared/utils/kept-for-buyers.ts`), so a list someone tidies up after a birthday is a clean page again for the people who gave. The owner who deletes a wish or a list can skip those thirty days: every question that deletes says so and has a switch, "Gone for everyone right away" (`KeptForBuyers.vue`), which sends `clearForBuyers` with the delete and sets `list_wishes.cleared_at`. The question reads the same whether or not anyone bought anything, and the answer to the delete does too. Either way the purchase stays in the database and nobody is shown it. The same goes for the wishes of a deleted list, counted from the day it was deleted. The list's owners and the wish's owners never get that row.
 - Someone who stops owning a wish (by taking it off their list, leaving a list, being removed from one or being unlinked) is a buyer of it again wherever they can still open a list that shows it, and sees its purchases and notes there.
@@ -45,7 +45,7 @@ A list has a feed for a feed reader, at the list's address with `/feed.xml` behi
 
 Every request about a wish goes through a list link: the URL names the list's token, and the wish must be on that list now (`wishOnList` in `server/domain/placement.ts`). A wish's number alone gives no access. Lowering or withdrawing a purchase and writing a note also work on a wish that left the list; buying more there answers `wish_removed`. A few requests name no list. Deleting your own note and dismissing your own notice go by a random id, and only their owner gets anything but "not found". A share link goes by its own token.
 
-An owner can tick their own wish. Before every tick or higher number the site asks "If someone already got this for you, you might find out now."; unticking and lowering don't ask. When not enough are left, the owner reads "Someone already has this" or "There aren't that many left" and nothing is recorded. The server answers with a code only, so the refusal names nobody and gives no number. The owner's row never says how many are left, and its count and its + are always enabled.
+An owner checks off what they got, which is never refused and reads nothing about buyers but what the next section says. An owner can't be a buyer of their own wish: `setPurchase` answers `forbidden` before it looks at what anyone else ticked. The owner's row never says how many are left, and its count and its + are always enabled.
 
 Rules that keep an owner from finding out by a detour:
 
@@ -62,18 +62,32 @@ Rules that keep an owner from finding out by a detour:
 
 The home page shows someone what they give, per person it is for (`listGivenTo` in `server/domain/purchases.ts`). It holds what the lists on their page would show them of their own, and nothing else:
 
-- The purchases table is read for that person's own rows only, so what anyone else ticked can't change it, and an owner's home page says nothing about what was bought for them. A wish they own themselves is left out: that tick means "I have this".
+- The purchases table is read for that person's own rows only, so what anyone else ticked can't change it, and an owner's home page says nothing about what was bought for them. A wish they own themselves is left out.
 - A row links to a list that shows the wish, and only to one the person opened or that a friend shows them. A wish that no such list shows is left out, also when a list they never had the link of shows it. So what is on a list they took off their page is gone from the overview until they open that list again, and so is what is on a list that got a new link.
 - A wish that left its list stays in the overview, marked "Taken off the list", for as long as it stays on the list's page for its buyer, and goes at the same moment.
-- The mark that something is bought (`purchases.in_hand`) is the buyer's own note. `setInHand` writes their own row and leaves `updated_at` alone. `listGivenTo`, the copy of someone's own data, and `setPurchase` for the buyer's own row are the only code that read it, and no list selects it. So neither an owner nor another buyer learns whether something is bought yet.
+- The mark that something is bought (`purchases.in_hand`) is the buyer's own note. `setInHand` writes their own row and leaves `updated_at` alone, and `deliverGifts` sets it once the day to give has passed. `listGivenTo`, the copy of someone's own data, and `setPurchase` for the buyer's own row are the only code that read it, and no list selects it. So neither an owner nor another buyer learns whether something is bought yet.
 - What someone writes down themselves, for what is on no list (`own_gifts`), is read and written for that person alone (`server/domain/own-gifts.ts`, which never reads purchases or notes). The name a gift is for is words. The server never matches it to an account: the page puts the gift under a name the person already sees there, and someone with that name gets nothing from it, on their home page, their lists or in a notice.
 - Who someone still looks for a present for (`server/domain/to-find.ts`) is worked out for that person alone, from the lists on their own page, whom they drew themselves, and their own ticks and gifts, which the route hands in: the file reads no purchases or notes. The names they add (`to_find_names`) are words, never matched to an account. Taking someone off (`to_find_skips`) is kept for the one who did it and read for nobody else, so the person taken off never learns it. Only someone who is on that person's page, or whom they drew, can be taken off; any other id is "not found", whether the account exists or not. Whom they drew is on it like anyone else, with nothing that says so (`listDrawn`, which reads the viewer's own row of the draw). The page's answer names whom they took off, to that person alone, so they can be put back by name; the field that does it looks through those names and no other account. The answer doesn't say in which group someone was drawn.
 
 Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purchases or notes. Tests read the sources of the files behind wishes, lists, placements, sharing, undo, links and notices to keep it that way.
 
-`test/visibility.test.ts` builds two databases that differ only in what buyers, and the other owners of a joint wish, did. It checks that each owner and a visitor get identical results from both. An owner's own purchase is the one difference, and only that owner sees it.
+`test/visibility.test.ts` builds two databases that differ only in what buyers, and the other owners of a joint wish, did. It checks that each owner and a visitor get identical results from both. What an owner checked off is the one difference, and only that owner sees it. The same file checks a tick with a day on it: nothing changes up to and on that day, and one gift after it.
 
 One limit: an owner can register a second account and open their own list as a buyer. Nothing in the code can stop that.
+
+## What an owner got
+
+There are two ways in which an owner learns who gave something. Both are in `server/domain/purchases.ts`; `server/domain/received.ts` keeps the result (the table `received`) and never reads purchases or notes.
+
+**The day.** A buyer can say when they give a wish (`purchases.give_on`). From the day after, by the calendar in Brussels, `deliverGifts` writes down for every owner of the wish that they got it, on that day and from that person. It runs when a list, the home page, "Gekregen" or a copy of someone's data is asked for, and in the daily cleanup before the purge. It reads only ticks with a day that has passed, so up to and on the day itself, and for a tick without a day, the owner's page is the same as one where nobody ticked anything. `given_quantity` remembers what was shown, so a gift the owner takes off again doesn't come back. If the owner had checked the wish off already, that row is filled in and none is added.
+
+**Their own check.** `markReceived` saves today's date and fills in who had ticked the wish, when that is clear: there is one buyer, or as many were received as all of them give. Otherwise the giver is left open.
+
+- A buyer who gives without their name is never named, in either case. That includes whoever drew an owner in a Secret Santa. The answer to a check is then the same as when nobody had ticked the wish.
+- A buyer whose day is still to come isn't named by a check either.
+- Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only the two rules above limit it.
+
+What someone got is read and changed by that person alone. The giver is kept as an account (`from_user_id`), so their name goes when the account goes, or as a name the owner typed, which is never matched to an account. Buyers of a wish see how many its owners got, so nobody buys it again (`received` on a buyer's wish: the highest number among the owners). They don't see from whom, when, or the last day to use it. Another buyer doesn't see the day someone chose. A visitor sees none of it. The ids are random, like those of notes.
 
 ## Writing to the owners
 
