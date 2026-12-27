@@ -160,6 +160,39 @@ describe('how many one person gave', () => {
     expect(codeOf(() => change(id, { quantity: 3 }))).toBe('quantity_exceeded')
   })
 
+  it('is one gift when the same person is filled in twice, whatever the capitals', () => {
+    const { gifts, change, counts } = start(3, 3)
+    change(gifts()[0]!.id, { from: 'Oma', quantity: 2 })
+    const { id } = gifts().find(gift => gift.from === null)!
+    change(id, { from: 'oma' })
+    expect(counts()).toEqual([['oma', 3, 3]])
+    expect(gifts()[0]!.id).toBe(id)
+  })
+
+  it('stays apart when the day or the last day to use it differs, until those are the same', () => {
+    const { gifts, change, counts } = start(2, 2)
+    change(gifts()[0]!.id, { from: 'Oma', quantity: 1 })
+    const { id } = gifts().find(gift => gift.from === null)!
+    change(id, { useBy: '2027-06-01' })
+    change(id, { from: 'Oma' })
+    expect(counts()).toHaveLength(2)
+    change(id, { useBy: null, receivedOn: '2026-12-06' })
+    expect(counts()).toHaveLength(2)
+    change(id, { receivedOn: '2026-12-20' })
+    expect(counts()).toEqual([['Oma', 2, 2]])
+  })
+
+  it('is one gift too when their own tick arrives beside what was filled in', () => {
+    const { db, art, got, give, check, mom } = setup(3)
+    give(mom, 3, '2026-12-20')
+    check(3)
+    changeReceived(db, art.id, listReceived(db, art.id)[0]!.id, { from: 'Mom', quantity: 1 })
+    expect(got()).toHaveLength(2)
+    goTo('2026-12-21')
+    deliverGifts(db)
+    expect(got()).toEqual([['Mom', 3, '2026-12-20']])
+  })
+
   it('goes back to the wish when it is taken off, and only that', () => {
     const { db, art, token, wish, gifts, change } = start(3, 3)
     change(gifts()[0]!.id, { from: 'Oma', quantity: 2 })

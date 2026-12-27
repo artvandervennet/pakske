@@ -31,13 +31,15 @@ onBeforeUnmount(() => {
 
 const wrong = ref<'receivedOn' | 'useBy' | null>(null)
 
-const { names, load } = useGiverNames()
+const { names, load, used } = useGiverNames()
 onMounted(load)
 const from = ref(props.gift.from ?? '')
 watch(() => props.gift.from, name => (from.value = name ?? ''))
 function saveFrom() {
   const name = from.value.trim() || null
-  if (name !== props.gift.from) emit('save', { from: name })
+  if (name === props.gift.from) return
+  if (name) used(name)
+  emit('save', { from: name })
 }
 function pick(name: string) {
   from.value = name

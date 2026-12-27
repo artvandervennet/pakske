@@ -109,6 +109,31 @@ export function lowerReceived(db: Db, rows: Row[], count: number): void {
 }
 
 /**
+ * What one person gave of a wish on one day is one gift, however it was written down. A gift
+ * with another last day, or that was used already, stays apart. `keep` is the row someone is
+ * working in, which the others go into.
+ */
+function joinAlike(tx: Db, userId: number, wishId: number, keep?: string): void {
+  const rows = joined(tx).where(and(eq(received.userId, userId), eq(received.wishId, wishId))).orderBy(...newest).all()
+    .flatMap(({ row, name }) => {
+      const from = name ?? row.fromName
+      return from === null ? [] : [{ row, key: JSON.stringify([plain(from), row.receivedOn, row.useBy, row.usedAt !== null]) }]
+    })
+  for (const alike of Map.groupBy(rows, one => one.key).values()) {
+    if (alike.length < 2) continue
+    const all = alike.map(({ row }) => row)
+    const kept = all.find(row => row.id === keep) ?? all.at(-1)!
+    const account = kept.fromUserId ?? all.find(row => row.fromUserId !== null)?.fromUserId ?? null
+    tx.delete(received).where(inArray(received.id, all.filter(row => row !== kept).map(row => row.id))).run()
+    tx.update(received).set({
+      quantity: all.reduce((sum, row) => sum + row.quantity, 0),
+      byDate: all.some(row => row.byDate),
+      ...(account === null ? {} : { fromUserId: account, fromName: null }),
+    }).where(eq(received.id, kept.id)).run()
+  }
+}
+
+/**
  * The giver's day has passed. What the owner already checked off is this gift, if they left open
  * who it was from or named this giver, so that row is filled in and none is added. An owner who
  * has all they asked for keeps it as they wrote it. A giver without a name fills in the day alone.
@@ -129,7 +154,7 @@ export function receiveGiven(
 
   let left = gift.quantity
   for (const row of [...known.filter(theirs), ...known.filter(open)]) {
-    if (left <= 0) return
+    if (left <= 0) break
     const filled = { ...from, receivedOn: row.receivedOn ?? day, byDate: true }
     if (row.quantity <= left) {
       db.update(received).set(filled).where(eq(received.id, row.id)).run()
@@ -142,6 +167,7 @@ export function receiveGiven(
   }
   if (wish.quantity !== null) left = Math.min(left, wish.quantity - have)
   if (left > 0) insertReceived(db, { userId: owner, wishId: wish.id, title: wish.title, quantity: left, receivedOn: day, byDate: true, ...from })
+  joinAlike(db, owner, wish.id)
 }
 
 /** Someone who is unlinked goes on with a copy of the wish: what they got goes along. */
@@ -182,6 +208,7 @@ export function changeReceived(db: Db, userId: number, id: string, change: Recei
     if (change.useBy !== undefined) set.useBy = change.useBy
     if (change.used !== undefined) set.usedAt = change.used ? row.usedAt ?? now : null
     if (Object.keys(set).length > 0) tx.update(received).set(set).where(eq(received.id, id)).run()
+    if (row.wishId !== null) joinAlike(tx, userId, row.wishId, id)
   }, { behavior: 'immediate' })
 }
 
