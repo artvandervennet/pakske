@@ -1294,10 +1294,10 @@ async function addSection() {
       <p id="list-leave-text">{{ t('list.leaveBody', { names: otherOwners }) }}</p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
         </artui-button>
         <artui-button>
-          <button value="leave">{{ t('list.leaveConfirm') }}</button>
+          <button type="submit" value="leave">{{ t('list.leaveConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>
@@ -1307,10 +1307,10 @@ async function addSection() {
       <p id="remove-owner-text">{{ t('list.removeOwnerBody', { name: leaving?.name ?? '' }) }}</p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button value="remove">{{ t('list.removeOwnerConfirm') }}</button>
+          <button type="submit" value="remove">{{ t('list.removeOwnerConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>
@@ -1324,10 +1324,10 @@ async function addSection() {
       <KeptForBuyers v-model="clearForBuyers" :several="selected.size > 1" />
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button value="delete">{{ t('listEdit.deleteConfirm') }}</button>
+          <button type="submit" value="delete">{{ t('listEdit.deleteConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>
@@ -1342,10 +1342,10 @@ async function addSection() {
       </p>
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
         </artui-button>
         <artui-button>
-          <button value="relink">{{ t('list.newLinkConfirm') }}</button>
+          <button type="submit" value="relink">{{ t('list.newLinkConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>
@@ -1356,10 +1356,10 @@ async function addSection() {
       <KeptForBuyers v-model="clearForBuyers" several />
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button value="delete">{{ t('list.deleteConfirm') }}</button>
+          <button type="submit" value="delete">{{ t('list.deleteConfirm') }}</button>
         </artui-button>
       </form>
     </dialog>

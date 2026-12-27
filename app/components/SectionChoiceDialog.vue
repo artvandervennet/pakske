@@ -118,10 +118,10 @@ defineExpose({ ask })
     </fieldset>
     <form method="dialog" class="actions" @submit="onSubmit">
       <artui-button>
-        <button data-variant="secondary" value="cancel">{{ t('listEdit.deleteCancel') }}</button>
+        <button data-variant="secondary" type="submit" value="cancel">{{ t('listEdit.deleteCancel') }}</button>
       </artui-button>
       <artui-button>
-        <button value="put">{{ t('listEdit.putConfirm') }}</button>
+        <button type="submit" value="put">{{ t('listEdit.putConfirm') }}</button>
       </artui-button>
     </form>
   </dialog>

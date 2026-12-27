@@ -293,10 +293,10 @@ async function onDeleteClose() {
       <KeptForBuyers v-if="deletesSome" v-model="clearForBuyers" several />
       <form method="dialog" class="actions">
         <artui-button>
-          <button data-variant="secondary" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
+          <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('list.deleteCancel') }}</button>
         </artui-button>
         <artui-button :class="{ danger: deleteWords.danger }">
-          <button value="delete">{{ deleteWords.confirm }}</button>
+          <button type="submit" value="delete">{{ deleteWords.confirm }}</button>
         </artui-button>
       </form>
     </dialog>

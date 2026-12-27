@@ -107,10 +107,10 @@ function onDeleteClose() {
     <p :id="`${id}-unlink-text`">{{ t('unlink.body', { name: unlinking?.name ?? '' }) }}</p>
     <form method="dialog" class="actions">
       <artui-button>
-        <button data-variant="secondary" value="cancel" autofocus>{{ t('unlink.cancel') }}</button>
+        <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('unlink.cancel') }}</button>
       </artui-button>
       <artui-button>
-        <button value="unlink">{{ t('unlink.confirm') }}</button>
+        <button type="submit" value="unlink">{{ t('unlink.confirm') }}</button>
       </artui-button>
     </form>
   </dialog>
@@ -121,10 +121,10 @@ function onDeleteClose() {
     <KeptForBuyers v-model="clearForBuyers" />
     <form method="dialog" class="actions">
       <artui-button>
-        <button data-variant="secondary" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
+        <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
       </artui-button>
       <artui-button class="danger">
-        <button value="delete">{{ t('listEdit.deleteConfirm') }}</button>
+        <button type="submit" value="delete">{{ t('listEdit.deleteConfirm') }}</button>
       </artui-button>
     </form>
   </dialog>

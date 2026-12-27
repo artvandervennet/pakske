@@ -33,10 +33,10 @@ defineExpose({ ask })
     <p id="tick-warning-text">{{ t('tick.warning') }}</p>
     <form method="dialog" class="actions">
       <artui-button>
-        <button data-variant="secondary" value="cancel" autofocus>{{ t('tick.cancel') }}</button>
+        <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('tick.cancel') }}</button>
       </artui-button>
       <artui-button>
-        <button value="continue">{{ t('tick.continue') }}</button>
+        <button type="submit" value="continue">{{ t('tick.continue') }}</button>
       </artui-button>
     </form>
   </dialog>

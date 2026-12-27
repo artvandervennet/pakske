@@ -74,7 +74,7 @@ Gesso is installed from git, pinned to a tag in `package.json`. It has no elemen
 Things to know when changing the UI:
 
 - artui's elements need the DOM, so their `*-element` files are only imported in `app/plugins/artui.client.ts`. The server sends plain HTML and the elements upgrade it.
-- A real button is `<artui-button><button data-variant="secondary" data-size="s">`. A link that looks like one is the link itself: `<NuxtLink class="button" data-variant="…">`.
+- A real button is `<artui-button><button data-variant="secondary" data-size="s">`. Always give it a `type`: artui makes a button without one `type="button"`, and in a dialog's `<form method="dialog">` that button closes nothing, so those are `type="submit"` (`test/dialog-buttons.test.ts` checks). A link that looks like one is the link itself: `<NuxtLink class="button" data-variant="…">`.
 - The paint is classes from Gesso's `decor.css`: `<span class="stroke">`, `<span class="tape">`, `<span class="drip">`, `<span class="splatter">`, `<p class="signature">`.
 - Every page starts with a band in the deep paint (`PageHead.vue`, or the hero on the home page). The header (`AppHeader.vue`) is a `<header class="header">` around an `<artui-nav>`; Gesso's `paintHeader` takes its paint from the band above the one in view, and is started when the header mounts and stopped when it leaves.
 - The password field uses artui's Vue `Password` component, not the bare element: it renders the eye button on the server too, so the page hydrates without a mismatch.
