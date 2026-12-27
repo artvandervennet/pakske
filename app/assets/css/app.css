@@ -369,6 +369,8 @@
   justify-content: center;
   inline-size: 2.75rem;
 }
+/* It passes over the rows between, whose words would show through it. */
+.wish-row[data-gliding] { position: relative; z-index: 2; background: var(--surface); }
 .wish-list .quick-add { --quick-add-plus: 3rem; min-block-size: 4rem; }
 .wish-toggle {
   all: unset;

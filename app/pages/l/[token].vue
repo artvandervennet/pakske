@@ -496,14 +496,52 @@ const blocks = computed(() => editing.value || edit.orderPending.value
 // under the hand; the same goes for the way back.
 const isGot = (wish: WishView) => list.value.viewerOwnsList && wish.role === 'owner' && isCheckedOff(wish)
 const filed = reactive(new Set(wishes.value.filter(isGot).map(wish => wish.id)))
-const toFile = computed(() => wishes.value.filter(wish => filed.has(wish.id) !== isGot(wish) && !open.has(wish.id)).map(wish => wish.id))
+const toFile = computed(() => wishes.value.filter(wish => isGot(wish) && !filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
+const toReturn = computed(() => wishes.value.filter(wish => !isGot(wish) && filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
 const LANDING = 1100
 let filing: ReturnType<typeof setTimeout> | undefined
 watch(() => toFile.value.join(), (ids) => {
   clearTimeout(filing)
   if (ids) filing = setTimeout(fileGot, LANDING)
 })
-onBeforeUnmount(() => clearTimeout(filing))
+// On the way back there is no check to watch land, so it goes at once.
+const RETRY = 50
+let returning: ReturnType<typeof setTimeout> | undefined
+watch(() => toReturn.value.join(), (ids) => {
+  clearTimeout(returning)
+  if (ids) returnWishes()
+}, { flush: 'post' })
+onBeforeUnmount(() => {
+  clearTimeout(filing)
+  clearTimeout(returning)
+})
+const focusedRow = () => document.activeElement?.closest('.wish-row')?.id
+function focusMoved(row: string | undefined) {
+  if (!row || (document.activeElement && document.activeElement !== document.body)) return
+  const box = document.querySelector<HTMLElement>(`#${row}`)
+  ;(box?.checkVisibility() ? box.querySelector<HTMLElement>('.wish-tick :is(input, button)') : document.querySelector<HTMLElement>('.wish-group.got-group .wish-group-fold'))?.focus({ preventScroll: true })
+}
+async function returnWishes() {
+  if (!changes.idle()) {
+    returning = setTimeout(returnWishes, RETRY)
+    return
+  }
+  const ids = toReturn.value
+  const focused = focusedRow()
+  const change = async () => {
+    for (const id of ids) filed.delete(id)
+    await nextTick()
+    focusMoved(focused)
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+  const moved = new Set(ids.map(id => `wish-${id}`))
+  await glide({
+    elements: () => [...document.querySelectorAll<HTMLElement>('.wish-lists :is(.wish-row, .wish-add, .wish-group-head), .wish-import')],
+    keyOf: element => element.dataset.orderKey ?? `${element.classList[0]} ${element.closest('.wish-group')?.querySelector<HTMLElement>('.wish-group-head')?.dataset.orderKey ?? ''}`,
+    change,
+    lifted: key => moved.has(key),
+  })
+}
 async function fileGot() {
   // A row that moves is made anew, and its tick with it: not while a press is on its way.
   if (!changes.idle()) {
@@ -511,7 +549,7 @@ async function fileGot() {
     return
   }
   const ids = toFile.value
-  const focused = document.activeElement?.closest('.wish-row')?.id
+  const focused = focusedRow()
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!still) {
     await Promise.all(ids.map((id) => {
@@ -524,16 +562,10 @@ async function fileGot() {
       ).finished.catch(() => {})
     }))
   }
-  for (const id of ids) {
-    const wish = wishes.value.find(one => one.id === id)
-    if (wish && isGot(wish)) filed.add(id)
-    else filed.delete(id)
-  }
+  // Unchecked while it folded away: then it stays.
+  for (const id of ids) if (wishes.value.some(wish => wish.id === id && isGot(wish))) filed.add(id)
   await nextTick()
-  if (focused && (!document.activeElement || document.activeElement === document.body)) {
-    const box = document.querySelector<HTMLElement>(`#${focused}`)
-    ;(box?.checkVisibility() ? box.querySelector<HTMLElement>('.wish-tick :is(input, button)') : document.querySelector<HTMLElement>('.wish-group.got-group .wish-group-fold'))?.focus({ preventScroll: true })
-  }
+  focusMoved(focused)
 }
 
 const laidOut = computed(() => editing.value || edit.orderPending.value
