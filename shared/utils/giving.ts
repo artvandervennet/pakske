@@ -1,4 +1,4 @@
-import type { GivenGroup, GivenWish, GivingGroup, OwnGift, ToFindPerson } from '../schemas/list'
+import type { GivenGroup, GivenIdea, GivenWish, GivingGroup, OwnGift, ToFindPerson } from '../schemas/list'
 
 /** A name as it is compared: without capitals, accents or the spaces around it. */
 export const plain = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
@@ -9,8 +9,8 @@ export const plain = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, 
  * and accents, and under a group of its own after the others when they don't. The match is on
  * the words alone: it is the giver's own page, and nothing is looked up for it.
  */
-export function withOwnGifts(groups: GivenGroup[], gifts: OwnGift[]): GivingGroup[] {
-  const all: GivingGroup[] = groups.map(group => ({ ...group, own: [] }))
+export function withOwnGifts(groups: (GivenGroup & { ideas?: GivenIdea[] })[], gifts: OwnGift[]): GivingGroup[] {
+  const all: GivingGroup[] = groups.map(group => ({ ...group, own: [], ideas: group.ideas ?? [] }))
   const byName = new Map<string, GivingGroup>()
   for (const group of all) {
     if (group.names.length === 1 && !byName.has(plain(group.names[0]!))) byName.set(plain(group.names[0]!), group)
@@ -19,7 +19,7 @@ export function withOwnGifts(groups: GivenGroup[], gifts: OwnGift[]): GivingGrou
     const key = plain(gift.forName)
     let group = byName.get(key)
     if (!group) {
-      group = { names: [gift.forName], wishes: [], own: [] }
+      group = { names: [gift.forName], wishes: [], own: [], ideas: [] }
       byName.set(key, group)
       all.push(group)
     }
@@ -39,6 +39,7 @@ export interface GivingLine {
   total: number
   wishes: GivenWish[]
   own: OwnGift[]
+  ideas: GivenIdea[]
   /** Set while there is nothing for them: the account with its lists, or the name that was added. */
   person: ToFindPerson | null
   /**
@@ -81,13 +82,13 @@ export function givingLines(given: GivingGroup[], people: ToFindPerson[], held?:
       const base = baseOf(group.names)
       const count = (nth.get(base) ?? 0) + 1
       nth.set(base, count)
-      const gifts = [...group.wishes, ...group.own]
+      const gifts = [...group.wishes, ...group.ideas, ...group.own]
       const bought = gifts.filter(gift => gift.inHand).length
       // Nothing left is nothing yet, not "everything bought".
       const state: GivingState = gifts.length === 0 ? 'nothing' : bought === gifts.length ? 'bought' : 'toBuy'
       // What is written down goes to the first group for that one name: `withOwnGifts`.
       const noteFor = group.names.length === 1 && count === 1 ? group.names[0]! : null
-      return { key: free(count === 1 ? base : `${base}~${count}`), names: group.names, state, bought, total: gifts.length, wishes: group.wishes, own: group.own, person: null, noteFor }
+      return { key: free(count === 1 ? base : `${base}~${count}`), names: group.names, state, bought, total: gifts.length, wishes: group.wishes, own: group.own, ideas: group.ideas, person: null, noteFor }
     }),
     ...people.map((person) => {
       const base = baseOf([person.name])
@@ -100,6 +101,7 @@ export function givingLines(given: GivingGroup[], people: ToFindPerson[], held?:
         total: 0,
         wishes: [],
         own: [],
+        ideas: [],
         person,
         noteFor: alone ? person.name : null,
       }

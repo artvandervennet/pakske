@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OwnerWish } from '#shared/schemas/list'
-import type { WishSave } from '~/composables/useWishSave'
+import type { WishSave } from '~/composables/useSaving'
 import type { WishTickState } from '~/composables/useWishTick'
 
 const props = defineProps<{ wish: OwnerWish, saving: WishSave, tick: WishTickState, canDelete: boolean }>()

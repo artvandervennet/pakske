@@ -170,6 +170,33 @@ req mom PUT "/api/home/gifts/$GIFT" '{"inHand":false}'; check "mom says she hasn
 req mom DELETE "/api/home/gifts/$GIFT"; check "… and deletes it" 204
 req mom PUT "/api/home/given/$SOCKS" '{"inHand":false}'; check "mom takes the mark off the socks" 204
 
+echo "── ideas on someone else's list, for their writer alone"
+req mom POST "/api/lists/$TOKEN/ideas" '{"title":"Geheim plan"}'; check "mom adds an idea to art's list" 201; IDEA=$(json .id)
+req mom PATCH "/api/lists/$TOKEN/ideas/$IDEA" '{"description":"Samen naar zee","quantity":2,"price":{"cents":1999,"currency":"EUR"}}'; check "… and says more about it" 200
+upload mom "/api/lists/$TOKEN/ideas/$IDEA/image" "$TMP/pic.png"; check "… with a photo" 200; IDEAPIC=$(json .image)
+req mom GET "$IDEAPIC"; check "she gets the photo" 200
+if curl -s -D - -o /dev/null -b "$TMP/mom.jar" "$BASE$IDEAPIC" | grep -qi '^cache-control:.*no-store'; then ok "… which no browser keeps"; else bad "the photo of an idea may be kept"; fi
+for who in art sis anon; do
+  req $who GET "/api/lists/$TOKEN"; check "$who opens the list" 200; lacks "… and reads nothing of the idea" "Geheim plan"
+  want=404; [ $who = anon ] && want=401
+  req $who GET "$IDEAPIC"; check "… nor gets its photo" $want
+  [ $who = art ] && want=403
+  req $who PATCH "/api/lists/$TOKEN/ideas/$IDEA" '{"title":"X"}'; check "… nor changes it" $want
+  req $who PUT "/api/lists/$TOKEN/ideas/$IDEA/giving" '{"giving":true}'; check "… nor ticks it" $want
+  req $who DELETE "/api/lists/$TOKEN/ideas/$IDEA"; check "… nor deletes it" $want
+done
+req sis GET "/api/lists/$TOKEN"; same "sis has no ideas of her own there" ".ideas.length" 0
+req art GET "/api/lists/$TOKEN"; same "art's answer has no such field" ".ideas" undefined
+req art POST "/api/lists/$TOKEN/ideas" '{"title":"X"}'; check "art adds no idea to his own list" 403
+status_of "/l/$TOKEN/feed.xml"; check "the list's feed answers" 200; lacks "… with nothing of the idea" "Geheim plan"
+req mom PUT "/api/home/ideas/$IDEA" '{"inHand":true}'; check "what isn't ticked can't be marked as bought" 404
+req mom PUT "/api/lists/$TOKEN/ideas/$IDEA/giving" '{"giving":true}'; check "mom ticks it" 204
+req mom PUT "/api/home/ideas/$IDEA" '{"inHand":true}'; check "… and has bought it" 204
+req sis PUT "/api/home/ideas/$IDEA" '{"inHand":false}'; check "… which sis cannot change" 404
+req mom GET /api/home; same "it is on her home page, under art" ".given[0].ideas.map(i=>i.title+' '+i.inHand).join(', ')" "Geheim plan true"
+req mom DELETE "/api/lists/$TOKEN/ideas/$IDEA"; check "mom deletes it" 204
+req mom GET "$IDEAPIC"; check "… and the photo is gone" 404
+
 echo "── who someone still looks for a present for"
 req mom POST /api/home/to-find/names '{"name":"Oma"}'; check "mom adds a name of her own" 201; NAME=$(json .id)
 req mom POST /api/home/to-find/names '{"name":" oma "}'; same "… which is kept once, whatever the capitals" ".id" "$NAME"

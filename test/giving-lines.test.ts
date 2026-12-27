@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import type { GivenWish, GivingGroup, OwnGift, ToFindPerson } from '../shared/schemas/list'
+import type { GivenIdea, GivenWish, GivingGroup, OwnGift, ToFindPerson } from '../shared/schemas/list'
 import { givingLines, givingProgress, lineNamed, type GivingState } from '../shared/utils/giving'
 
 let next = 1
 const wish = (inHand: boolean): GivenWish => ({ id: next++, title: 'Wens', image: null, mine: 1, inHand, quantity: 1, token: 'tok', listTitle: 'Lijst', removed: false })
 const gift = (forName: string, inHand: boolean): OwnGift => ({ id: next++, title: 'Cadeau', forName, inHand })
-const group = (names: string[], wishes: GivenWish[] = [], own: OwnGift[] = []): GivingGroup => ({ names, wishes, own })
+const group = (names: string[], wishes: GivenWish[] = [], own: OwnGift[] = [], ideas: GivenIdea[] = []): GivingGroup => ({ names, wishes, own, ideas })
+const idea = (inHand: boolean): GivenIdea => ({ id: next++, title: 'Idee', image: null, quantity: 1, inHand, token: 'tok', listTitle: 'Lijst', listDeleted: false })
 const person = (id: number, name: string): ToFindPerson => ({ kind: 'person', id, name, lists: [{ token: `t${id}`, title: 'Verlanglijst' }] })
 const typed = (id: number, name: string): ToFindPerson => ({ kind: 'name', id, name })
 const keys = (lines: { key: string }[]) => lines.map(line => line.key)
 
 describe('the people someone gives to, a line each', () => {
+  it('counts an idea like any other gift', () => {
+    expect(givingLines([group(['Mama'], [wish(true)], [], [idea(false)])], [])[0]).toMatchObject({ state: 'toBuy', bought: 1, total: 2 })
+    expect(givingLines([group(['Mama'], [], [], [idea(true)])], [])[0]).toMatchObject({ state: 'bought', bought: 1, total: 1 })
+  })
+
   it('has who has nothing first, then who has something to buy, then who is done, by name in each', () => {
     const given = [
       group(['Papa'], [wish(true)]),

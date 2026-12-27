@@ -458,6 +458,18 @@
     "removed": "Dit staat niet meer op de lijst. Meer geven kan niet meer, minder wel.",
     "goneFromList": "“{title}” bestaat niet meer en staat niet meer op de lijst."
   },
+  "ideas": {
+    "title": "Jouw ideeën",
+    "lead": "Alleen jij ziet dit. Vink aan wat je geeft, dan staat het ook bij “Wat je geeft”.",
+    "add": "Een idee toevoegen",
+    "new": "Nieuw idee, of plak een link",
+    "amount": "{n} stuks",
+    "given": "Jouw idee",
+    "deleteTitle": "“{title}” verwijderen?",
+    "deleteBody": "Je idee verdwijnt. Dat kun je niet ongedaan maken.",
+    "deleted": "“{title}” is verwijderd.",
+    "pictureRemoveBody": "Ze verdwijnt van je idee."
+  },
   "notes": {
     "title": "Notities",
     "label": "Notitie voor de anderen",
@@ -853,6 +865,7 @@
       "currency": "Elke prijs zie je in je eigen munt: euro, of de munt die je in je instellingen kiest. Een prijs in een andere munt wordt omgerekend tegen de koers van de dag van de Europese Centrale Bank; in de geopende wens staat ook de prijs zoals de eigenaar hem zette.",
       "anonymous": "Met “Anoniem geven” zien de anderen niet dat jij het bent. In je instellingen maak je dat de standaard.",
       "notes": "Bij een wens schrijf je een notitie voor de andere gevers, om bijvoorbeeld samen te leggen. De eigenaars van de lijst zien die niet.",
+      "ideas": "Heb je zelf een idee dat niet op de lijst staat, dan zet je het onder “Jouw ideeën” op die lijst, met een link, een prijs of een foto. Alleen jij ziet het.",
       "message": "Een vraag voor de eigenaars schrijf je onderaan hun lijst. Zij zien niet van wie het bericht komt.",
       "overview": "Op de beginpagina staat onder “Wat je geeft” voor wie je iets geeft, een regel per persoon. Open een regel om aan te vinken wat je al kocht, of om te noteren wat je geeft dat op geen lijst staat. Bovenaan staat voor wie je nog niets hebt: wie een lijst op je pagina heeft of wie je trok, en de namen die je zelf toevoegt. Alleen jij ziet dat."
     },
@@ -884,7 +897,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "Wat deze site over je bewaart, wie het te zien krijgt en hoe je het weer weghaalt.",
-    "updated": "Laatst gewijzigd op 10 december 2026.",
+    "updated": "Laatst gewijzigd op 27 december 2026.",
     "who": {
       "title": "Wie je gegevens bewaart",
       "named": "{operator} beheert deze site, beslist wat er gebeurt met wat je erop zet, en is daar verantwoordelijk voor.",
@@ -897,7 +910,7 @@
       "intro": "Wat je er zelf op zet, en het weinige dat de site nodig heeft om te werken:",
       "account": "Je account: je naam, je e-mailadres, je profielfoto als je er een kiest, en wanneer je het maakte. Log je in met Google, dan ook het nummer waaronder Google je account kent.",
       "lists": "Je lijsten en wensen: titels, de notitie bij een lijst, de namen van groepen, beschrijvingen, links en foto’s.",
-      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde.",
+      "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde. Ook je eigen ideeën bij andermans lijst: wat het is, met de beschrijving, links, prijs en foto die je erbij zet, of je het geeft en of je het al kocht.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
       "sharing": "De links die je maakte om wensen of een lijst te delen, de links die je gebruikte, en de meldingen over wie een wens of een lijst met je deelt.",
@@ -914,6 +927,7 @@
       "feed": "Elke lijst heeft op haar link een feed, voor een feedlezer: de naam en de notitie van de lijst, en elke wens erop met beschrijving, links, foto en groep, zoals een bezoeker zonder account ze ziet. Er staat niet in wie wat geeft. Een lezer houdt bij wat hij ophaalde, ook nadat een wens van de lijst is gehaald, en een lezer die als dienst draait haalt de link van de lijst op vanaf zijn eigen servers. Met een nieuwe link stopt ook de feed.",
       "buyers": "Wie ingelogd is, ziet bij andermans wensen wie wat geeft, met naam en notities. Geef je anoniem, dan staat er “Iemand anders” waar je naam zou staan.",
       "owners": "De eigenaars van een wens zien nooit wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is.",
+      "ideas": "Een idee dat je bij andermans lijst zet, toont de site alleen aan jou: niet aan de eigenaars, en niet aan de andere gevers. Ook de foto ervan opent voor niemand anders. Het staat wel in de database.",
       "messages": "Schrijf je naar de eigenaars van een lijst, dan lezen zij dat zonder je naam: de site zegt hun nooit wie het schreef. Wie het schreef, staat wel in de database, en je eigen woorden kunnen je verraden. Hun antwoord komt met hun naam.",
       "picture": "De foto van een wens heeft een eigen, willekeurig adres. Wie dat adres heeft, kan de foto openen.",
       "hidden": "Anderen zien je e-mailadres nooit. Geen pagina toont de accounts of andermans lijsten. Zoekmachines mogen alleen de pagina’s over de site zelf opnemen, zoals deze; alle andere pagina’s vragen hun weg te blijven. Niemand ziet wie zijn lijst opende, op één geval na: opent een vriend je lijst via de link, dan zie je bij je vrienden dat die hem heeft.",
@@ -951,7 +965,7 @@
       "until": "Tot je het weghaalt. Je lijsten, wensen, vinkjes, notities en berichten wijzig en verwijder je zelf, en je account verwijder je bij Instellingen.",
       "account": "Verwijder je je account, dan verdwijnt het hier en bij Firebase, met je naam, je e-mailadres en je profielfoto, de lijsten die alleen van jou zijn, wat je aanvinkte op de lijsten van anderen, je bezochte lijsten, je vrienden en verzoeken, je links, je meldingen en je plaats in elke Secret Santa-groep. Waren de namen daar al getrokken, dan krijgt wie jouw naam trok de naam die jij had.",
       "stays": "Een lijst die je met iemand deelt, blijft van die persoon, met de wensen erop. Ook je notities op de lijsten van anderen blijven staan, met “Iemand anders” waar je naam stond. Dat geldt ook voor wat je aan de eigenaars van een lijst schreef, waar je naam nooit bij stond. Beide verdwijnen wanneer die wens of lijst gewist wordt; verwijder ze eerst als je ze eerder weg wilt. Een account dat je later maakt, ook met hetzelfde e-mailadres, krijgt hier niets van.",
-      "deleted": "Een verwijderde lijst of wens wordt eerst alleen als verwijderd gemarkeerd. Wie een wens van jou had aangevinkt, ziet die wens nog 30 dagen, met je naam zolang je account bestaat. Niemand anders ziet hem. Na die 30 dagen wist de server hem uit de database, met zijn foto en met wat erbij aangevinkt en geschreven is. Bij het verwijderen kun je kiezen dat hij voor de kopers meteen weg is; de server wist hem ook dan na de 30 dagen. Met de lijsten van een verwijderd account gaat het net zo.",
+      "deleted": "Een verwijderde lijst of wens wordt eerst alleen als verwijderd gemarkeerd. Wie een wens van jou had aangevinkt, ziet die wens nog 30 dagen, met je naam zolang je account bestaat. Niemand anders ziet hem. Na die 30 dagen wist de server hem uit de database, met zijn foto en met wat erbij aangevinkt en geschreven is. Bij het verwijderen kun je kiezen dat hij voor de kopers meteen weg is; de server wist hem ook dan na de 30 dagen. Met de lijsten van een verwijderd account gaat het net zo. Verwijdert iemand een lijst, dan verdwijnen je ideeën erbij na 30 dagen mee.",
       "links": "Een link om wensen of een lijst te delen, of om vrienden te worden, wordt gewist 30 dagen nadat hij opgebruikt of verlopen is.",
       "erase": "Bleef er iets van een verwijderd account staan en wil je het weg, vraag dan aan wie de site beheert om het te wissen.",
       "backups": "Wie de site beheert, kan back-ups maken. Wat je verwijderde, blijft in een back-up staan tot die vervangen is.",
@@ -1093,6 +1107,7 @@
     "section_limit": "Een lijst kan hoogstens 30 groepen hebben.",
     "note_limit": "Deze wens heeft te veel notities. Verwijder eerst een van je eigen notities.",
     "gift_limit": "Meer kun je hier niet noteren. Verwijder eerst iets dat je zelf noteerde.",
+    "idea_limit": "Meer ideeën kun je bij deze lijst niet zetten. Verwijder er eerst een.",
     "person_limit": "Meer namen kun je hier niet toevoegen. Haal er eerst een weg.",
     "message_limit": "Hier passen geen berichten meer bij. Verwijder eerst een van je eigen berichten.",
     "wrong_password": "Je huidige wachtwoord klopt niet.",

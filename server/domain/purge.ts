@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull, lte, notExists, or, sql } from 'drizzle-orm'
 import { KEPT_FOR_BUYERS_DAYS } from '../../shared/utils/kept-for-buyers'
 import type { Db } from '../db/client'
-import { friendLinks, invites, linkChanges, listOwners, lists, listWishes, users, wishLinks, wishes } from '../db/schema'
+import { friendLinks, ideas, invites, linkChanges, listOwners, lists, listWishes, users, wishLinks, wishes } from '../db/schema'
 import { removeList } from './lists'
 import { unusedImages } from './undo'
 
@@ -18,6 +18,12 @@ export function purge(db: Db, now = new Date()): { unused: string[] } {
     for (const { id } of nobodys) removeList(tx, id)
 
     const kept = new Date(now.getTime() - KEPT_FOR_BUYERS_DAYS * DAY)
+    // An idea goes with its list, and nothing else points at its photo.
+    const ideaPictures = tx.select({ file: ideas.imageFile }).from(ideas)
+      .innerJoin(lists, eq(lists.id, ideas.listId))
+      .where(and(lte(lists.deletedAt, kept), isNotNull(ideas.imageFile)))
+      .all()
+      .map(row => row.file!)
     tx.delete(lists).where(lte(lists.deletedAt, kept)).run()
 
     const placed = tx.select({ one: sql`1` }).from(listWishes).where(eq(listWishes.wishId, wishes.id))
@@ -36,7 +42,7 @@ export function purge(db: Db, now = new Date()): { unused: string[] } {
     tx.delete(invites).where(or(lte(invites.expiresAt, closed), lte(invites.usedAt, closed))).run()
     tx.delete(friendLinks).where(or(lte(friendLinks.expiresAt, closed), lte(friendLinks.usedAt, closed))).run()
 
-    return { unused: unusedImages(tx, [...pictures, ...remembered]) }
+    return { unused: [...ideaPictures, ...unusedImages(tx, [...pictures, ...remembered])] }
   }, { behavior: 'immediate' })
 }
 
@@ -44,6 +50,7 @@ export function picturesInUse(db: Db): Set<string> {
   const files = [
     ...db.select({ file: users.imageFile }).from(users).where(isNotNull(users.imageFile)).all(),
     ...db.select({ file: wishes.imageFile }).from(wishes).where(isNotNull(wishes.imageFile)).all(),
+    ...db.select({ file: ideas.imageFile }).from(ideas).where(isNotNull(ideas.imageFile)).all(),
   ].map(row => row.file!)
   const remembered = db.select({ before: linkChanges.before }).from(linkChanges).where(eq(linkChanges.field, 'imageFile')).all()
     .flatMap(row => (JSON.parse(row.before) as string | null) ?? [])

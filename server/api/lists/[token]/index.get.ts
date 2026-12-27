@@ -1,4 +1,5 @@
 import { ownersToBefriend } from '../../../domain/friends'
+import { listIdeas } from '../../../domain/ideas'
 import { getListView, oldLinkView } from '../../../domain/list-view'
 import { coOwnersOf } from '../../../domain/lists'
 import { threadsFor } from '../../../domain/messages'
@@ -24,6 +25,8 @@ export default defineEventHandler(async (event) => {
     // Ids of people are for owners only: a visitor gets the owners' names in the view and no more.
     coOwners: viewerId !== null && view.viewerOwnsList && !view.deleted ? coOwnersOf(db, viewerId, token) : undefined,
     drewOwners: viewerId === null ? [] : drawnOwnersOf(db, viewerId, token),
+    // Only ever the viewer's own. An owner's answer has no such field, whoever wrote what.
+    ideas: viewerId !== null && !view.viewerOwnsList && !view.deleted ? listIdeas(db, viewerId, token) : undefined,
     threads: viewerId === null ? [] : threadsFor(db, viewerId, token),
   }
 })

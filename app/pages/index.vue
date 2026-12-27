@@ -48,6 +48,7 @@ const names = useNames()
 const giving = computed(() => (home.value?.given ?? []).map(group => ({
   names: group.names,
   wishes: group.wishes.map(wish => ({ ...wish, inHand: changes.shown(`given:${wish.id}`, wish.inHand) })),
+  ideas: group.ideas.map(idea => ({ ...idea, inHand: changes.shown(`idea:${idea.id}`, idea.inHand) })),
   own: group.own
     .filter(gift => !changes.gone(`gift-gone:${gift.id}`))
     .map(gift => ({ ...gift, inHand: changes.shown(`gift:${gift.id}`, gift.inHand) })),

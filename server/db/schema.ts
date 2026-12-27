@@ -125,6 +125,34 @@ export const ownGifts = sqliteTable('own_gifts', {
   index('own_gifts_user_idx').on(t.userId),
 ])
 
+// What someone thinks of giving, written on someone else's list. Only ever read for `userId`:
+// not for the list's owners, not for anyone else who opens the list. It is no wish, so nothing
+// that reads or counts wishes comes across it.
+export const ideas = sqliteTable('ideas', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  listId: integer('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description'),
+  urls: text('urls', { mode: 'json' }).$type<string[]>(),
+  // Never sent as an address under /uploads: `server/domain/ideas.ts` says why.
+  imageFile: text('image_file'),
+  imageFromLink: integer('image_from_link', { mode: 'boolean' }).notNull().default(false),
+  quantity: integer('quantity').notNull().default(1),
+  priceCents: integer('price_cents'),
+  priceCurrency: text('price_currency'),
+  priceFromLink: integer('price_from_link', { mode: 'boolean' }).notNull().default(false),
+  giving: integer('giving', { mode: 'boolean' }).notNull().default(false),
+  inHand: integer('in_hand', { mode: 'boolean' }).notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, t => [
+  index('ideas_user_list_idx').on(t.userId, t.listId),
+  index('ideas_list_idx').on(t.listId),
+  index('ideas_image_idx').on(t.imageFile),
+  check('ideas_quantity_check', sql`${t.quantity} >= 1`),
+])
+
 // The names someone added of people they still look for a present for. Words, like the name
 // on a gift they wrote down: never matched to an account.
 export const toFindNames = sqliteTable('to_find_names', {

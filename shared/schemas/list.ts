@@ -25,6 +25,15 @@ export const publicWishSchema = z.strictObject({
 
 export type PublicWish = z.infer<typeof publicWishSchema>
 
+/** What the fields of the wish editor read, on a wish and on an idea alike. */
+export type EditableWish = Pick<PublicWish, 'id' | 'title' | 'description' | 'urls' | 'image' | 'imageFromLink' | 'quantity' | 'price'>
+
+/** What someone thinks of giving, on someone else's list. Only that person gets it. */
+export interface Idea extends EditableWish {
+  quantity: number
+  giving: boolean
+}
+
 // Each shape is strict, so a field that belongs to another role fails to parse.
 
 const sharedWith = z.array(z.string())
@@ -116,6 +125,8 @@ export interface ListView {
   coOwners?: { id: number, name: string, canRemove: boolean }[]
   drewOwners?: string[]
   threads?: ListThread[]
+  /** The viewer's own, and left out for an owner of the list. */
+  ideas?: Idea[]
 }
 
 export interface OpenedList {
@@ -184,6 +195,18 @@ export interface GivenWish {
   removed: boolean
 }
 
+/** An idea someone ticked: what they give that the person it is for didn't ask. */
+export interface GivenIdea {
+  id: number
+  title: string
+  image: string | null
+  quantity: number
+  inHand: boolean
+  token: string
+  listTitle: string
+  listDeleted: boolean
+}
+
 export interface GivenGroup {
   names: string[]
   wishes: GivenWish[]
@@ -198,6 +221,7 @@ export interface OwnGift {
 
 export interface GivingGroup extends GivenGroup {
   own: OwnGift[]
+  ideas: GivenIdea[]
 }
 
 export interface ListLink {

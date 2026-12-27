@@ -114,6 +114,12 @@ defineExpose({ show })
               :wish="wish"
               @mark="inHand => emit('mark', `given:${wish.id}`, `/api/home/given/${wish.id}`, inHand)"
             />
+            <GivenIdeaRow
+              v-for="idea in line.ideas"
+              :key="`idea-${idea.id}`"
+              :idea="idea"
+              @mark="inHand => emit('mark', `idea:${idea.id}`, `/api/home/ideas/${idea.id}`, inHand)"
+            />
             <OwnGiftRow
               v-for="gift in line.own"
               :key="`own-${gift.id}`"

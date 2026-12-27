@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import type { OwnerWish } from '#shared/schemas/list'
-import type { WishSave } from '~/composables/useWishSave'
+import type { EditableWish } from '#shared/schemas/list'
+import type { WishSave } from '~/composables/useSaving'
 
-const props = defineProps<{ wish: OwnerWish, saving: WishSave }>()
+// `giving`: the amount is what someone plans to give, not what they ask for. It has an end then,
+// so there is no "no limit".
+const props = defineProps<{ wish: EditableWish, saving: WishSave, giving?: boolean }>()
 
 const { t } = useI18n()
 const id = useId()
@@ -47,7 +49,7 @@ function onKeydown(event: KeyboardEvent) {
     <div v-if="draft !== null" class="stepper">
       <button
         type="button"
-        :aria-label="t('edit.amountLess')"
+        :aria-label="giving ? t('tick.less', { title: wish.title }) : t('edit.amountLess')"
         :aria-disabled="draft <= 1 || undefined"
         :aria-describedby="error ? `${id}-error` : undefined"
         @click="step(-1)"
@@ -55,10 +57,10 @@ function onKeydown(event: KeyboardEvent) {
         <AppIcon name="minus" />
       </button>
       <span class="stepper-count" aria-hidden="true">{{ draft }}</span>
-      <span class="visually-hidden" aria-live="polite">{{ t('wish.wanted', { n: draft }) }}</span>
+      <span class="visually-hidden" aria-live="polite">{{ t(giving ? 'ideas.amount' : 'wish.wanted', { n: draft }) }}</span>
       <button
         type="button"
-        :aria-label="t('edit.amountMore')"
+        :aria-label="giving ? t('tick.more', { title: wish.title }) : t('edit.amountMore')"
         :aria-disabled="draft >= 999 || undefined"
         :aria-describedby="error ? `${id}-error` : undefined"
         @click="step(1)"
@@ -66,7 +68,7 @@ function onKeydown(event: KeyboardEvent) {
         <AppIcon name="plus" />
       </button>
     </div>
-    <label class="switch">
+    <label v-if="!giving" class="switch">
       <input
         type="checkbox"
         role="switch"

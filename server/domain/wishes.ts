@@ -11,6 +11,7 @@ import { assertRoom, ownedWishOnList, putOnList, takeOffList, wishOnList } from 
 import { livePublicWishes, toPublicWish } from './public-wishes'
 import { orderSections, sectionsOf } from './sections'
 import { recordChanges, unusedImages } from './undo'
+import { editOf, hasOwnPhoto, linksOf, NO_PRICE } from './wish-fields'
 
 export { ownedWishOnList }
 
@@ -37,36 +38,17 @@ export function addWishes(db: Db, userId: number, token: string, items: readonly
   }, { behavior: 'immediate' })
 }
 
-/** The wish's links. A wish from before it could have several may hold no list at all. */
-const linksOf = (wish: typeof wishes.$inferSelect): string[] => wish.urls ?? []
-
-const hasOwnPhoto = (wish: typeof wishes.$inferSelect): boolean => wish.imageFile !== null && !wish.imageFromLink
-
-const NO_PRICE = { priceCents: null, priceCurrency: null, priceFromLink: false } as const
-
-const hasTypedPrice = (wish: typeof wishes.$inferSelect): boolean => wish.priceCents !== null && !wish.priceFromLink
-
 export function updateWish(db: Db, userId: number, token: string, wishId: number, change: WishPatchInput): { wish: PublicWish, unused: string[], coverOf: string | null, priceOf: string | null } {
-  const { price, ...given } = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)) as WishPatchInput
   return db.transaction((tx) => {
     const current = ownedWishOnList(tx, userId, token, wishId)
-    const first = given.urls === undefined ? linksOf(current)[0] ?? null : given.urls[0] ?? null
-    const firstChanged = first !== (linksOf(current)[0] ?? null)
-    const dropCover = firstChanged && current.imageFromLink
-    const typed = price === undefined ? hasTypedPrice(current) : price !== null
-    const set = {
-      ...given,
-      ...(dropCover ? { imageFile: null, imageFromLink: false } : {}),
-      ...(firstChanged && current.priceFromLink ? NO_PRICE : {}),
-      ...(price === undefined ? {} : price === null ? NO_PRICE : { priceCents: price.cents, priceCurrency: price.currency, priceFromLink: false }),
-    }
+    const { set, dropCover, coverOf, priceOf } = editOf(current, change)
     const forgotten = recordChanges(tx, wishId, userId, current, set)
     const wish = tx.update(wishes).set({ ...set, updatedAt: new Date() }).where(eq(wishes.id, wishId)).returning().get()
     return {
       wish: toPublicWish(wish),
       unused: unusedImages(tx, [...(dropCover ? [current.imageFile] : []), ...forgotten]),
-      coverOf: firstChanged && !hasOwnPhoto(current) ? first : null,
-      priceOf: !typed && (firstChanged || (price === null && hasTypedPrice(current))) ? first : null,
+      coverOf,
+      priceOf,
     }
   }, { behavior: 'immediate' })
 }

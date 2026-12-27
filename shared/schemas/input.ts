@@ -208,6 +208,25 @@ export const wishPatchInput = z.object({
   price: priceOr<null>(true).optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
+// Always a number: an idea says how many someone thinks of giving, and "no limit" isn't one.
+export const ideaInput = z.strictObject({
+  title: wishFields.title,
+  description: wishFields.description.default(null),
+  urls: wishFields.urls.default([]),
+  quantity: amount.default(1),
+  titleFromLink: z.boolean('invalid').optional(),
+})
+
+export const ideaPatchInput = z.strictObject({
+  title: wishFields.title.optional(),
+  description: wishFields.description.optional(),
+  urls: wishFields.urls.optional(),
+  quantity: amount.optional(),
+  price: priceOr<null>(true).optional(),
+}).refine(change => Object.values(change).some(value => value !== undefined), 'required')
+
+export const ideaGivingInput = z.strictObject({ giving: z.boolean('invalid') })
+
 const link = z.string('invalid').trim().max(2000, 'too_long').refine(isHttpUrl, 'invalid_url')
 
 export const importReadInput = z.strictObject({ text: z.string('required').trim().min(1, 'required').max(16000, 'too_long') })
@@ -243,6 +262,8 @@ export const noticeIdsInput = z.strictObject({
   ids: z.array(z.string('invalid').min(1, 'invalid').max(64, 'too_long'), 'required').min(1, 'required').max(500, 'too_long'),
 })
 
+export type IdeaInput = z.infer<typeof ideaInput>
+export type IdeaPatchInput = z.infer<typeof ideaPatchInput>
 export type WishInput = z.infer<typeof wishInput>
 export type SectionInput = z.infer<typeof sectionInput>
 export type SectionPatchInput = z.infer<typeof sectionPatchInput>

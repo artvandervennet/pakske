@@ -32,7 +32,7 @@ const owners = computed(() => names(list.value.owners))
 const wishes = computed(() => removedLast(list.value.wishes))
 
 const currency = useCurrency()
-const rates = await usePageRates(() => list.value.wishes)
+const rates = await usePageRates(() => [...list.value.wishes, ...(list.value.ideas ?? [])])
 
 const budgetText = ref(typeof route.query.budget === 'string' ? route.query.budget : '')
 const canBudget = computed(() => !list.value.viewerOwnsList && !list.value.old && !list.value.deleted && !gone.value
@@ -74,6 +74,7 @@ usePreview(() => {
 })
 const canManage = computed(() => list.value.viewerOwnsList && !list.value.deleted)
 const threads = computed(() => list.value.threads ?? [])
+const ideas = computed(() => (gone.value ? undefined : list.value.ideas))
 const showMessages = computed(() => !list.value.old && !list.value.deleted && !gone.value
   && list.value.owners.length > 0 && (!list.value.viewerOwnsList || threads.value.length > 0 || (served.value.threads?.length ?? 0) > 0))
 watch(showMessages, async (on) => {
@@ -1219,7 +1220,9 @@ async function addSection() {
       </div>
     </section>
 
-    <ListMessages v-if="showMessages" :token="list.token" :threads="threads" :owners="list.owners" :owns="list.viewerOwnsList" @changed="refreshList" />
+    <ListIdeas v-if="ideas" :token="list.token" :ideas="ideas" :refresh="refresh" />
+
+    <ListMessages v-if="showMessages" :data-paint="ideas ? 3 : 2" :token="list.token" :threads="threads" :owners="list.owners" :owns="list.viewerOwnsList" @changed="refreshList" />
 
     <TickWarning v-if="hasOwnWishes" ref="warning" />
     <PictureViewer ref="pictureViewer" />
