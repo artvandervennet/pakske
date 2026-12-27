@@ -12,7 +12,7 @@ const { data, error, refresh } = await useFetch<ReceivedView>('/api/received')
 const changes = useChanges(refresh)
 const today = useToday()
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
-const names = computed(() => data.value?.names ?? [])
+provideGiverNames(() => data.value?.names ?? [])
 
 const FIELDS = ['quantity', 'from', 'receivedOn', 'useBy', 'used'] as const
 const gifts = computed(() => (data.value?.gifts ?? [])
@@ -83,7 +83,7 @@ async function closeAdd() {
         <div class="section-body">
           <p v-if="actionError" class="form-message" role="alert">{{ actionError }}</p>
           <p v-if="loadError" class="form-message">{{ loadError }}</p>
-          <ReceivedAdd v-if="adding" :names="names" :reload="changes.reload" @done="closeAdd" @cancel="closeAdd" />
+          <ReceivedAdd v-if="adding" :reload="changes.reload" @done="closeAdd" @cancel="closeAdd" />
           <artui-button v-else>
             <button ref="addButton" type="button" data-variant="secondary" @click="adding = true"><AppIcon name="plus" />{{ t('got.add') }}</button>
           </artui-button>
@@ -91,7 +91,7 @@ async function closeAdd() {
           <section v-for="{ year, gifts: got } in years" :key="year ?? 'none'" class="received-year" :aria-labelledby="`year-${year ?? 'none'}`">
             <h3 :id="`year-${year ?? 'none'}`" class="received-year-title">{{ year ?? t('got.noYear') }}</h3>
             <ul class="rows">
-              <ReceivedRow v-for="gift in got" :key="gift.id" :gift="gift" :names="names" @save="change => save(gift.id, change)" @delete="remove(gift.id)" />
+              <ReceivedRow v-for="gift in got" :key="gift.id" :gift="gift" @save="change => save(gift.id, change)" @delete="remove(gift.id)" />
             </ul>
           </section>
         </div>

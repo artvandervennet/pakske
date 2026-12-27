@@ -2,7 +2,7 @@
 import type { ReceivedGift } from '#shared/schemas/list'
 import type { ReceivedPatchInput } from '#shared/schemas/input'
 
-const props = defineProps<{ gift: ReceivedGift, names: string[] }>()
+const props = defineProps<{ gift: ReceivedGift }>()
 const emit = defineEmits<{ save: [change: ReceivedPatchInput], delete: [] }>()
 
 const { t, locale } = useI18n()
@@ -31,7 +31,7 @@ async function askToDelete(event: Event) {
     <span class="wish-chevron" :class="{ open }"><AppIcon name="chevron" /></span>
     <div :id="`${id}-more`" class="received-more" :hidden="!open">
       <template v-if="open">
-        <GotFields :gift="gift" :names="names" @save="change => emit('save', change)" />
+        <GotFields :gift="gift" @save="change => emit('save', change)" />
         <div class="received-foot">
           <BoughtBox v-if="gift.useBy || gift.used" used :title="gift.title" :checked="gift.used" @mark="used => emit('save', { used })" />
           <artui-button class="danger">

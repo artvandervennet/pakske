@@ -67,9 +67,9 @@ function onBox(event: Event) {
       <WishThumb :wish="got.wish" />
       <button type="button" class="wish-toggle" :aria-expanded="open ? 'true' : 'false'" :aria-controls="`${id}-more`" @click="open = !open">
         <span class="wish-title"><span class="wish-title-words">{{ gift.title }}</span></span>
-        <span class="wish-line">{{ line }}</span>
+        <span v-if="!open" class="wish-line">{{ line }}</span>
       </button>
-      <div v-if="gift.useBy" class="wish-tags">
+      <div v-if="gift.useBy && !open" class="wish-tags">
         <span class="tape">{{ gift.used ? t('got.used') : t('got.before', { day: shortDay(gift.useBy, today, locale) }) }}</span>
       </div>
       <span class="wish-chevron" :class="{ open }"><AppIcon name="chevron" /></span>

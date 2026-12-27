@@ -303,6 +303,8 @@ req art PUT "/api/lists/$TOKEN/wishes/$GLASS/received" '{"quantity":2}'; check "
 req art GET /api/received; same "… and isn't told who gave one" ".gifts[0].from" null; GOT=$(json '.gifts[0].id')
 req art PATCH "/api/received/$GOT" '{"from":"Oma","quantity":3}'; check "all three were from one person" 204
 req art PATCH "/api/received/$GOT" '{"quantity":4}'; check "… but not more than he asked for" 409
+req art GET /api/received/names; same "… and she is the first name he can pick next time" "[0]" Oma
+req anon GET /api/received/names; check "a visitor gets no names" 401
 req art DELETE "/api/received/$GOT"; check "he takes them off again" 204
 req art DELETE "/api/lists/$TOKEN/wishes/$GLASS"; check "… and the wish too" 204
 req art POST /api/received '{"title":"Boekenbon","from":"Oma","useBy":"2099-01-31"}'; check "art adds something that was on no list" 201

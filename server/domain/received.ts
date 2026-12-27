@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { ReceivedInput, ReceivedPatchInput } from '../../shared/schemas/input'
 import type { ReceivedGift } from '../../shared/schemas/list'
 import { dayOf } from '../../shared/utils/day'
@@ -60,10 +60,9 @@ export function listReceived(db: Db, userId: number): ReceivedGift[] {
   return toGifts(joined(db).where(eq(received.userId, userId)).orderBy(...newest).all())
 }
 
+/** Who gave them something before, the latest first. */
 export function receivedNames(db: Db, userId: number): string[] {
-  return db.selectDistinct({ name: received.fromName }).from(received)
-    .where(and(eq(received.userId, userId), isNotNull(received.fromName))).orderBy(asc(received.fromName)).all()
-    .map(row => row.name!)
+  return [...new Set(listReceived(db, userId).flatMap(gift => gift.from ?? []))]
 }
 
 /** One person's own rows for these wishes, the newest first. */

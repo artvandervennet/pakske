@@ -1,9 +1,10 @@
 <script setup lang="ts">
-const props = defineProps<{ names: string[], reload: () => Promise<unknown> }>()
+const props = defineProps<{ reload: () => Promise<unknown> }>()
 const emit = defineEmits<{ done: [], cancel: [] }>()
 
 const { t } = useI18n()
 const id = useId()
+const { names } = useGiverNames()
 const today = useToday()
 const title = ref('')
 const from = ref('')
@@ -36,12 +37,10 @@ function onKeydown(event: KeyboardEvent) {
     <FormField :id="`${id}-what`" v-slot="field" :label="t('got.what')" :error="errors.title">
       <input :id="`${id}-what`" ref="titleField" v-model="title" name="title" type="text" autocomplete="off" :maxlength="WISH_TITLE_MAX" required :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
     </FormField>
-    <div class="got-fields">
+    <div class="got-add-fields">
       <FormField :id="`${id}-from`" v-slot="field" :label="t('got.from')" :error="errors.from">
-        <input :id="`${id}-from`" v-model="from" name="from" type="text" autocomplete="off" maxlength="60" :list="`${id}-names`" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
-        <datalist :id="`${id}-names`">
-          <option v-for="name in names" :key="name" :value="name" />
-        </datalist>
+        <input :id="`${id}-from`" v-model="from" name="from" type="text" autocomplete="off" maxlength="60" :placeholder="t('got.namePlaceholder')" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
+        <GiverChips :names="names" :typed="from" @pick="name => (from = name)" />
       </FormField>
       <FormField :id="`${id}-on`" v-slot="field" :label="t('got.receivedOn')" :error="errors.receivedOn">
         <input :id="`${id}-on`" v-model="receivedOn" class="day-input" name="receivedOn" type="date" max="2999-12-31" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">

@@ -2,7 +2,7 @@
 import type { ReceivedGift } from '#shared/schemas/list'
 import type { ReceivedPatchInput } from '#shared/schemas/input'
 
-const props = defineProps<{ gift: ReceivedGift, names?: string[] }>()
+const props = defineProps<{ gift: ReceivedGift }>()
 const emit = defineEmits<{ save: [change: ReceivedPatchInput] }>()
 
 const { t } = useI18n()
@@ -31,9 +31,26 @@ onBeforeUnmount(() => {
 
 const wrong = ref<'receivedOn' | 'useBy' | null>(null)
 
-function saveFrom(event: Event) {
-  const from = (event.target as HTMLInputElement).value.trim() || null
-  if (from !== props.gift.from) emit('save', { from })
+const { names, load } = useGiverNames()
+onMounted(load)
+const from = ref(props.gift.from ?? '')
+watch(() => props.gift.from, name => (from.value = name ?? ''))
+function saveFrom() {
+  const name = from.value.trim() || null
+  if (name !== props.gift.from) emit('save', { from: name })
+}
+function pick(name: string) {
+  from.value = name
+  saveFrom()
+}
+
+// Most things don't expire, so this day is asked for only when someone wants to give one.
+const withUseBy = ref(props.gift.useBy !== null)
+watch(() => props.gift.useBy, day => (withUseBy.value ||= day !== null))
+async function addUseBy() {
+  withUseBy.value = true
+  await nextTick()
+  document.getElementById(`${id}-useBy`)?.focus()
 }
 
 function saveDay(field: 'receivedOn' | 'useBy', day: string | null) {
@@ -43,26 +60,31 @@ function saveDay(field: 'receivedOn' | 'useBy', day: string | null) {
 </script>
 
 <template>
-  <div class="got-fields">
-    <div class="field">
-      <label :for="`${id}-from`">{{ t('got.from') }}</label>
-      <input :id="`${id}-from`" type="text" autocomplete="off" enterkeyhint="done" maxlength="60" :value="gift.from ?? ''" :list="names?.length ? `${id}-names` : undefined" @change="saveFrom">
-      <datalist v-if="names?.length" :id="`${id}-names`">
-        <option v-for="name in names" :key="name" :value="name" />
-      </datalist>
-    </div>
-    <div v-if="gift.most > 1" class="field" role="group" :aria-labelledby="`${id}-many`">
-      <span :id="`${id}-many`" class="field-name">{{ t('got.many') }}</span>
-      <div class="stepper">
-        <button type="button" :aria-label="t('got.less')" :aria-disabled="count <= 1 || undefined" @click="setCount(count - 1)"><AppIcon name="minus" /></button>
-        <span class="stepper-count" aria-live="polite">{{ count }}</span>
-        <button type="button" :aria-label="t('got.more')" :aria-disabled="count >= gift.most || undefined" @click="setCount(count + 1)"><AppIcon name="plus" /></button>
+  <div class="gift-fields">
+    <div class="gift-who">
+      <div class="field">
+        <label :for="`${id}-from`">{{ t('got.from') }}</label>
+        <input :id="`${id}-from`" v-model="from" type="text" autocomplete="off" enterkeyhint="done" maxlength="60" :placeholder="t('got.namePlaceholder')" @change="saveFrom">
       </div>
+      <div v-if="gift.most > 1" class="field" role="group" :aria-label="t('got.many')">
+        <span class="field-name" aria-hidden="true">{{ t('got.manyShort') }}</span>
+        <div class="stepper framed">
+          <button type="button" :aria-label="t('got.less')" :aria-disabled="count <= 1 || undefined" @click="setCount(count - 1)"><AppIcon name="minus" /></button>
+          <span class="stepper-count" aria-live="polite">{{ count }}</span>
+          <button type="button" :aria-label="t('got.more')" :aria-disabled="count >= gift.most || undefined" @click="setCount(count + 1)"><AppIcon name="plus" /></button>
+        </div>
+      </div>
+      <GiverChips :names="names" :typed="from" @pick="pick" />
     </div>
-    <div v-for="field in (['receivedOn', 'useBy'] as const)" :key="field" class="field">
-      <label :for="`${id}-${field}`">{{ t(`got.${field}`) }}</label>
-      <DayField :id="`${id}-${field}`" :value="gift[field]" :described-by="wrong === field ? `${id}-wrong` : undefined" :invalid="wrong === field" @save="day => saveDay(field, day)" @wrong="wrong = field" />
-      <span v-if="wrong === field" :id="`${id}-wrong`" class="error">{{ t('got.noDay') }}</span>
+    <div class="gift-days">
+      <template v-for="field in (['receivedOn', 'useBy'] as const)" :key="field">
+        <div v-if="field === 'receivedOn' || withUseBy" class="field">
+          <label :for="`${id}-${field}`">{{ t(`got.${field}`) }}</label>
+          <DayField :id="`${id}-${field}`" :value="gift[field]" :described-by="wrong === field ? `${id}-wrong` : undefined" :invalid="wrong === field" @save="day => saveDay(field, day)" @wrong="wrong = field" />
+          <span v-if="wrong === field" :id="`${id}-wrong`" class="error">{{ t('got.noDay') }}</span>
+        </div>
+        <button v-else type="button" class="gift-add-day" @click="addUseBy"><AppIcon name="plus" />{{ t('got.addUseBy') }}</button>
+      </template>
     </div>
   </div>
 </template>

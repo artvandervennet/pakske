@@ -115,6 +115,7 @@ provideTickWarning(title => warning.value?.ask(title) ?? Promise.resolve(false))
 
 const pictureViewer = useTemplateRef<{ open: ViewPicture }>('pictureViewer')
 providePictureViewer((picture, from) => pictureViewer.value?.open(picture, from))
+provideGiverNames()
 const hasOwnWishes = computed(() => list.value.wishes.some(wish => wish.role === 'owner'))
 
 const goneNotice = ref('')

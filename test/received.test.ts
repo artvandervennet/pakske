@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { purchases, received } from '../server/db/schema'
+import { friendships, purchases, received } from '../server/db/schema'
 import { exportAccount } from '../server/domain/export'
+import { giverNames } from '../server/domain/friends'
 import { getListView } from '../server/domain/list-view'
 import { deliverGifts, listGiven, markReceived, removePurchase, setPurchase } from '../server/domain/purchases'
 import { purge } from '../server/domain/purge'
@@ -332,6 +333,14 @@ describe('what someone got', () => {
     changeReceived(db, art.id, id, { used: false, useBy: null, from: null })
     expect(listReceived(db, art.id)).toMatchObject([{ used: false, useBy: null, from: null }])
     expect(exportAccount(db, art.id).received).toMatchObject([{ title: 'Bon Standaard', on: '2026-12-06' }])
+  })
+
+  it('offers who gave something before, the latest first, then friends, and each name once', () => {
+    const { db, art, mom, sis } = setup()
+    for (const from of ['Oma', 'Tante An', 'oma', null]) addReceived(db, art.id, receivedInput.parse({ title: 'Iets', from }))
+    db.insert(friendships).values([mom, sis].map(friend => ({ userLow: Math.min(art.id, friend.id), userHigh: Math.max(art.id, friend.id) }))).run()
+    expect(giverNames(db, art.id)).toEqual(['oma', 'Tante An', 'Mom', 'Sis'])
+    expect(giverNames(db, sis.id)).toEqual(['Art'])
   })
 
   it('keeps the account behind a name that comes back unchanged', () => {
