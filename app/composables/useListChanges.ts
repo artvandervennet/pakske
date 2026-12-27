@@ -35,8 +35,12 @@ export function useListChanges(options: {
   const version = ref(0)
   const entries = new Map<string, Entry<never>>()
   const running = new Set<Promise<unknown>>()
+  // What was taken away waits until it can't be undone any more; nothing else waits for that.
+  const removing = new WeakSet<Promise<unknown>>()
   const temp = createTempIds()
   const { user } = useUserSession()
+  const { t } = useI18n()
+  const undo = useUndo()
 
   const syncing = () => [...entries.values()].some(entry => entry.sync.syncing)
 
@@ -72,7 +76,8 @@ export function useListChanges(options: {
     return entry
   }
 
-  function track<T>(work: Promise<T>): Promise<T> {
+  function track<T>(work: Promise<T>, removal = false): Promise<T> {
+    if (removal) removing.add(work)
     running.add(work)
     void work.then(() => running.delete(work), () => running.delete(work))
     return work
@@ -89,6 +94,12 @@ export function useListChanges(options: {
     const entry = entryFor(key, apply, same, syncOptions)
     entry.send = send
     return track(entry.sync.want(value).then(saved => (saved ? null : entry.error ?? new Error('not saved'))))
+  }
+
+  function takeAway<T>(...args: Parameters<typeof change<T>>) {
+    const work = change(...args)
+    removing.add(work)
+    return work
   }
 
   watch(options.servedAt, (at) => {
@@ -166,12 +177,16 @@ export function useListChanges(options: {
     value => $fetch(listUrl(), { method: 'PATCH', body: { note: value } }),
     (draft, value) => (draft.note = value))
 
-  function setWish(wishId: number, wishChange: WishChange): Promise<ChangeFailure | null> {
+  /** With `undoing`, the words of a removal, the change waits a while in which it can be undone. */
+  function setWish(wishId: number, wishChange: WishChange, undoing?: string): Promise<ChangeFailure | null> {
     const [field] = Object.keys(wishChange) as (keyof WishChange)[]
     if (!field) return Promise.resolve(null)
     if (field === 'price') return setPrice(wishId, wishChange.price ?? null)
-    return change(`wish:${now(wishId)}:${field}`, wishChange[field],
-      async value => $fetch(await wishUrl(wishId), { method: 'PATCH', body: { [field]: value } }),
+    // A new link can bring a cover, which a photo's removal sent after it would take away.
+    if (field === 'urls') void undo.commit()
+    const send = async (value: unknown) => $fetch(await wishUrl(wishId), { method: 'PATCH', body: { [field]: value }, keepalive: undoing !== undefined })
+    return (undoing === undefined ? change : takeAway)(`wish:${now(wishId)}:${field}`, wishChange[field] as unknown,
+      value => (undoing === undefined ? send(value) : undo.hold(undoing, () => send(value))),
       (draft, value) => Object.assign(wishOf(draft, wishId), { [field]: value }),
       field === 'urls' ? (a, b) => sameLinks(a as string[], b as string[]) : undefined,
       // The links go as one array, so what waits behind a refused edit still holds the refused
@@ -184,8 +199,8 @@ export function useListChanges(options: {
     (draft, value) => (wishOf(draft, wishId).price = value && { ...value, fromLink: false }),
     (a, b) => a?.cents === b?.cents && a?.currency === b?.currency)
 
-  const removeImage = (wishId: number) => change(`wish:${now(wishId)}:image`, true,
-    async () => $fetch(`${await wishUrl(wishId)}/image`, { method: 'DELETE' }),
+  const removeImage = (wishId: number) => takeAway(`wish:${now(wishId)}:image`, true,
+    () => undo.hold(t('undo.picture'), async () => $fetch(`${await wishUrl(wishId)}/image`, { method: 'DELETE', keepalive: true })),
     (draft, gone) => {
       if (gone) wishOf(draft, wishId).image = null
     })
@@ -200,25 +215,25 @@ export function useListChanges(options: {
     if (gone) wishOf(draft, wishId).gone = true
   }
 
-  const removeWish = (wishId: number, clearForBuyers: boolean) => change(`wish:${now(wishId)}:gone`, true,
-    async () => {
+  const removeWish = (wishId: number, title: string, clearForBuyers: boolean) => takeAway(`wish:${now(wishId)}:gone`, true,
+    () => undo.hold(t('wish.deleted', { title }), async () => {
       const url = await wishUrl(wishId)
-      await $fetch(url, { method: 'DELETE', body: { clearForBuyers } }).catch(error => goneAlready(error, { wish: now(wishId) }))
-    },
+      await $fetch(url, { method: 'DELETE', body: { clearForBuyers }, keepalive: true }).catch(error => goneAlready(error, { wish: now(wishId) }))
+    }),
     markWishGone(wishId))
 
   async function removeWishes(wishIds: number[], clearForBuyers: boolean): Promise<ChangeFailure | null> {
     let request: Promise<unknown> | undefined
-    const send = () => (request ??= Promise.all(wishIds.map(id => temp.real(id))).then((real) => {
+    const send = () => (request ??= undo.hold(t('undo.wishes', { n: wishIds.length }, wishIds.length), () => Promise.all(wishIds.map(id => temp.real(id))).then((real) => {
       const known = real.filter(id => id !== null)
-      return known.length ? $fetch(`${listUrl()}/wishes/delete`, { method: 'POST', body: { wishIds: known, clearForBuyers } }) : null
-    }))
-    const failures = await Promise.all(wishIds.map(id => change(`wish:${now(id)}:gone`, true, send, markWishGone(id))))
+      return known.length ? $fetch(`${listUrl()}/wishes/delete`, { method: 'POST', body: { wishIds: known, clearForBuyers }, keepalive: true }) : null
+    })))
+    const failures = await Promise.all(wishIds.map(id => takeAway(`wish:${now(id)}:gone`, true, send, markWishGone(id))))
     return failures.find(failure => failure !== null) ?? null
   }
 
-  const unlinkOwner = (wishId: number, ownerId: number) => change(`wish:${now(wishId)}:unlink:${ownerId}`, true,
-    async () => $fetch(`${await wishUrl(wishId)}/owners/${ownerId}`, { method: 'DELETE' }),
+  const unlinkOwner = (wishId: number, ownerId: number, name: string) => takeAway(`wish:${now(wishId)}:unlink:${ownerId}`, true,
+    () => undo.hold(t('undo.unlinked', { name }), async () => $fetch(`${await wishUrl(wishId)}/owners/${ownerId}`, { method: 'DELETE', keepalive: true })),
     (draft, gone) => {
       if (!gone) return
       const wish = wishOf(draft, wishId)
@@ -233,11 +248,11 @@ export function useListChanges(options: {
     async value => $fetch(`${await wishUrl(wishId)}/lists-shown`, { method: 'PUT', body: { shown: value } }),
     (draft, value) => (wishOf(draft, wishId).listsShown = value))
 
-  const removeNote = (wishId: number, noteId: string) => change(`note:${noteId}:gone`, true,
-    async () => {
+  const removeNote = (wishId: number, noteId: string) => takeAway(`note:${noteId}:gone`, true,
+    () => undo.hold(t('undo.note'), async () => {
       const id = await temp.real(noteId)
-      if (id !== null) await $fetch(`/api/notes/${id}`, { method: 'DELETE' })
-    },
+      if (id !== null) await $fetch(`/api/notes/${id}`, { method: 'DELETE', keepalive: true })
+    }),
     (draft, gone) => {
       if (!gone) return
       const wish = wishOf(draft, wishId)
@@ -258,8 +273,8 @@ export function useListChanges(options: {
       wish.notesEdited = [...(wish.notesEdited ?? []), { id: now(noteId), body: value }]
     })
 
-  const removeOwner = (ownerId: number) => change(`owner:${ownerId}:gone`, true,
-    () => $fetch(`${listUrl()}/owners/${ownerId}`, { method: 'DELETE' }),
+  const removeOwner = (ownerId: number, name: string) => takeAway(`owner:${ownerId}:gone`, true,
+    () => undo.hold(t('list.removeOwnerDone', { name }), () => $fetch(`${listUrl()}/owners/${ownerId}`, { method: 'DELETE', keepalive: true })),
     (draft, gone) => {
       if (gone) draft.ownersGone.push(ownerId)
     })
@@ -279,16 +294,17 @@ export function useListChanges(options: {
     value => options.inOrder(async () => $fetch(await sectionUrl(sectionId), { method: 'PATCH', body: { folded: value } })),
     (draft, value) => (sectionOf(draft, sectionId).folded = value))
 
-  const deleteSection = (sectionId: number, how: { withWishes?: boolean, clearForBuyers?: boolean } = {}) => change(`section:${now(sectionId)}:gone`, how,
-    () => options.inOrder(async () => {
+  /** `during` runs the request itself, not the time in which it can be undone. */
+  const deleteSection = (sectionId: number, title: string, how: { withWishes?: boolean, clearForBuyers?: boolean }, during: <T>(work: () => Promise<T>) => Promise<T>) => takeAway(`section:${now(sectionId)}:gone`, how,
+    () => undo.hold(t(how.withWishes ? 'listEdit.sectionDeletedWithWishes' : 'listEdit.sectionDeleted', { title }), () => during(() => options.inOrder(async () => {
       const real = await temp.real(sectionId)
       if (real === null) return
       const body = how.withWishes ? { withWishes: true, ...(how.clearForBuyers && { clearForBuyers: true }) } : {}
-      await $fetch(`${listUrl()}/sections/${real}`, { method: 'DELETE', body }).catch((error) => {
+      await $fetch(`${listUrl()}/sections/${real}`, { method: 'DELETE', body, keepalive: true }).catch((error) => {
         if (how.withWishes) throw error
         return goneAlready(error, { section: real })
       })
-    }),
+    }))),
     (draft, value) => {
       if (!value) return
       const section = sectionOf(draft, sectionId)
@@ -301,11 +317,11 @@ export function useListChanges(options: {
   // delete of a message that is itself still being sent.
   const removals = createRemovals()
 
-  const removeMessage = (messageId: string) => removals.add(change(`message:${messageId}:gone`, true,
-    async () => {
+  const removeMessage = (messageId: string) => removals.add(takeAway(`message:${messageId}:gone`, true,
+    () => undo.hold(t('undo.message'), async () => {
       const id = await temp.real(messageId)
-      if (id !== null) await $fetch(`/api/messages/${id}`, { method: 'DELETE' })
-    },
+      if (id !== null) await $fetch(`/api/messages/${id}`, { method: 'DELETE', keepalive: true })
+    }),
     (draft, gone) => {
       if (gone) draft.messagesGone.push(now(messageId))
     }))
@@ -320,8 +336,8 @@ export function useListChanges(options: {
       draft.messagesEdited.push({ id: now(messageId), body: value })
     })
 
-  const removeThread = (threadId: string) => removals.add(change(`thread:${threadId}:gone`, true,
-    () => $fetch(`${listUrl()}/threads/${threadId}`, { method: 'DELETE' }),
+  const removeThread = (threadId: string) => removals.add(takeAway(`thread:${threadId}:gone`, true,
+    () => undo.hold(t('messages.threadDeleted'), () => $fetch(`${listUrl()}/threads/${threadId}`, { method: 'DELETE', keepalive: true })),
     (draft, gone) => {
       if (gone) draft.threadsGone.push(threadId)
     }))
@@ -411,6 +427,7 @@ export function useListChanges(options: {
     const fromOwner = thread !== undefined
     const message: ThreadMessage = { id, fromOwner, owner: fromOwner ? user.value?.displayName ?? null : null, mine: true, body, createdAt: new Date().toISOString(), edited: false }
     type Sent = { thread: string, message: ThreadMessage }
+    void undo.commit()
     // The deletes on their way now, not later ones: this message's own delete waits for its id.
     const deletesBefore = removals.before()
     return change<Sent | null>(`added:${id}`, { thread: thread ?? temp.text(), message },
@@ -429,6 +446,7 @@ export function useListChanges(options: {
   const servedAt = computed(() => options.servedAt.value)
 
   async function settled() {
+    void undo.commit()
     do {
       while (running.size) await Promise.allSettled([...running])
       await options.orderSaved()
@@ -470,7 +488,7 @@ export function useListChanges(options: {
     sendMessage,
     settled,
     track,
-    idle: () => running.size === 0,
+    idle: () => [...running].every(work => removing.has(work)),
     real: temp.real,
     current: temp.current,
     keyOf: temp.keyOf,

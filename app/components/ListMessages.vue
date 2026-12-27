@@ -19,7 +19,6 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const heading = useTemplateRef<HTMLElement>('heading')
 const leaving = ref<string | null>(null)
 let asker: HTMLElement | null = null
-const status = ref('')
 const error = ref('')
 const changes = injectListChanges()
 
@@ -40,14 +39,11 @@ async function onDialogClose() {
 const removeLast = (messageId: string) => goes(changes.removeMessage(messageId))
 
 async function goes(answer: Promise<unknown>) {
-  const done = t('messages.threadDeleted')
-  status.value = done
   error.value = ''
   await nextTick()
   heading.value?.focus()
   const failure = await answer
   if (failure === null) return
-  if (status.value === done) status.value = ''
   error.value = parse(failure).message
 }
 </script>
@@ -63,7 +59,6 @@ async function goes(answer: Promise<unknown>) {
       <div class="section-body">
         <template v-if="owns">
           <p class="muted thread-lead">{{ t('messages.ownerLead') }}</p>
-          <p class="form-message" role="status">{{ status }}</p>
           <p v-if="error" class="form-message" role="alert">{{ error }}</p>
           <ul class="threads">
             <li v-for="(thread, index) in threads" :key="thread.id">

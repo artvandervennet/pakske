@@ -7,12 +7,17 @@ const route = useRoute()
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { parse } = useApiError()
+const undo = useUndo()
 
 const token = String(route.params.token)
 const api = `/api/santa/${encodeURIComponent(token)}`
 const { data, refresh } = await useFetch<SantaView>(api)
 const changes = useChanges(refresh)
-const group = computed(() => (data.value?.role === 'member' ? { ...data.value, title: changes.shown('title', data.value.title) } : null))
+const group = computed(() => (data.value?.role === 'member' ? {
+  ...data.value,
+  title: changes.shown('title', data.value.title),
+  members: data.value.members.filter(member => !changes.gone(`member:${member.id}`)),
+} : null))
 const guest = computed(() => (data.value?.role === 'guest' ? data.value : null))
 
 const guestTitle = computed(() => {
@@ -92,6 +97,8 @@ async function act(request: () => Promise<unknown>, done: string): Promise<boole
   status.value = ''
   actionError.value = ''
   try {
+    // A draw goes by who is in the group on the server: someone just taken out leaves it first.
+    await changes.settled()
     await request()
     status.value = done
     return true
@@ -223,9 +230,13 @@ async function onRemoveClose() {
   const member = leaving.value
   if (answer(removeDialog.value) !== 'remove' || !member) return
   const done = t(hasName(member) ? 'santa.removedDrawn' : 'santa.removed', { name: member.name })
-  await act(() => $fetch<unknown>(`${api}/members/${member.id}`, { method: 'DELETE' }), done)
+  status.value = ''
+  actionError.value = ''
+  const removed = changes.change(`member:${member.id}`, true, () => undo.hold(done, () => $fetch<unknown>(`${api}/members/${member.id}`, { method: 'DELETE', keepalive: true })))
   await nextTick()
   membersTitle.value?.focus()
+  const failure = await removed
+  if (failure !== null) actionError.value = parse(failure).message
 }
 
 const endDialog = useTemplateRef<HTMLDialogElement>('endDialog')
@@ -246,8 +257,8 @@ function onEndClose() {
   busy.value = true
   actionError.value = ''
   void goAway.leave(`santa:${token}`, { title: group.value.title, how }, localePath('/santa'), () => changes.settled(), () => how === 'delete'
-    ? $fetch<unknown>(api, { method: 'DELETE' })
-    : $fetch<unknown>(`${api}/leave`, { method: 'POST' }))
+    ? $fetch<unknown>(api, { method: 'DELETE', keepalive: true })
+    : $fetch<unknown>(`${api}/leave`, { method: 'POST', keepalive: true }))
 }
 </script>
 

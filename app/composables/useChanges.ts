@@ -3,6 +3,7 @@ import { createChanges } from '#shared/utils/changes'
 
 export function useChanges(refresh: () => Promise<unknown>) {
   const version = ref(0)
+  const undo = useUndo()
 
   async function reload() {
     const at = syncStamp()
@@ -23,7 +24,8 @@ export function useChanges(refresh: () => Promise<unknown>) {
     changed: () => version.value++,
     settled: reloadSoon,
     failed: (error) => {
-      if ((error as { statusCode?: number } | null)?.statusCode !== undefined) reloadSoon()
+      // What was saved meanwhile waited with its reload for the removal that is now undone.
+      if (error === UNDONE || (error as { statusCode?: number } | null)?.statusCode !== undefined) reloadSoon()
     },
   })
 
@@ -38,7 +40,10 @@ export function useChanges(refresh: () => Promise<unknown>) {
       return changes.gone(key)
     },
     reload,
-    settled: changes.settled,
+    settled() {
+      void undo.commit()
+      return changes.settled()
+    },
   }
 }
 

@@ -175,13 +175,12 @@ async function deleteWish(wish: WishView, clearForBuyers: boolean) {
   open.delete(wish.id)
   rowMessage.value = null
   changes.cardErrors.delete(wish.id)
-  goneNotice.value = t('wish.deleted', { title: wish.title })
-  const failed = changes.removeWish(wish.id, clearForBuyers)
+  goneNotice.value = ''
+  const failed = changes.removeWish(wish.id, wish.title, clearForBuyers)
   await nextTick()
   wishesTitle.value?.focus()
   const failure = await failed
   if (failure === null) return
-  if (goneNotice.value === t('wish.deleted', { title: wish.title })) goneNotice.value = ''
   changes.cardErrors.set(wish.id, parse(failure).message)
   open.add(wish.id)
   if (document.activeElement !== wishesTitle.value) return
@@ -274,8 +273,8 @@ function deleteOrLeave(how: 'delete' | 'leave') {
   const at = token.value
   const clear = clearForBuyers.value
   void goAway.leave(`list:${at}`, { title: list.value.title, how }, localePath('/'), () => changes.settled(), () => how === 'delete'
-    ? $fetch(`/api/lists/${at}`, { method: 'DELETE', body: { clearForBuyers: clear } })
-    : $fetch(`/api/lists/${at}/leave`, { method: 'POST' }))
+    ? $fetch(`/api/lists/${at}`, { method: 'DELETE', body: { clearForBuyers: clear }, keepalive: true })
+    : $fetch(`/api/lists/${at}/leave`, { method: 'POST', keepalive: true }))
 }
 
 function onDeleteDialogClose() {
@@ -291,7 +290,6 @@ const removable = computed(() => (list.value.coOwners ?? []).filter(owner => own
 const removeOwnerDialog = useTemplateRef<HTMLDialogElement>('removeOwnerDialog')
 const listActions = useTemplateRef<HTMLElement>('listActions')
 const leaving = ref<CoOwner | null>(null)
-const ownerStatus = ref('')
 
 async function askToRemove(owner: CoOwner) {
   if (deleting.value) return
@@ -304,14 +302,11 @@ async function onRemoveOwnerClose() {
   const owner = leaving.value
   if (answer(removeOwnerDialog.value) !== 'remove' || !owner || deleting.value) return
   listError.value = ''
-  const done = t('list.removeOwnerDone', { name: owner.name })
-  ownerStatus.value = done
-  const failed = changes.removeOwner(owner.id)
+  const failed = changes.removeOwner(owner.id, owner.name)
   await nextTick()
   listActions.value?.querySelector('button')?.focus()
   const failure = await failed
   if (failure === null) return
-  if (ownerStatus.value === done) ownerStatus.value = ''
   listError.value = parse(failure).message
 }
 
@@ -957,16 +952,13 @@ async function deleteSection() {
   const at = keys.indexOf(`section-${section.id}`)
   const neighbour = keys[at + 1] ?? keys[at - 1]
   edit.error.value = ''
-  const done = t(choice.withWishes ? 'listEdit.sectionDeletedWithWishes' : 'listEdit.sectionDeleted', { title: section.title })
-  barNote.value = done
-  say(() => barNote.value)
-  const failed = edit.reports(edit.hold(() => changes.deleteSection(section.id, choice)))
+  barNote.value = ''
+  const failed = edit.reports(changes.deleteSection(section.id, section.title, choice, edit.hold))
   await nextTick()
   const next = neighbour ? sectionHandleOf(Number(neighbour.slice('section-'.length))) : null
   ;(next ?? editCount.value)?.focus()
   const failure = await failed
   if (failure === null) return
-  if (barNote.value === done) barNote.value = ''
   edit.error.value = parse(failure).message
   if (!editing.value) return
   for (const id of unticked) {
@@ -1335,7 +1327,6 @@ async function addSection() {
           <div v-if="editing" ref="listActions" class="list-actions">
             <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>
             <!-- Always there, so the words are announced; the button that went shows the rest. -->
-            <p class="visually-hidden" role="status">{{ ownerStatus }}</p>
             <artui-button v-for="owner in removable" :key="owner.id">
               <button data-variant="quiet" data-size="s" type="button" :aria-disabled="deleting || undefined" @click="askToRemove(owner)">{{ t('list.removeOwner', { name: owner.name }) }}</button>
             </artui-button>

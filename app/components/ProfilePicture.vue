@@ -4,6 +4,7 @@ const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
 const { parse } = useApiError()
+const undo = useUndo()
 const id = useId()
 
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -47,6 +48,7 @@ async function onFile() {
     setPreview(small)
     const data = new FormData()
     data.append('image', small, 'image.jpg')
+    void undo.commit()
     await removal
     await $fetch<unknown>('/api/me/image', { method: 'PUT', body: data })
     error.value = ''
@@ -69,10 +71,10 @@ async function remove(from: HTMLElement) {
   if (!await confirm.value?.ask(from)) return
   removing.value = true
   error.value = ''
-  status.value = t('settings.pictureRemoved')
+  status.value = ''
   await nextTick()
   chooseButton.value?.focus()
-  const request = $fetch<unknown>('/api/me/image', { method: 'DELETE' })
+  const request = undo.hold(t('settings.pictureRemoved'), () => $fetch<unknown>('/api/me/image', { method: 'DELETE', keepalive: true }))
   removal = request.catch(() => {})
   try {
     await request
@@ -80,7 +82,6 @@ async function remove(from: HTMLElement) {
   }
   catch (failure) {
     removing.value = false
-    status.value = ''
     error.value = parse(failure).message
   }
 }

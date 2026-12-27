@@ -1,0 +1,7 @@
+/* The toaster draws everything in its shadow root, in the top layer. Without
+   a box of its own it never takes a place, or a gap, in the page's layout.
+   The toast styles themselves live in toast-styles.ts: page CSS cannot reach
+   into a shadow root. */
+artui-toaster {
+  display: contents;
+}

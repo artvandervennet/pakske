@@ -1,6 +1,8 @@
 export function useLeaving() {
   const { t } = useI18n()
   const { parse } = useApiError()
+  const route = useRoute()
+  const undo = useUndo()
   const going = useState<string[]>('leaving', () => [])
   const refusal = useState<{ kind: 'list' | 'santa', message: string } | null>('leaving-refused', () => null)
 
@@ -16,18 +18,20 @@ export function useLeaving() {
     const kind = key.startsWith('santa:') ? 'santa' : 'list'
     refusal.value = null
     going.value = [...going.value, key]
-    const sent = (async () => {
-      await before()
-      await request().catch(notFoundIsDone)
-    })()
+    const from = route.fullPath
+    const ready = before()
+    ready.catch(() => {})
     await navigateTo(to)
     try {
-      await sent
+      await ready
+      // Held only once the other page is there: going to a page sends what is held.
+      await undo.hold(t(`undo.${kind}${words.how === 'delete' ? 'Deleted' : 'Left'}`, { title: words.title }), () => request().catch(notFoundIsDone))
       // The page there was loaded before the server took it: load it again, and only then stop
       // hiding, so it doesn't come back for a moment.
       await refreshNuxtData()
     }
     catch (error) {
+      if (error === UNDONE) return void await navigateTo(from)
       const reason = parse(error).message
       refusal.value = { kind, message: t(`${kind}.${words.how}Refused`, { title: words.title, reason }) }
       await refreshNuxtData()

@@ -6,6 +6,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const { loggedIn } = useUserSession()
 const { parse } = useApiError()
+const undo = useUndo()
 
 useHead({ title: () => t('preview.title'), titleTemplate: null })
 
@@ -96,8 +97,10 @@ async function markBought(key: string, path: string, inHand: boolean) {
   if (failure !== null) givenError.value = parse(failure).message
 }
 async function deleteGift(id: number) {
+  const title = giving.value.flatMap(group => group.own).find(gift => gift.id === id)?.title ?? ''
   givenError.value = ''
-  const done = changes.change(`gift-gone:${id}`, true, () => $fetch(`/api/home/gifts/${id}`, { method: 'DELETE' }).catch(notFoundIsDone))
+  const done = changes.change(`gift-gone:${id}`, true, () => undo.hold(t('undo.gone', { title }),
+    () => $fetch(`/api/home/gifts/${id}`, { method: 'DELETE', keepalive: true }).catch(notFoundIsDone)))
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) givenTitle.value?.focus()
   const failure = await done
@@ -106,7 +109,8 @@ async function deleteGift(id: number) {
 async function removeToFind(person: ToFindPerson) {
   givenError.value = ''
   const path = person.kind === 'name' ? `/api/home/to-find/names/${person.id}` : `/api/home/to-find/skipped/${person.id}`
-  const done = changes.change(toFindKey(person), true, () => $fetch(path, { method: person.kind === 'name' ? 'DELETE' : 'PUT' }).catch(notFoundIsDone))
+  const done = changes.change(toFindKey(person), true, () => undo.hold(t('undo.gone', { title: person.name }),
+    () => $fetch(path, { method: person.kind === 'name' ? 'DELETE' : 'PUT', keepalive: true }).catch(notFoundIsDone)))
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) givenTitle.value?.focus()
   const failure = await done
@@ -130,6 +134,8 @@ async function addPerson(name: string) {
     return true
   }
   try {
+    // The same name may still be on its way out.
+    await changes.settled()
     await $fetch('/api/home/to-find/names', { method: 'POST', body: { name } })
     await changes.reload()
     return true

@@ -3,11 +3,12 @@ import type { WishChange } from '#shared/utils/wish-edit'
 /**
  * How the fields of an opened wish or idea save: one count of what is on its way, the word
  * "saved" once it is, and the reason beside the field when it is refused. `set` and
- * `removeImage` answer with what went wrong, or null.
+ * `removeImage` answer with what went wrong, or null. With words in `undoing`, `set` holds the
+ * change back for as long as it can be undone.
  */
 export function useSaving(options: {
   url: () => string
-  set: (change: WishChange) => Promise<unknown>
+  set: (change: WishChange, undoing?: string) => Promise<unknown>
   removeImage: () => Promise<unknown>
   refresh: () => Promise<unknown>
 }) {
@@ -72,6 +73,12 @@ export function useSaving(options: {
     })
   }
 
+  /** Not counted as on its way: the wish can be folded while the removal can still be undone. */
+  async function remove(change: WishChange, undoing: string): Promise<string | null> {
+    const failure = await options.set(change, undoing)
+    return failure === null ? null : parse(failure).message
+  }
+
   async function removeImage(): Promise<string | null> {
     const failure = await options.removeImage()
     return failure === null ? null : parse(failure).message
@@ -84,7 +91,7 @@ export function useSaving(options: {
 
   onBeforeUnmount(() => clearTimeout(savedTimer))
 
-  return { url: options.url, removeImage, run, save, whenSaved, saved: readonly(saved), busy: computed(() => inFlight.value > 0) }
+  return { url: options.url, remove, removeImage, run, save, whenSaved, saved: readonly(saved), busy: computed(() => inFlight.value > 0) }
 }
 
 export type WishSave = ReturnType<typeof useSaving>

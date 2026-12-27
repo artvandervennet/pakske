@@ -48,6 +48,7 @@ async function upload() {
       return
     }
     setPreview(resized)
+    void undo.commit()
     await removing
     const data = new FormData()
     data.append('image', resized, 'image.jpg')
@@ -68,6 +69,7 @@ async function upload() {
 }
 
 const changes = injectListChanges()
+const undo = useUndo()
 let removing: Promise<unknown> = Promise.resolve()
 
 const confirm = useTemplateRef('confirm')

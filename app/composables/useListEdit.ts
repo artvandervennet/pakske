@@ -17,6 +17,7 @@ export function useListEdit(options: {
 }) {
   const { t } = useI18n()
   const { parse } = useApiError()
+  const undo = useUndo()
 
   const editing = ref(false)
   const selected = reactive(new Set<number>())
@@ -61,6 +62,9 @@ export function useListEdit(options: {
   }
 
   function saveOrder(saveOptions: { delay?: number } = {}) {
+    // The order on screen leaves out what is being deleted: undone after this save, a group
+    // would come back empty.
+    void undo.commit()
     if (saveTimer === undefined) unsaved.value++
     clearTimeout(saveTimer)
     saveTimer = setTimeout(sendOrder, saveOptions.delay ?? 0)

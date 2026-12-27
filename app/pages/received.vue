@@ -10,6 +10,7 @@ useHead({ title: () => t('got.title') })
 
 const { data, error, refresh } = await useFetch<ReceivedView>('/api/received')
 const changes = useChanges(refresh)
+const undo = useUndo()
 const today = useToday()
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
 provideGiverNames(() => data.value?.names ?? [])
@@ -42,7 +43,9 @@ async function save(id: string, change: ReceivedPatchInput) {
 const title = useTemplateRef<HTMLElement>('title')
 async function remove(id: string) {
   actionError.value = ''
-  const done = changes.change(`gone:${id}`, true, () => $fetch<unknown>(`/api/received/${id}`, { method: 'DELETE' }).catch(notFoundIsDone))
+  const name = gifts.value.find(gift => gift.id === id)?.title ?? ''
+  const done = changes.change(`gone:${id}`, true, () => undo.hold(t('undo.gone', { title: name }),
+    () => $fetch<unknown>(`/api/received/${id}`, { method: 'DELETE', keepalive: true }).catch(notFoundIsDone)))
   await nextTick()
   if (!document.activeElement || document.activeElement === document.body) title.value?.focus()
   const failure = await done

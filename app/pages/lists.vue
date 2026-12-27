@@ -122,7 +122,8 @@ async function removeChosen() {
     return deleteDialog.value?.showModal()
   }
   if (!await forgetDialog.value?.ask(document.activeElement as HTMLElement | null)) return
-  const done = edit.each(chosenVisited.value.map(list => list.token), token => $fetch<unknown>(`/api/home/opened/${token}`, { method: 'DELETE' }))
+  const tokens = chosenVisited.value.map(list => list.token)
+  const done = edit.each(tokens, t('undo.forgot', { n: tokens.length }, tokens.length), token => $fetch<unknown>(`/api/home/opened/${token}`, { method: 'DELETE', keepalive: true }))
   await afterRemoving()
   await done
 }
@@ -147,8 +148,13 @@ async function onDeleteClose() {
   const lists = chosenMine.value
   const leaving = new Set(lists.filter(list => list.sharedWith.length).map(list => list.token))
   const clear = clearForBuyers.value
-  const done = edit.each(lists.map(list => list.token), token =>
-    leaving.has(token) ? $fetch<unknown>(`/api/lists/${token}/leave`, { method: 'POST' }) : $fetch<unknown>(`/api/lists/${token}`, { method: 'DELETE', body: { clearForBuyers: clear } }))
+  const n = lists.length
+  const message = n === 1
+    ? t(leaving.size ? 'undo.listLeft' : 'undo.listDeleted', { title: lists[0]!.title })
+    : t(leaving.size === n ? 'undo.listsLeft' : 'undo.listsDeleted', { n })
+  const done = edit.each(lists.map(list => list.token), message, token => leaving.has(token)
+    ? $fetch<unknown>(`/api/lists/${token}/leave`, { method: 'POST', keepalive: true })
+    : $fetch<unknown>(`/api/lists/${token}`, { method: 'DELETE', body: { clearForBuyers: clear }, keepalive: true }))
   await afterRemoving()
   await done
 }

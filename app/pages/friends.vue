@@ -7,6 +7,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
 const { parse } = useApiError()
+const undo = useUndo()
 
 useHead({ title: () => t('friends.title') })
 
@@ -74,7 +75,6 @@ async function addFriend(event: Event) {
 }
 
 const friendsTitle = useTemplateRef<HTMLElement>('friendsTitle')
-const status = ref('')
 const actionError = ref('')
 
 async function focusHeading() {
@@ -83,13 +83,11 @@ async function focusHeading() {
 }
 
 async function settle(key: string, request: () => Promise<unknown>, done: string) {
-  status.value = done
   actionError.value = ''
-  const answer = changes.change(key, true, request)
+  const answer = changes.change(key, true, () => undo.hold(done, request))
   await focusHeading()
   const failure = await answer
   if (failure === null) return
-  if (status.value === done) status.value = ''
   actionError.value = parse(failure).message
 }
 
@@ -97,7 +95,6 @@ type Incoming = RequestsView['incoming'][number]
 type Outgoing = RequestsView['outgoing'][number]
 
 async function accept(request: Incoming) {
-  status.value = ''
   actionError.value = ''
   accepted.add(request.id)
   const answer = changes.change(`request:${request.id}`, true, () => $fetch<unknown>(`/api/friends/requests/${request.id}/accept`, { method: 'POST' }))
@@ -110,13 +107,13 @@ async function accept(request: Incoming) {
 }
 
 const decline = (request: Incoming) =>
-  settle(`request:${request.id}`, () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST' }), t('friends.declined', { name: request.from }))
+  settle(`request:${request.id}`, () => $fetch<unknown>(`/api/friends/requests/${request.id}/decline`, { method: 'POST', keepalive: true }), t('friends.declined', { name: request.from }))
 
 const withdraw = (request: Outgoing) =>
-  settle(`request:${request.id}`, () => $fetch<unknown>(`/api/friends/requests/${request.id}`, { method: 'DELETE' }), t('friends.withdrawn'))
+  settle(`request:${request.id}`, () => $fetch<unknown>(`/api/friends/requests/${request.id}`, { method: 'DELETE', keepalive: true }), t('friends.withdrawn'))
 
 const remove = (friend: { id: number, name: string }) =>
-  settle(`friend:${friend.id}`, () => $fetch<unknown>(`/api/friends/${friend.id}`, { method: 'DELETE' }), t('friends.removed', { name: friend.name }))
+  settle(`friend:${friend.id}`, () => $fetch<unknown>(`/api/friends/${friend.id}`, { method: 'DELETE', keepalive: true }), t('friends.removed', { name: friend.name }))
 </script>
 
 <template>
@@ -174,8 +171,6 @@ const remove = (friend: { id: number, name: string }) =>
           <h2 id="friends-title" ref="friendsTitle" class="section-title" tabindex="-1">{{ t('friends.yours') }}</h2>
         </div>
         <div class="section-body">
-          <!-- Always there, so the words are announced when they appear. -->
-          <p class="form-message" role="status">{{ status }}</p>
           <p v-if="actionError" class="form-message" role="alert">{{ actionError }}</p>
           <p v-if="loadError" class="form-message">{{ loadError }}</p>
           <ul v-if="friends.length" class="rows friends-list">
