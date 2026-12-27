@@ -116,15 +116,15 @@ function onDeleteClose() {
   </dialog>
 
   <dialog v-if="canDelete" ref="deleteDialog" class="dialog" :aria-labelledby="`${id}-delete-title`" :aria-describedby="`${id}-delete-text`" @close="onDeleteClose">
-    <h2 :id="`${id}-delete-title`">{{ t('wish.deleteTitle', { title: wish.title }) }}</h2>
-    <p :id="`${id}-delete-text`">{{ wish.alsoElsewhere ? t('wish.deleteBodyElsewhere') : t('wish.deleteBody') }}</p>
+    <h2 :id="`${id}-delete-title`">{{ t(wish.alsoElsewhere ? 'wish.deleteTitleElsewhere' : 'wish.deleteTitle', { title: wish.title }) }}</h2>
+    <p :id="`${id}-delete-text`">{{ t(wish.alsoElsewhere ? 'wish.deleteBodyElsewhere' : 'wish.deleteBody') }}</p>
     <KeptForBuyers v-model="clearForBuyers" />
     <form method="dialog" class="actions">
       <artui-button>
         <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
       </artui-button>
       <artui-button class="danger">
-        <button type="submit" value="delete">{{ t('listEdit.deleteConfirm') }}</button>
+        <button type="submit" value="delete">{{ t(wish.alsoElsewhere ? 'wish.deleteConfirmElsewhere' : 'wish.deleteConfirm') }}</button>
       </artui-button>
     </form>
   </dialog>

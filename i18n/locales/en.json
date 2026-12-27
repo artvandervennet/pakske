@@ -278,8 +278,11 @@
     "pictureZoomOut": "Zoom out",
     "close": "Close {title}",
     "deleteTitle": "Delete “{title}”?",
-    "deleteBody": "It disappears from your list. You can’t undo that.",
-    "deleteBodyElsewhere": "It is on another list too, and only disappears from this one.",
+    "deleteTitleElsewhere": "Take “{title}” off this list?",
+    "deleteBody": "You can’t undo this.",
+    "deleteBodyElsewhere": "It stays on the other list.",
+    "deleteConfirm": "Delete wish",
+    "deleteConfirmElsewhere": "Take off this list",
     "deleted": "“{title}” was taken off your list."
   },
   "budget": {
@@ -295,10 +298,11 @@
     "tooMany": "Choose 50 at most."
   },
   "kept": {
-    "why": "Whoever already ticked this keeps seeing it for {days} days, marked “Taken off the list”. That tells them it is no longer wanted, and leaves you time to sort it out. After that it is gone for everyone.",
-    "whySeveral": "Whoever already ticked something here keeps seeing that for {days} days, marked “Taken off the list”. That tells them it is no longer wanted, and leaves you time to sort it out. After that it is gone for everyone.",
-    "clear": "Gone for everyone right away",
-    "clearHint": "Whoever ticked it stops seeing it too. For when the gifts have already been given."
+    "why": "Whoever already ticked this still sees it for {days} days.",
+    "whySeveral": "Whoever already ticked something here still sees it for {days} days.",
+    "whyCleared": "Whoever already ticked this no longer sees it either.",
+    "whyClearedSeveral": "Whoever already ticked something here no longer sees it either.",
+    "clear": "Gone for everyone right away"
   },
   "listEdit": {
     "start": "Edit",
@@ -307,9 +311,9 @@
     "selected": "No wishes ticked | {n} wish ticked | {n} wishes ticked",
     "delete": "Delete",
     "deleteTitle": "Delete this wish? | Delete these {n} wishes?",
-    "deleteBody": "They disappear from your list. You can’t undo this.",
-    "deleteBodyElsewhere": "Wishes that are also on another list only leave this one.",
-    "deleteConfirm": "Delete",
+    "deleteBody": "You can’t undo this.",
+    "deleteBodyElsewhere": "What is also on another list stays there.",
+    "deleteConfirm": "Delete wish | Delete {n} wishes",
     "deleteCancel": "Cancel",
     "move": "Move {title}",
     "moveHelp": "Use the up and down arrow keys to move the wish, or press the button to choose where it goes.",
@@ -445,8 +449,8 @@
     "of": "of {quantity}",
     "full": "Others are already giving this.",
     "warningTitle": "Tick “{title}” yourself?",
-    "warning": "You might find out that someone already got this. Continue?",
-    "continue": "Continue",
+    "warning": "If someone already got this for you, you might find out now.",
+    "continue": "Tick it anyway",
     "cancel": "Cancel",
     "taken": "Someone already has this.",
     "notEnough": "There aren’t that many left.",

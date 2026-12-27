@@ -1327,7 +1327,7 @@ async function addSection() {
           <button data-variant="secondary" type="submit" value="cancel" autofocus>{{ t('listEdit.deleteCancel') }}</button>
         </artui-button>
         <artui-button class="danger">
-          <button type="submit" value="delete">{{ t('listEdit.deleteConfirm') }}</button>
+          <button type="submit" value="delete">{{ t('listEdit.deleteConfirm', { n: selected.size }, selected.size) }}</button>
         </artui-button>
       </form>
     </dialog>
