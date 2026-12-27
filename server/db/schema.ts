@@ -67,6 +67,8 @@ export const wishes = sqliteTable('wishes', {
   priceCents: integer('price_cents'),
   priceCurrency: text('price_currency'),
   priceFromLink: integer('price_from_link', { mode: 'boolean' }).notNull().default(false),
+  // Only the owners are then told who shares the wish.
+  hideOwners: integer('hide_owners', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
@@ -92,6 +94,8 @@ export const listWishes = sqliteTable('list_wishes', {
   clearedAt: integer('cleared_at', { mode: 'timestamp_ms' }),
   position: integer('position').notNull().default(0),
   sectionId: integer('section_id').references(() => listSections.id, { onDelete: 'set null' }),
+  // Two lists name each other on a wish only when both placements have this.
+  namesLists: integer('names_lists', { mode: 'boolean' }).notNull().default(false),
 }, t => [
   primaryKey({ columns: [t.listId, t.wishId] }),
   index('list_wishes_wish_idx').on(t.wishId),
@@ -203,6 +207,7 @@ export const invites = sqliteTable('invites', {
   listId: integer('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
   createdBy: integer('created_by').notNull().references(() => users.id, { onDelete: 'cascade' }),
   mode: text('mode', { enum: ['linked', 'copy'] }).notNull().default('linked'),
+  hideOwners: integer('hide_owners', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
   usedAt: integer('used_at', { mode: 'timestamp_ms' }),
   expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),

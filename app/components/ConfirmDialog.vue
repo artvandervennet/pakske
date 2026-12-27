@@ -42,5 +42,6 @@ defineExpose({ ask })
         <button type="submit" value="confirm">{{ confirm }}</button>
       </artui-button>
     </form>
+    <DialogClose />
   </dialog>
 </template>

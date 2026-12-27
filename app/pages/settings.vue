@@ -408,6 +408,7 @@ function openDelete() {
           </artui-button>
         </div>
       </form>
+      <DialogClose />
     </dialog>
   </div>
 </template>

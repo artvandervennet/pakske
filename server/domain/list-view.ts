@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, min, ne } from 'drizzle-orm'
+import { and, asc, eq, inArray, min } from 'drizzle-orm'
 import type { AnonWish, BuyerWish, ListView, OwnerWish, WishView } from '../../shared/schemas/list'
 import { keptForBuyers, leftListAt } from '../../shared/utils/kept-for-buyers'
 import type { Db } from '../db/client'
@@ -15,10 +15,12 @@ type WishRow = typeof wishes.$inferSelect
 
 type Placed = { wish: WishRow, section: number | null }
 
-type Joint = { owners: { id: number, name: string }[], elsewhere: boolean }
+type OtherList = { id: number, token: string, title: string, named: boolean, owners: Set<number> }
+
+type Joint = { owners: { id: number, name: string }[], others: OtherList[], named: boolean }
 
 function jointDetails(db: Db, listId: number, wishIds: number[]): (wishId: number) => Joint {
-  if (wishIds.length === 0) return () => ({ owners: [], elsewhere: false })
+  if (wishIds.length === 0) return () => ({ owners: [], others: [], named: false })
   const owners = db.select({ wishId: wishOwners.wishId, id: wishOwners.userId, name: users.displayName }).from(wishOwners)
     .innerJoin(users, eq(users.id, wishOwners.userId))
     .where(inArray(wishOwners.wishId, wishIds))
@@ -31,12 +33,16 @@ function jointDetails(db: Db, listId: number, wishIds: number[]): (wishId: numbe
     .where(and(inArray(listWishes.wishId, wishIds), onListNow))
     .groupBy(listWishes.wishId, listOwners.userId)
     .all()
-  const elsewhere = new Set(db.selectDistinct({ wishId: listWishes.wishId }).from(listWishes)
+  const placements = db.select({ wishId: listWishes.wishId, id: lists.id, token: lists.token, title: lists.title, named: listWishes.namesLists }).from(listWishes)
     .innerJoin(wishes, eq(wishes.id, listWishes.wishId))
     .innerJoin(lists, eq(lists.id, listWishes.listId))
-    .where(and(inArray(listWishes.wishId, wishIds), ne(listWishes.listId, listId), onListNow))
+    .where(and(inArray(listWishes.wishId, wishIds), onListNow))
+    .orderBy(asc(lists.id))
     .all()
-    .map(row => row.wishId))
+  const ownersOf = new Map<number, Set<number>>(placements.map(row => [row.id, new Set()]))
+  if (ownersOf.size > 0) {
+    for (const row of db.select().from(listOwners).where(inArray(listOwners.listId, [...ownersOf.keys()])).all()) ownersOf.get(row.listId)!.add(row.userId)
+  }
 
   const standing = (wishId: number, userId: number) =>
     standings.find(row => row.wishId === wishId && row.userId === userId)?.lowest ?? Number.POSITIVE_INFINITY
@@ -45,7 +51,10 @@ function jointDetails(db: Db, listId: number, wishIds: number[]): (wishId: numbe
       .filter(owner => owner.wishId === wishId)
       .sort((a, b) => standing(wishId, a.id) - standing(wishId, b.id) || a.id - b.id)
       .map(({ id, name }) => ({ id, name })),
-    elsewhere: elsewhere.has(wishId),
+    others: placements
+      .filter(row => row.wishId === wishId && row.id !== listId)
+      .map(({ id, token, title, named }) => ({ id, token, title, named, owners: ownersOf.get(id)! })),
+    named: placements.some(row => row.wishId === wishId && row.id === listId && row.named),
   })
 }
 
@@ -55,16 +64,36 @@ function namesBeyondList(joint: (wishId: number) => Joint, listOwnerIds: Set<num
     .map(owner => owner.name)
 }
 
+/** Only lists that share an owner with this one: a wish joint with someone doesn't name that person's lists. */
+function listsNamed({ others, named }: Joint, listOwnerIds: Set<number>): OtherList[] {
+  return named ? others.filter(other => other.named && [...other.owners].some(id => listOwnerIds.has(id))) : []
+}
+
+function hiddenOwners(db: Db, wishIds: number[]): Set<number> {
+  if (wishIds.length === 0) return new Set()
+  return new Set(db.select({ id: wishes.id }).from(wishes).where(and(inArray(wishes.id, wishIds), eq(wishes.hideOwners, true))).all().map(row => row.id))
+}
+
 function anonWishes(db: Db, listId: number, listOwnerIds: Set<number>): AnonWish[] {
   const live = livePublicWishes(db, listId)
-  const sharedWith = namesBeyondList(jointDetails(db, listId, live.map(({ wish }) => wish.id)), listOwnerIds, null)
-  return live.map(({ wish, section }) => ({ ...wish, role: 'anon', sharedWith: sharedWith(wish.id), section }))
+  const ids = live.map(({ wish }) => wish.id)
+  const joint = jointDetails(db, listId, ids)
+  const sharedWith = namesBeyondList(joint, listOwnerIds, null)
+  const hidden = hiddenOwners(db, ids)
+  return live.map(({ wish, section }) => ({
+    ...wish,
+    role: 'anon',
+    sharedWith: hidden.has(wish.id) ? [] : sharedWith(wish.id),
+    alsoOn: listsNamed(joint(wish.id), listOwnerIds).map(list => list.title),
+    section,
+  }))
 }
 
 function ownerWishes(
   db: Db,
   rows: Placed[],
   viewerId: number,
+  listOwnerIds: Set<number>,
   joint: (wishId: number) => Joint,
   sharedWith: (wishId: number) => string[],
 ): OwnerWish[] {
@@ -73,17 +102,27 @@ function ownerWishes(
     .where(and(eq(purchases.userId, viewerId), inArray(purchases.wishId, rows.map(({ wish }) => wish.id))))
     .all()
   return rows.map(({ wish: row, section }) => {
-    const { owners, elsewhere } = joint(row.id)
+    const details = joint(row.id)
+    const { owners, others } = details
+    const named = listsNamed(details, listOwnerIds)
+    const otherLists = others.filter(other => other.owners.has(viewerId))
+    const ownNamed = otherLists.filter(other => other.named).length + (listOwnerIds.has(viewerId) && details.named ? 1 : 0)
     return {
       ...toPublicWish(row),
       role: 'owner',
       section,
       mine: own.find(p => p.wishId === row.id)?.quantity ?? 0,
       sharedWith: sharedWith(row.id),
+      alsoOn: named.map(list => list.title),
       coOwners: owners
         .filter(owner => owner.id !== viewerId)
         .map(owner => ({ ...owner, canUnlink: mayUnlink(db, row.id, viewerId, owner.id) })),
-      alsoElsewhere: elsewhere,
+      // A list this owner isn't told of doesn't count, or the question before a delete would give it away.
+      alsoElsewhere: otherLists.length > 0 || named.length > 0 || owners.some(owner => !listOwnerIds.has(owner.id)),
+      // With nobody to name it would only tell a co-owner that someone made a secret of something.
+      hideOwners: row.hideOwners && sharedWith(row.id).length > 0,
+      otherLists: otherLists.map(({ token, title }) => ({ token, title })),
+      listsShown: ownNamed > 1,
     }
   })
 }
@@ -93,6 +132,7 @@ function buyerWishes(
   rows: (Placed & { removed: boolean })[],
   viewerId: number,
   sharedWith: (wishId: number) => string[],
+  alsoOn: (wishId: number) => string[],
 ): BuyerWish[] {
   if (rows.length === 0) return []
   const ids = rows.map(row => row.wish.id)
@@ -117,7 +157,8 @@ function buyerWishes(
     return [{
       ...toPublicWish(row),
       role: 'buyer',
-      sharedWith: sharedWith(row.id),
+      sharedWith: row.hideOwners ? [] : sharedWith(row.id),
+      alsoOn: removed ? [] : alsoOn(row.id),
       section,
       removed,
       bought: wishPurchases.reduce((sum, p) => sum + p.quantity, 0),
@@ -180,9 +221,11 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
   const joint = jointDetails(db, list.id, [...owned.map(row => row.wish.id), ...forBuyers.map(row => row.wish.id)])
   const sharedWith = namesBeyondList(joint, listOwnerIds, viewerId)
 
+  const alsoOn = (wishId: number) => listsNamed(joint(wishId), listOwnerIds).map(list => list.title)
+
   const byId = new Map<number, WishView>()
-  for (const wish of ownerWishes(db, owned, viewerId, joint, sharedWith)) byId.set(wish.id, wish)
-  for (const wish of buyerWishes(db, forBuyers, viewerId, sharedWith)) byId.set(wish.id, wish)
+  for (const wish of ownerWishes(db, owned, viewerId, listOwnerIds, joint, sharedWith)) byId.set(wish.id, wish)
+  for (const wish of buyerWishes(db, forBuyers, viewerId, sharedWith, alsoOn)) byId.set(wish.id, wish)
   return { ...view, wishes: rows.flatMap(row => byId.get(row.wish.id) ?? []) }
 }
 
@@ -226,6 +269,7 @@ export function oldLinkView(db: Db, token: string, viewerId: number | null): Lis
       ...toPublicWish(wish),
       role: 'buyer',
       sharedWith: [],
+      alsoOn: [],
       section: null,
       removed: true,
       bought: quantity,

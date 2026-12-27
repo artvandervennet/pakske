@@ -18,6 +18,16 @@ A list whose only owner deletes their account is deleted with it, as if they had
 
 Every viewer sees who else a wish belongs to: a row on Art's list that he shares with Lotte says "with Lotte". An owner also sees the other owners in the opened wish, under "Shared with".
 
+An owner can keep that to the owners. `wishes.hide_owners` is one switch for the whole wish, which any of its owners can turn. While it is on, `getListView` sends visitors and buyers no names, and the home page puts what someone gives under the owners of the list they opened and nobody else. The owners still see each other. Linking in secret, by button or by link, turns it on; linking openly never turns it off. It goes off when the wish is back to one owner.
+
+One wish can also be on several lists of the same person. `list_wishes.names_lists` says whether those lists name each other ("also on Sinterklaas", without a link). Two lists do so only when the wish has it on both and the lists share an owner, so a wish shared with Lotte never names Lotte's other lists on Art's page. Placing the wish or turning the switch sets it on that person's own lists only: someone else can't reveal them. A co-owner who isn't an owner of the second list isn't told of it, also not by the question before a delete (`alsoElsewhere`). Putting a wish in secret on a second list turns `hide_owners` on too when one of the lists has an owner the other doesn't, or the row would say "with" that person and give the other list away.
+
+What secrecy does not cover:
+
+- Buyers of both lists share the purchases and notes, or a present would be bought twice. So someone on Lotte's list can read the name of a buyer who only knows Art, or a note that mentions Art.
+- Someone with both links can work it out: the wish has the same name, picture and number, and a tick on one list shows on the other.
+- Someone who drew Lotte gives a wish she shares in secret without their name by default (`drewAnOwnerOf`), which hints at the link to that person alone. Leaving that out would let others read the draw.
+
 A wish with several owners:
 
 - Each owner sees only their own purchase. When Lotte ticks the board game she shares with Art, Art's page doesn't change. When there aren't enough left, the refusal is the same as on a wish of your own.

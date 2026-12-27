@@ -11,6 +11,7 @@ const id = useId()
 
 const mine = ref<MyLists | null>(null)
 const target = ref<ListTarget | null>(null)
+const shown = ref(true)
 const busy = ref(false)
 const message = ref('')
 const nameError = ref('')
@@ -39,7 +40,7 @@ async function add(way: 'link' | 'copy') {
   try {
     const landed = await $fetch<{ token: string, title: string }>(
       `/api/lists/${props.token}/wishes/${props.wish.id}/${way}`,
-      { method: 'POST', body: target.value },
+      { method: 'POST', body: way === 'link' ? { ...target.value, hidden: !shown.value } : target.value },
     )
     emit('added', { token: landed.token, title: landed.title })
   }
@@ -68,6 +69,13 @@ async function add(way: 'link' | 'copy') {
             <button data-size="s" type="button" :aria-describedby="`${id}-linked`" :aria-disabled="busy || undefined" @click="add('link')">{{ t('add.linked') }}</button>
           </artui-button>
           <p :id="`${id}-linked`" class="add-to-list-hint">{{ t('add.linkedHint') }}</p>
+          <div class="switch-field">
+            <label class="switch">
+              <input v-model="shown" type="checkbox" role="switch" :aria-describedby="`${id}-shown`">
+              {{ t('share.show') }}
+            </label>
+            <p :id="`${id}-shown`" class="switch-hint">{{ t('share.showHint') }}</p>
+          </div>
         </li>
         <li>
           <artui-button>

@@ -5,14 +5,14 @@ import { DomainError } from './errors'
 import { ownedWishOnList, ownsWish } from './placement'
 import { mayUnlink, unlink } from './sharing'
 
-export type LinkField = 'title' | 'description' | 'urls' | 'quantity' | 'imageFile' | 'imageFromLink'
+export type LinkField = 'title' | 'description' | 'urls' | 'quantity' | 'imageFile' | 'imageFromLink' | 'hideOwners'
 type WishRow = typeof wishes.$inferSelect
 
 type PriceColumns = Pick<WishRow, 'priceCents' | 'priceCurrency' | 'priceFromLink'>
 const PRICE = 'price'
 const priceOf = (wish: PriceColumns): PriceColumns => ({ priceCents: wish.priceCents, priceCurrency: wish.priceCurrency, priceFromLink: wish.priceFromLink })
 
-const LINK_FIELDS: readonly LinkField[] = ['title', 'description', 'urls', 'quantity', 'imageFile', 'imageFromLink']
+const LINK_FIELDS: readonly LinkField[] = ['title', 'description', 'urls', 'quantity', 'imageFile', 'imageFromLink', 'hideOwners']
 const isLinkField = (field: string): field is LinkField => (LINK_FIELDS as readonly string[]).includes(field)
 
 /** A wish from before it could have several links may hold no list at all, which is an empty one. */

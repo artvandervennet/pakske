@@ -65,22 +65,23 @@ export function assertRoom(db: Db, listId: number, adding = 1): void {
   if (live + adding > MAX_LIVE_WISHES) throw new DomainError('wish_limit')
 }
 
-export function putOnList(db: Db, listId: number, wishId: number, place?: { position?: number, sectionId?: number | null }): void {
+export function putOnList(db: Db, listId: number, wishId: number, place?: { position?: number, sectionId?: number | null, joinOrder?: number, namesLists?: boolean }): void {
   const placements = db.select({ listId: listWishes.listId, joinOrder: listWishes.joinOrder, removedAt: listWishes.removedAt })
     .from(listWishes).where(eq(listWishes.wishId, wishId)).all()
   const here = placements.find(placement => placement.listId === listId)
   if (here && here.removedAt === null) return
 
-  const joinOrder = placements.length === 0 ? 0 : Math.max(...placements.map(placement => placement.joinOrder)) + 1
+  const joinOrder = place?.joinOrder ?? (placements.length === 0 ? 0 : Math.max(...placements.map(placement => placement.joinOrder)) + 1)
   const addedAt = new Date()
   const position = place?.position ?? bottomOf(db, listId)
   const sectionId = sectionOn(db, listId, place?.sectionId)
+  const namesLists = place?.namesLists ?? false
   if (here) {
-    db.update(listWishes).set({ removedAt: null, clearedAt: null, addedAt, joinOrder, position, sectionId })
+    db.update(listWishes).set({ removedAt: null, clearedAt: null, addedAt, joinOrder, position, sectionId, namesLists })
       .where(and(eq(listWishes.listId, listId), eq(listWishes.wishId, wishId))).run()
   }
   else {
-    db.insert(listWishes).values({ listId, wishId, addedAt, joinOrder, position, sectionId }).run()
+    db.insert(listWishes).values({ listId, wishId, addedAt, joinOrder, position, sectionId, namesLists }).run()
   }
   settleOwners(db, [wishId])
 }
@@ -125,6 +126,10 @@ export function settleOwners(db: Db, wishIds: number[]): { wishId: number, userI
     }
     for (const userId of shouldOwn) {
       if (!owns.includes(userId)) db.insert(wishOwners).values({ wishId, userId }).run()
+    }
+    // With nobody left to hide, a later link starts out visible again.
+    if (shouldOwn.size < 2) {
+      db.update(wishes).set({ hideOwners: false }).where(and(eq(wishes.id, wishId), eq(wishes.hideOwners, true))).run()
     }
     if (shownOn.length === 0) {
       db.update(wishes).set({ deletedAt: new Date() }).where(and(eq(wishes.id, wishId), isNull(wishes.deletedAt))).run()

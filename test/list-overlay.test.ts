@@ -16,9 +16,9 @@ const base = {
 }
 
 const owner = (id: number, section: number | null = null, more: Partial<OwnerWish> = {}): OwnerWish =>
-  ({ ...base, id, role: 'owner', mine: 0, sharedWith: [], section, coOwners: [], alsoElsewhere: false, ...more })
+  ({ ...base, id, role: 'owner', mine: 0, sharedWith: [], alsoOn: [], section, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false, ...more })
 const buyer = (id: number, more: Partial<BuyerWish> = {}): BuyerWish =>
-  ({ ...base, id, role: 'buyer', sharedWith: [], section: null, removed: false, bought: 0, mine: 0, purchases: [], notes: [], ...more })
+  ({ ...base, id, role: 'buyer', sharedWith: [], alsoOn: [], section: null, removed: false, bought: 0, mine: 0, purchases: [], notes: [], ...more })
 
 const view = (more: Partial<ListView> = {}): ListView => ({
   token: 'abc',
@@ -286,5 +286,17 @@ describe('a list as it shows while changes are on their way', () => {
     expect(second.wishes[1]).toBe(first.wishes[1])
     const third = overlayList(served, { wishes: new Map([[2, { title: 'Duplo' }]]) }, cache)
     expect(third.wishes[1]).not.toBe(first.wishes[1])
+  })
+})
+
+describe('the switches for who sees a link', () => {
+  const linked = { hideOwners: false, listsShown: true, alsoOn: ['Sint'], otherLists: [{ token: 'b', title: 'Sint' }], sharedWith: ['Lotte'] }
+
+  it('show at once on the wish\'s own row', () => {
+    const served = view({ wishes: [owner(1, null, linked)] })
+    const off = overlayList(served, { wishes: new Map([[1, { hideOwners: true, listsShown: false }]]) })
+    expect(off.wishes[0]).toMatchObject({ hideOwners: true, listsShown: false, alsoOn: [], sharedWith: ['Lotte'] })
+    const on = overlayList(off, { wishes: new Map([[1, { hideOwners: false, listsShown: true }]]) })
+    expect(on.wishes[0]).toMatchObject(linked)
   })
 })

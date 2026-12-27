@@ -628,6 +628,31 @@ upload mom "/api/lists/$MOMLIST/wishes/$COPY/image" "$TMP/pic.png"; check "mom r
 status_of "$VASEIMG"; check "… and art's picture is still there" 200
 req art GET "/api/lists/$XMAS"; has "… on his vase" "$VASEIMG"
 
+echo "── Linked in secret, and on two lists of one person"
+req art POST /api/lists '{"title":"Geheim en open"}'; LINKLIST=$(json .token)
+req art POST "/api/lists/$LINKLIST/wishes" '{"title":"Kompas"}'; COMPASS=$(json .id)
+req mom POST "/api/lists/$LINKLIST/wishes/$COMPASS/link" '{"newList":"Mama deelt","hidden":true}'; check "mom links the compass in secret" 201; MOMLINK=$(json .token)
+for who in anon sis; do
+  req $who GET "/api/lists/$LINKLIST"; lacks "… $who doesn't read it on art's list" Moeke
+  req $who GET "/api/lists/$MOMLINK"; same "… nor on mom's" ".wishes[0].sharedWith.length" 0
+done
+req art GET "/api/lists/$LINKLIST"; same "… and art knows" ".wishes[0].sharedWith.join()+' '+v.wishes[0].hideOwners" "Moeke true"
+req sis PATCH "/api/lists/$LINKLIST/wishes/$COMPASS" '{"hideOwners":false}'; check "sis can't show it" 404
+req art PATCH "/api/lists/$LINKLIST/wishes/$COMPASS" '{"hideOwners":false}'; check "art shows it after all" 200
+req anon GET "/api/lists/$LINKLIST"; has "… and a visitor reads it" '"sharedWith":["Moeke"]'
+req art POST "/api/lists/$LINKLIST/wishes/place" "{\"newList\":\"Tweede lijst\",\"wishIds\":[$COMPASS],\"shown\":false}"; check "art puts it on a second list" 201; SECOND=$(json .token)
+req art POST "/api/lists/$LINKLIST/wishes/place" "{\"list\":\"$SECOND\",\"wishIds\":[$COMPASS],\"shown\":true}"; check "… not twice" 409; has "… with the code already_on_list" already_on_list
+req sis POST "/api/lists/$LINKLIST/wishes/place" "{\"newList\":\"Niet van mij\",\"wishIds\":[$COMPASS],\"shown\":true}"; check "sis can't place a wish that isn't hers" 404
+for who in anon sis mom; do req $who GET "/api/lists/$LINKLIST"; lacks "… $who isn't told of the second list" "Tweede"; done
+req sis PUT "/api/lists/$SECOND/wishes/$COMPASS/purchase" '{"quantity":1}'; check "sis gives it through the second list" 204
+req sis GET "/api/lists/$LINKLIST"; same "… and it is ticked on the first" ".wishes[0].bought" 1
+req mom PUT "/api/lists/$LINKLIST/wishes/$COMPASS/lists-shown" '{"shown":true}'; check "mom switches her own lists" 204
+req anon GET "/api/lists/$LINKLIST"; lacks "… which doesn't reveal art's" "Tweede"
+req art PUT "/api/lists/$LINKLIST/wishes/$COMPASS/lists-shown" '{"shown":true}'; check "art shows his" 204
+req anon GET "/api/lists/$LINKLIST"; has "… and the first list names the second" '"alsoOn":["Tweedelijst"]'
+req anon GET "/api/lists/$SECOND"; has "… and the second the first" '"alsoOn":["Geheimenopen"]'
+req anon PUT "/api/lists/$LINKLIST/wishes/$COMPASS/lists-shown" '{"shown":true}'; check "that needs a login" 401
+
 echo "── the lists a wish can go on"
 req lot GET /api/me/lists; check "lot asks for her lists" 200; has "… and gets hers" "\"token\":\"$LOTLIST\""; has "… and which one was used last" '"last":'
 lacks "… and not art's" "$XMAS"

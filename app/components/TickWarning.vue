@@ -39,5 +39,6 @@ defineExpose({ ask })
         <button type="submit" value="continue">{{ t('tick.continue') }}</button>
       </artui-button>
     </form>
+    <DialogClose />
   </dialog>
 </template>

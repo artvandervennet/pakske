@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SharePurpose } from '~/components/ShareWishesDialog.vue'
 import type { ListSection, WishView } from '#shared/schemas/list'
 import type { ListSequence, Step } from '#shared/utils/list-layout'
 import type { Refused } from '#shared/utils/refused-drafts'
@@ -466,20 +467,43 @@ function onEscape(event: KeyboardEvent) {
 onMounted(() => document.addEventListener('keydown', onEscape))
 onBeforeUnmount(() => document.removeEventListener('keydown', onEscape))
 
-const shareDialog = useTemplateRef<{ open: () => Promise<void> }>('shareDialog')
+const shareDialog = useTemplateRef<{ open: (purpose?: SharePurpose) => Promise<void> }>('shareDialog')
 const shareIds = ref<number[]>([])
 
-async function openShare(wishIds: number[]) {
+async function openShare(wishIds: number[], purpose?: SharePurpose) {
   bandError.value = ''
   shareIds.value = (await Promise.all(wishIds.map(id => changes.real(id)))).filter(id => id !== null)
   if (!shareIds.value.length) return
   // The dialog takes its wishes when it opens: let it have these first.
   await nextTick()
-  await shareDialog.value?.open()
+  await shareDialog.value?.open(purpose)
 }
 
 function share() {
   if (selected.size && !edit.busy.value) openShare(edit.chosen().map(wish => wish.id))
+}
+
+async function openLink(chosen: WishView[]) {
+  const owned = chosen.filter(wish => wish.role === 'owner')
+  await openShare(owned.map(wish => wish.id), {
+    to: 'link',
+    there: owned.length === 1 ? owned[0]!.otherLists.map(list => list.token) : [],
+    listsHidden: owned.some(wish => wish.otherLists.length && !wish.listsShown),
+    ownersHidden: owned.some(wish => wish.hideOwners),
+  })
+}
+
+function link() {
+  if (selected.size && !edit.busy.value) openLink(edit.chosen())
+}
+
+async function onPlaced(wishIds: number[], landed: { token: string, title: string, placed: number }) {
+  const [only] = wishIds
+  const wish = wishIds.length === 1 && !editing.value ? list.value.wishes.find(one => one.id === only) : undefined
+  if (wish) return onAdded(wish, landed)
+  await refresh()
+  barNote.value = t('place.done', { n: landed.placed, list: landed.title }, landed.placed)
+  say(() => barNote.value)
 }
 
 function onShareClose(made: boolean) {
@@ -1059,6 +1083,9 @@ async function addSection() {
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
               </artui-button>
               <artui-button>
+                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="link">{{ t('place.bar') }}</button>
+              </artui-button>
+              <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
               </artui-button>
             </div>
@@ -1130,6 +1157,7 @@ async function addSection() {
                   @added="landed => onAdded(wish, landed)"
                   @removed="onAddRemoved(wish)"
                   @share="openShare([wish.id])"
+                  @link="openLink([wish])"
                   @delete="clear => deleteWish(wish, clear)"
                 >
                   <template #message>
@@ -1290,7 +1318,7 @@ async function addSection() {
 
     <ImportDialog v-if="canManage" ref="importDialog" :token="list.token" :wishes="list.wishes" @added="onImported" />
 
-    <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @close="onShareClose" @failed="refreshList" @refused="sentence => (bandError = sentence)" />
+    <ShareWishesDialog v-if="canManage" ref="shareDialog" :token="list.token" :wish-ids="shareIds" @placed="onPlaced" @close="onShareClose" @failed="refreshList" @refused="sentence => (bandError = sentence)" />
 
     <dialog v-if="canManage && shared" ref="leaveDialog" class="dialog" aria-labelledby="list-leave-title" aria-describedby="list-leave-text" @close="onLeaveDialogClose">
       <h2 id="list-leave-title">{{ t('list.leaveTitle', { title: list.title }) }}</h2>
@@ -1303,6 +1331,7 @@ async function addSection() {
           <button type="submit" value="leave">{{ t('list.leaveConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
 
     <dialog v-if="canManage && shared" ref="removeOwnerDialog" class="dialog" aria-labelledby="remove-owner-title" aria-describedby="remove-owner-text" @close="onRemoveOwnerClose">
@@ -1316,6 +1345,7 @@ async function addSection() {
           <button type="submit" value="remove">{{ t('list.removeOwnerConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
 
     <dialog v-if="canManage" ref="editDeleteDialog" class="dialog" aria-labelledby="edit-delete-title" aria-describedby="edit-delete-text" @close="onEditDeleteClose">
@@ -1333,6 +1363,7 @@ async function addSection() {
           <button type="submit" value="delete">{{ t('listEdit.deleteConfirm', { n: selected.size }, selected.size) }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
 
     <dialog v-if="canManage" ref="newLinkDialog" class="dialog" aria-labelledby="list-new-link-title" aria-describedby="list-new-link-text" @close="onNewLinkClose">
@@ -1351,6 +1382,7 @@ async function addSection() {
           <button type="submit" value="relink">{{ t('list.newLinkConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
 
     <dialog v-if="canManage && !shared" ref="deleteDialog" class="dialog" aria-labelledby="list-delete-title" aria-describedby="list-delete-text" @close="onDeleteDialogClose">
@@ -1365,6 +1397,7 @@ async function addSection() {
           <button type="submit" value="delete">{{ t('list.deleteConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
   </div>
 </template>

@@ -14,9 +14,9 @@ const base = {
 }
 
 const owner = (id: number, section: number | null = null): WishView =>
-  ({ ...base, id, role: 'owner', mine: 0, sharedWith: [], section, coOwners: [], alsoElsewhere: false })
+  ({ ...base, id, role: 'owner', mine: 0, sharedWith: [], alsoOn: [], section, coOwners: [], alsoElsewhere: false, hideOwners: false, otherLists: [], listsShown: false })
 const buyer = (id: number, section: number | null, removed: boolean): WishView =>
-  ({ ...base, id, role: 'buyer', sharedWith: [], section, removed, bought: 1, mine: 0, purchases: [], notes: [] })
+  ({ ...base, id, role: 'buyer', sharedWith: [], alsoOn: [], section, removed, bought: 1, mine: 0, purchases: [], notes: [] })
 const section = (id: number, title = `Groep ${id}`): ListSection => ({ id, title, folded: false })
 
 const shape = (wishes: WishView[], sections: ListSection[]) =>

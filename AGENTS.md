@@ -21,3 +21,14 @@ Every commit subject and every pull request title starts with `feat: `, `fix: ` 
 - `chore:` is everything else: docs, CI, tests, dependencies, tidying up.
 
 No other type and no scope: `fix: keep the scroll bar's colours`, not `fix(ui): …` or `refactor: …`. A `feat` or a `fix` comes with a changeset. A pull request is squashed, so its title is the commit that lands on `main`: CI checks the title and the commits.
+
+## Test accounts
+
+An account made to try the site on a local or throwaway copy, by hand or in a browser script, is always the same one:
+
+- Email: `me@vandervennet.art`
+- Password: `testtest` (the site asks for at least 8 characters)
+
+When a check needs more people, they get the same password and a name after a plus: `me+lotte@vandervennet.art`, `me+mom@vandervennet.art`. Whoever makes the copy says which accounts are in it.
+
+This is never a password on the live site. `test/api-check.sh` and the unit tests keep their own made-up people at `example.test`: nobody logs in as them.

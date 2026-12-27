@@ -38,12 +38,16 @@ export interface Idea extends EditableWish {
 
 const sharedWith = z.array(z.string())
 
+/** The titles of other lists the wish is on, as far as whoever put it there lets them be named. */
+const alsoOn = z.array(z.string())
+
 const section = z.number().int().nullable()
 
 export const anonWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('anon'),
   sharedWith,
+  alsoOn,
   section,
 })
 
@@ -52,12 +56,16 @@ export const ownerWishSchema = z.strictObject({
   role: z.literal('owner'),
   mine: z.number().int(),
   sharedWith,
+  alsoOn,
   coOwners: z.array(z.strictObject({
     id: z.number().int(),
     name: z.string(),
     canUnlink: z.boolean(),
   })),
   alsoElsewhere: z.boolean(),
+  hideOwners: z.boolean(),
+  otherLists: z.array(z.strictObject({ token: z.string(), title: z.string() })),
+  listsShown: z.boolean(),
   section,
 })
 
@@ -65,6 +73,7 @@ export const buyerWishSchema = z.strictObject({
   ...publicWishSchema.shape,
   role: z.literal('buyer'),
   sharedWith,
+  alsoOn,
   section,
   removed: z.boolean(),
   bought: z.number().int(),
@@ -153,6 +162,7 @@ export interface MyLists {
 export interface InviteView {
   kind: 'wishes' | 'list'
   mode: 'linked' | 'copy'
+  hidden: boolean
   state: 'open' | 'closed' | 'expired' | 'own' | 'used'
   from: string
   yours: boolean

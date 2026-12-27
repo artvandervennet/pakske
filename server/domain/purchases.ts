@@ -130,7 +130,7 @@ export function listGivenTo(db: Db, userId: number, now = new Date()): GivenTo[]
     if (!place) continue
 
     const people = [...listOwnersOf(place.list.id)]
-    if (place.live) {
+    if (place.live && !wish.hideOwners) {
       const others = db.select({ id: users.id, name: users.displayName }).from(wishOwners)
         .innerJoin(users, eq(users.id, wishOwners.userId))
         .where(eq(wishOwners.wishId, wish.id))
