@@ -299,6 +299,7 @@ async function onDeleteClose() {
           <button type="submit" value="delete">{{ deleteWords.confirm }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
   </div>
 </template>

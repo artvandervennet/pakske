@@ -380,12 +380,16 @@
     "removed": "This wish is no longer on the list."
   },
   "place": {
-    "open": "Put on another list",
-    "title": "Put this wish on another list too | Put these {n} wishes on another list too",
-    "lead": "It stays one wish: what you change or what someone gives counts on both lists. | They stay the same wishes: what you change or what someone gives counts on both lists.",
-    "show": "Show that it is on both lists | Show that they are on both lists",
+    "open": "Link to a list or person",
+    "bar": "Link",
+    "title": "Link this wish | Link these {n} wishes",
+    "how": "What do you want to link to?",
+    "modeList": "Another list of mine",
+    "modeListHint": "It stays one wish, on two lists. | They stay the same wishes, on two lists.",
+    "modePerson": "Someone else",
+    "show": "Show this on both lists",
     "showHint": "Each list then names the other. Turn this off to keep that to yourself.",
-    "confirm": "Put on list",
+    "confirm": "Link",
     "done": "The wish is now on “{list}” too. | {n} wishes are now on “{list}” too."
   },
   "invite": {

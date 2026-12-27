@@ -116,6 +116,7 @@ function onRemoveClose() {
           <button type="submit" value="remove">{{ t('friends.removeConfirm') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
   </li>
 </template>

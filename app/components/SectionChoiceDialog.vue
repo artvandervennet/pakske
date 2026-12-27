@@ -124,5 +124,6 @@ defineExpose({ ask })
         <button type="submit" value="put">{{ t('listEdit.putConfirm') }}</button>
       </artui-button>
     </form>
+    <DialogClose />
   </dialog>
 </template>

@@ -380,12 +380,16 @@
     "removed": "Deze wens staat niet meer op de lijst."
   },
   "place": {
-    "open": "Ook op een andere lijst",
-    "title": "Deze wens ook op een andere lijst zetten | Deze {n} wensen ook op een andere lijst zetten",
-    "lead": "Het blijft één wens: wat je aanpast of wat iemand geeft, telt op beide lijsten. | Het blijven dezelfde wensen: wat je aanpast of wat iemand geeft, telt op beide lijsten.",
-    "show": "Tonen dat hij op beide lijsten staat | Tonen dat ze op beide lijsten staan",
+    "open": "Koppelen aan een lijst of persoon",
+    "bar": "Koppelen",
+    "title": "Deze wens koppelen | Deze {n} wensen koppelen",
+    "how": "Waaraan wil je koppelen?",
+    "modeList": "Een andere lijst van mij",
+    "modeListHint": "Het blijft één wens, op twee lijsten. | Het blijven dezelfde wensen, op twee lijsten.",
+    "modePerson": "Iemand anders",
+    "show": "Tonen op beide lijsten",
     "showHint": "Op elke lijst staat dan de naam van de andere. Zet dit uit om dat voor jezelf te houden.",
-    "confirm": "Op de lijst zetten",
+    "confirm": "Koppelen",
     "done": "De wens staat nu ook op “{list}”. | {n} wensen staan nu ook op “{list}”."
   },
   "invite": {

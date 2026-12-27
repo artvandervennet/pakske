@@ -18,7 +18,7 @@ const emit = defineEmits<{
   added: [list: { token: string, title: string }]
   removed: []
   share: []
-  place: []
+  link: []
   delete: [clearForBuyers: boolean]
 }>()
 
@@ -229,7 +229,7 @@ defineExpose({ settle })
         <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
           <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
         </div>
-        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :owns-list="viewerOwnsList" @changed="emit('changed')" @place="emit('place')" @delete="clear => emit('delete', clear)" />
+        <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :owns-list="viewerOwnsList" @changed="emit('changed')" @link="emit('link')" @delete="clear => emit('delete', clear)" />
         <WishBuyerDetails v-else :wish="shownWish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
       </div>
     </div>

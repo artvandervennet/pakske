@@ -99,6 +99,7 @@ async function goes(answer: Promise<unknown>) {
           <button type="submit" value="delete">{{ t('messages.deleteThread') }}</button>
         </artui-button>
       </form>
+      <DialogClose />
     </dialog>
   </section>
 </template>

@@ -1086,7 +1086,19 @@ textarea.inline-edit { overflow: hidden; }
   border-block-start: 1px solid var(--rule);
 }
 .wish-saved { margin-inline-start: auto; font-size: var(--step--1); font-weight: var(--weight-medium); color: var(--success); }
-.wish-card-owners { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--rule); }
+.wish-card-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-block-start: 1px solid var(--rule);
+}
+.wish-joint { min-inline-size: 0; }
+.wish-joint-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); min-block-size: 2.75rem; }
+.wish-joint-head .switch { font-size: var(--step--1); }
+.wish-joint-rows { margin: 0; padding: 0; list-style: none; }
+.wish-joint-rows > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); max-inline-size: none; min-block-size: 2.75rem; border-block-start: 1px solid var(--rule); }
+.wish-link-open { grid-column: 1 / -1; justify-self: start; }
 .wish-card-error { margin: 0 var(--space-4) var(--space-4); }
 
 .amount-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
@@ -1223,10 +1235,8 @@ textarea.inline-edit { overflow: hidden; }
    rendered while empty. */
 .wish-message:empty { margin: 0; padding: 0; border: 0; }
 
-.co-owners > li { flex-wrap: wrap; min-block-size: 2.25rem; }
 .co-owner-name { overflow-wrap: anywhere; min-inline-size: 0; }
-.wish-place { justify-self: start; margin-inline-start: calc(-1 * var(--space-3)); }
-.place-form { display: grid; gap: var(--space-4); }
+.sheet-form { display: grid; gap: var(--space-4); }
 
 .list-chooser { display: grid; gap: var(--space-2); justify-items: start; inline-size: 100%; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .list-chooser-legend { padding: 0; margin-block-end: var(--space-2); font: var(--weight-bold) var(--step--1)/1.3 var(--font-body); color: var(--ink-muted); }
@@ -1250,10 +1260,11 @@ textarea.inline-edit { overflow: hidden; }
 .list-chooser-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .list-chooser-option input:focus-visible { outline: none; }
 .list-chooser-new { font-weight: var(--weight-regular); color: var(--ink-muted); }
+.list-chooser-new:has(input:checked) { color: var(--ink); }
 .list-chooser-new:has(input:disabled) { opacity: 0.4; cursor: not-allowed; }
 .list-chooser-new:has(input:disabled):hover { background: none; }
 .list-chooser-full { margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
-.list-chooser-name { inline-size: 100%; max-inline-size: 24rem; min-block-size: 2.75rem; }
+.list-chooser-name { inline-size: 100%; max-inline-size: 100%; min-block-size: 2.75rem; margin: var(--space-3) 0 0; }
 .dialog > * + .list-chooser { margin-block-start: var(--space-6); }
 
 .wish-card-add { padding: var(--space-4); border-block-end: 1px solid var(--rule); }
@@ -1394,6 +1405,8 @@ dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 .dialog h2 { font-size: var(--step-2); overflow-wrap: anywhere; }
+.dialog-close { position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); margin: 0; }
+.dialog:has(> .dialog-close) > h2 { padding-inline-end: var(--space-6); }
 
 
 .bell {

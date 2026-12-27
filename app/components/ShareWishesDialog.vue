@@ -1,8 +1,20 @@
 <script setup lang="ts">
+import type { ListTarget } from '#shared/schemas/input'
+import type { MyLists } from '#shared/schemas/list'
 import type { SheetPerson } from './SheetPeople.vue'
 
+export interface PlacedWishes { token: string, title: string, placed: number }
+export interface SharePurpose {
+  /** `link` ties the wishes to another list or person; `share` hands them to someone, also as a copy. */
+  to: 'share' | 'link'
+  /** Lists that hold the wish already, so they aren't offered again. */
+  there?: string[]
+  listsHidden?: boolean
+  ownersHidden?: boolean
+}
+
 const props = defineProps<{ token: string, wishIds: number[] }>()
-const emit = defineEmits<{ close: [made: boolean], failed: [], refused: [sentence: string] }>()
+const emit = defineEmits<{ placed: [wishIds: number[], landed: PlacedWishes], close: [made: boolean], failed: [], refused: [sentence: string] }>()
 
 const { t } = useI18n()
 const { parse } = useApiError()
@@ -18,7 +30,23 @@ const shareWords = computed(() => ({
   title: t('site.name'),
   text: t(mode.value === 'copy' ? 'share.copyShareText' : 'share.linkedShareText', { n: ids.value.length }, ids.value.length),
 }))
-const mode = ref<'copy' | 'linked'>('copy')
+const purpose = ref<SharePurpose['to']>('share')
+const mode = ref<'copy' | 'list' | 'linked'>('copy')
+const modes = computed(() => purpose.value === 'link'
+  ? [
+      { value: 'list', name: t('place.modeList'), hint: t('place.modeListHint', ids.value.length) },
+      { value: 'linked', name: t('place.modePerson'), hint: t('share.modeLinkedHint', ids.value.length) },
+    ]
+  : [
+      { value: 'copy', name: t('share.modeCopy'), hint: t('share.modeCopyHint') },
+      { value: 'linked', name: t('share.modeLinked'), hint: t('share.modeLinkedHint', ids.value.length) },
+    ])
+const chooser = useTemplateRef<{ focus: () => void }>('chooser')
+const mine = ref<MyLists | null>(null)
+const target = ref<ListTarget | null>(null)
+const nameError = ref('')
+const listsShown = ref(true)
+const placing = ref(false)
 const shown = ref(true)
 const path = ref<string | null>(null)
 const friends = ref<SheetPerson[]>([])
@@ -34,11 +62,23 @@ let delivered = 0
 
 const people = computed(() => friends.value.filter(friend => done.has(friend.id) || !sent.has(friend.id)))
 
-async function open() {
+watch(target, () => {
+  nameError.value = ''
+})
+watch(mode, () => {
+  error.value = ''
+})
+
+async function open({ to, there = [], listsHidden = false, ownersHidden = false }: SharePurpose = { to: 'share' }) {
   if (!dialog.value || dialog.value.open || !props.wishIds.length) return
   ids.value = [...props.wishIds]
-  mode.value = 'copy'
-  shown.value = true
+  purpose.value = to
+  mode.value = to === 'link' ? 'list' : 'copy'
+  shown.value = !ownersHidden
+  listsShown.value = !listsHidden
+  mine.value = null
+  target.value = null
+  nameError.value = ''
   path.value = null
   sent.clear()
   busy.clear()
@@ -46,11 +86,19 @@ async function open() {
   error.value = ''
   status.value = ''
   delivered = 0
-  const mine = ++opening
+  const at = ++opening
   friends.value = []
   $fetch<{ friends: SheetPerson[] }>(`/api/lists/${props.token}/friends`)
-    .then((answer) => { if (mine === opening) friends.value = answer.friends })
+    .then((answer) => { if (at === opening) friends.value = answer.friends })
     .catch(() => {})
+  if (to === 'link') {
+    $fetch<MyLists>('/api/me/lists')
+      .then((answer) => {
+        if (at !== opening) return
+        mine.value = { lists: answer.lists.filter(list => list.token !== props.token && !there.includes(list.token)), last: answer.last }
+      })
+      .catch((failure) => { if (at === opening) error.value = parse(failure).message })
+  }
   await nextTick()
   dialog.value.showModal()
   heading.value?.focus()
@@ -105,6 +153,38 @@ async function send(friend: SheetPerson) {
   }
 }
 
+async function place() {
+  if (placing.value || !mine.value) return
+  if (!target.value) {
+    nameError.value = t('fields.required')
+    chooser.value?.focus()
+    return
+  }
+  placing.value = true
+  error.value = ''
+  const at = opening
+  const placed = ids.value
+  try {
+    const landed = await $fetch<PlacedWishes>(`/api/lists/${props.token}/wishes/place`, {
+      method: 'POST',
+      body: { ...target.value, wishIds: placed, shown: listsShown.value },
+    })
+    if (at === opening) dialog.value?.close()
+    emit('placed', placed, landed)
+  }
+  catch (failure) {
+    const parsed = parse(failure)
+    if (parsed.fields.newList) {
+      nameError.value = parsed.fields.newList
+      chooser.value?.focus()
+    }
+    else refused(failure)
+  }
+  finally {
+    placing.value = false
+  }
+}
+
 async function make() {
   if (making.value) return
   making.value = true
@@ -148,7 +228,7 @@ defineExpose({ open })
     <div class="sheet-body">
       <div class="sheet-head">
         <h2 :id="`${id}-title`" ref="heading" tabindex="-1">
-          {{ path ? t('share.readyTitle') : t('share.title', { n: ids.length }, ids.length) }}
+          {{ path ? t('share.readyTitle') : t(purpose === 'link' ? 'place.title' : 'share.title', { n: ids.length }, ids.length) }}
         </h2>
         <button type="button" class="icon-button" :aria-label="t('share.close')" @click="dialog?.close()">
           <AppIcon name="close" />
@@ -157,18 +237,30 @@ defineExpose({ open })
 
       <template v-if="!path">
         <fieldset class="share-modes">
-          <legend class="share-modes-legend">{{ t('share.how') }}</legend>
-          <label class="share-mode">
-            <input v-model="mode" type="radio" :name="`${id}-mode`" value="copy">
-            <span class="share-mode-name">{{ t('share.modeCopy') }}</span>
-            <span class="share-mode-hint">{{ t('share.modeCopyHint') }}</span>
-          </label>
-          <label class="share-mode">
-            <input v-model="mode" type="radio" :name="`${id}-mode`" value="linked">
-            <span class="share-mode-name">{{ t('share.modeLinked') }}</span>
-            <span class="share-mode-hint">{{ t('share.modeLinkedHint', ids.length) }}</span>
+          <legend class="share-modes-legend">{{ t(purpose === 'link' ? 'place.how' : 'share.how') }}</legend>
+          <label v-for="way in modes" :key="way.value" class="share-mode">
+            <input v-model="mode" type="radio" :name="`${id}-mode`" :value="way.value">
+            <span class="share-mode-name">{{ way.name }}</span>
+            <span class="share-mode-hint">{{ way.hint }}</span>
           </label>
         </fieldset>
+
+        <form v-if="purpose === 'link'" v-show="mode === 'list'" class="sheet-form" novalidate @submit.prevent="place">
+          <ListChooser v-if="mine" ref="chooser" v-model="target" :lists="mine.lists" :last="mine.last" :legend="t('add.which')" :error="nameError" />
+          <div class="switch-field">
+            <label class="switch">
+              <input v-model="listsShown" type="checkbox" role="switch" :aria-describedby="`${id}-lists-shown`">
+              {{ t('place.show') }}
+            </label>
+            <p :id="`${id}-lists-shown`" class="switch-hint">{{ t('place.showHint') }}</p>
+          </div>
+          <div class="sheet-action">
+            <artui-button>
+              <button type="submit" :aria-disabled="placing || !mine || undefined">{{ t('place.confirm') }}</button>
+            </artui-button>
+          </div>
+        </form>
+
         <div v-if="mode === 'linked'" class="switch-field">
           <label class="switch">
             <input v-model="shown" type="checkbox" role="switch" :aria-describedby="`${id}-shown`">
@@ -177,12 +269,12 @@ defineExpose({ open })
           <p :id="`${id}-shown`" class="switch-hint">{{ t('share.showHint') }}</p>
         </div>
 
-        <div v-if="people.length" class="share-people">
+        <div v-if="mode !== 'list' && people.length" class="share-people">
           <p :id="`${id}-people`" class="share-modes-legend">{{ t('share.toFriends') }}</p>
           <SheetPeople :people="people" :busy="busy" :done="done" :aria-labelledby="`${id}-people`" @pick="send" />
         </div>
 
-        <div class="sheet-action">
+        <div v-if="mode !== 'list'" class="sheet-action">
           <artui-button>
             <button data-variant="secondary" type="button" :aria-disabled="making || undefined" @click="make">
               <AppIcon name="link" />{{ t('share.make') }}
