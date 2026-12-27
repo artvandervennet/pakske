@@ -1482,9 +1482,17 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 .give-day > :is(.give-day-hint, .error) { grid-column: 1 / -1; font-size: var(--step--1); color: var(--ink-muted); }
 .give-day > .error { color: var(--danger); }
 .day-input { inline-size: 100%; max-inline-size: 12rem; min-block-size: 2.75rem; }
-.got-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-3) var(--space-4); inline-size: 100%; }
+.got-fields { display: grid; align-items: end; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-3) var(--space-4); inline-size: 100%; }
 .got-fields .day-input { max-inline-size: none; }
 .wish-card-got { display: grid; gap: var(--space-4); padding: var(--space-4); border-block-start: 1px solid var(--rule); }
+.got-one + .got-one { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+.got-fields:has(.stepper) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.got-fields .field-name { font-weight: var(--weight-bold); }
+.got-row.open { background: var(--surface-raised); }
+.got-row .wish-chevron.open { rotate: 180deg; }
+.got-row-more { padding: var(--space-2) var(--space-3) var(--space-4); }
+.got-row-more[hidden] { display: none; }
+.got-row-error { padding-inline: var(--space-3); }
 .got-gives { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-inline-size: none; }
 
 @media (prefers-reduced-motion: no-preference) {

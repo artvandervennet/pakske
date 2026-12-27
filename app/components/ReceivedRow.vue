@@ -12,14 +12,7 @@ const open = ref(false)
 
 // The painted study is picked by a number, and this id is a random text.
 const thumb = computed(() => ({ id: Number.parseInt(props.gift.id.slice(0, 8), 16), image: props.gift.image }))
-const meta = computed(() => {
-  const { from, receivedOn, quantity } = props.gift
-  return [
-    from ? t('got.fromName', { name: from }) : t('got.fromOpen'),
-    receivedOn && shortDay(receivedOn, today.value, locale.value),
-    quantity > 1 && `${quantity}×`,
-  ].filter(Boolean).join(' · ')
-})
+const meta = computed(() => giftLine(props.gift, today.value, locale.value, t))
 
 const confirm = useTemplateRef<{ ask: (from: HTMLElement | null) => Promise<boolean> }>('confirm')
 async function askToDelete(event: Event) {

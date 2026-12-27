@@ -17,20 +17,38 @@ type Row = typeof received.$inferSelect
 
 const newest = [desc(received.createdAt), desc(sql`${received}.rowid`)]
 
-export type NewReceived = Pick<Row, 'userId' | 'wishId' | 'title' | 'quantity' | 'receivedOn'> & Partial<Pick<Row, 'fromUserId' | 'fromName' | 'useBy' | 'usedAt' | 'byDate'>>
+export type NewReceived = Pick<Row, 'userId' | 'wishId' | 'title' | 'quantity' | 'receivedOn'> & Partial<Pick<Row, 'fromUserId' | 'fromName' | 'useBy' | 'usedAt' | 'byDate' | 'createdAt'>>
 
-const joined = (db: Db) => db.select({ row: received, name: users.displayName, image: wishes.imageFile }).from(received)
+const joined = (db: Db) => db.select({ row: received, name: users.displayName, image: wishes.imageFile, asked: wishes.quantity }).from(received)
   .leftJoin(users, eq(users.id, received.fromUserId))
   .leftJoin(wishes, eq(wishes.id, received.wishId))
 
-type Joined = { row: Row, name: string | null, image: string | null }
+type Joined = { row: Row, name: string | null, image: string | null, asked: number | null }
 
-const toGift = ({ row, name, image }: Joined): ReceivedGift => ({
+/** Nothing is written with it yet, so it can become part of another gift of the same wish. */
+export const isOpen = (row: Row) => row.fromUserId === null && row.fromName === null && row.useBy === null && row.usedAt === null && !row.byDate
+
+const MOST = 999
+
+/** How many of the wish this gift can be: what is still open or not in yet can be of the same giver. */
+function mostOf({ row, asked }: Joined, ofWish: Row[]): number {
+  if (row.wishId === null) return row.quantity
+  const others = ofWish.filter(other => other.id !== row.id && !isOpen(other)).reduce((sum, other) => sum + other.quantity, 0)
+  return Math.max(row.quantity, (asked ?? MOST) - others)
+}
+
+function toGifts(all: Joined[]): ReceivedGift[] {
+  const ofWish = Map.groupBy(all.map(one => one.row), row => row.wishId)
+  return all.map(one => toGift(one, mostOf(one, ofWish.get(one.row.wishId)!)))
+}
+
+const toGift = ({ row, name, image }: Joined, most: number): ReceivedGift => ({
   id: row.id,
   title: row.title,
   image: image ? `/uploads/${image}` : null,
   from: name ?? row.fromName,
   quantity: row.quantity,
+  most,
   receivedOn: row.receivedOn,
   useBy: row.useBy,
   used: row.usedAt !== null,
@@ -39,7 +57,7 @@ const toGift = ({ row, name, image }: Joined): ReceivedGift => ({
 })
 
 export function listReceived(db: Db, userId: number): ReceivedGift[] {
-  return joined(db).where(eq(received.userId, userId)).orderBy(...newest).all().map(toGift)
+  return toGifts(joined(db).where(eq(received.userId, userId)).orderBy(...newest).all())
 }
 
 export function receivedNames(db: Db, userId: number): string[] {
@@ -52,9 +70,8 @@ export function receivedNames(db: Db, userId: number): string[] {
 export function receivedOf(db: Db, userId: number, wishIds: number[]): Map<number, ReceivedGift[]> {
   const of = new Map<number, ReceivedGift[]>()
   if (wishIds.length === 0) return of
-  for (const one of joined(db).where(and(eq(received.userId, userId), inArray(received.wishId, wishIds))).orderBy(...newest).all()) {
-    of.set(one.row.wishId!, [...(of.get(one.row.wishId!) ?? []), toGift(one)])
-  }
+  const rows = joined(db).where(and(eq(received.userId, userId), inArray(received.wishId, wishIds))).orderBy(...newest).all()
+  for (const [wishId, some] of Map.groupBy(rows, one => one.row.wishId!)) of.set(wishId, toGifts(some))
   return of
 }
 
@@ -150,13 +167,15 @@ export function addReceived(db: Db, userId: number, input: ReceivedInput): Recei
     const { id } = tx.insert(received).values({
       userId, title: input.title, fromName: input.from, receivedOn: input.receivedOn, useBy: input.useBy,
     }).returning({ id: received.id }).get()
-    return toGift(mine(tx, userId, id))
+    return toGifts([mine(tx, userId, id)])[0]!
   }, { behavior: 'immediate' })
 }
 
 export function changeReceived(db: Db, userId: number, id: string, change: ReceivedPatchInput, now = new Date()): void {
   db.transaction((tx) => {
-    const { row, name } = mine(tx, userId, id)
+    const one = mine(tx, userId, id)
+    const { row, name } = one
+    if (change.quantity !== undefined) setQuantity(tx, one, change.quantity)
     const set: Partial<Row> = {}
     // The name of an account that comes back as it was stays that account's.
     if (change.from !== undefined && !(name !== null && change.from === name)) Object.assign(set, { fromUserId: null, fromName: change.from })
@@ -165,6 +184,22 @@ export function changeReceived(db: Db, userId: number, id: string, change: Recei
     if (change.used !== undefined) set.usedAt = change.used ? row.usedAt ?? now : null
     if (Object.keys(set).length > 0) tx.update(received).set(set).where(eq(received.id, id)).run()
   }, { behavior: 'immediate' })
+}
+
+/**
+ * Says how many one giver gave. More takes from what is still open, then counts as newly got;
+ * fewer leaves the rest open, for whoever gave that. Nothing goes back to the wish here.
+ */
+function setQuantity(tx: Db, { row, asked }: Joined, quantity: number): void {
+  if (quantity === row.quantity) return
+  const ofWish = row.wishId === null ? [row] : receivedRows(tx, row.userId, row.wishId)
+  if (quantity > mostOf({ row, asked, name: null, image: null }, ofWish)) throw new DomainError('quantity_exceeded')
+  if (quantity > row.quantity) lowerReceived(tx, ofWish.filter(other => other.id !== row.id && isOpen(other)), quantity - row.quantity)
+  else {
+    assertReceivedRoom(tx, row.userId)
+    insertReceived(tx, { userId: row.userId, wishId: row.wishId, title: row.title, quantity: row.quantity - quantity, receivedOn: row.receivedOn, createdAt: row.createdAt })
+  }
+  tx.update(received).set({ quantity }).where(eq(received.id, row.id)).run()
 }
 
 export function deleteReceived(db: Db, userId: number, id: string): void {

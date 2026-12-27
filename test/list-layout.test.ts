@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListSection, WishView } from '../shared/schemas/list'
-import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep, withGotLast } from '../shared/utils/list-layout'
+import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep, withGotLast, gotGifts } from '../shared/utils/list-layout'
 
 const base = {
   title: 'Boek',
@@ -26,14 +26,28 @@ describe('what the owner got', () => {
   const blocks = blocksOf([owner(1), owner(2, 10), owner(3)], [section(10)])
 
   it('stands last in a folded group, in the order of the list, and keeps the group it is in', () => {
-    const laid = withGotLast(blocks, id => id < 3, 'Gekregen')
+    const laid = withGotLast(blocks, id => id < 3, [], 'Gekregen')
     expect(laid.map(block => block.wishes.map(wish => wish.id))).toEqual([[3], [], [1, 2]])
     expect(laid.at(-1)!.section).toMatchObject({ title: 'Gekregen', folded: true })
     expect(laid.at(-1)!.wishes[1]!.section).toBe(10)
   })
 
+  it('has a row for each gift of a wish asked for more than once, while the wish keeps its place', () => {
+    const gift = (id: string, quantity: number) => ({ id, title: 'Glas', image: null, from: null, quantity, most: 3, receivedOn: null, useBy: null, used: false, detailed: false })
+    const glasses = { ...owner(1), quantity: 3, mine: 2, got: [gift('a', 1), gift('b', 1)] } as WishView
+    const single = { ...owner(2), quantity: 1, mine: 1, got: [gift('c', 1)] } as WishView
+    const wishes = [glasses, single]
+    const gifts = gotGifts(wishes)
+    expect(gifts.map(one => one.gift.id)).toEqual(['a', 'b'])
+    const partly = withGotLast(blocksOf(wishes, []), id => id === 2, gifts, 'Gekregen')
+    expect(partly.map(block => block.wishes.map(wish => wish.id))).toEqual([[1], [2]])
+    expect(partly.at(-1)!.got).toBe(gifts)
+    const all = withGotLast(blocksOf(wishes, []), () => true, gifts, 'Gekregen')
+    expect(all.map(block => block.wishes.map(wish => wish.id))).toEqual([[], [2]])
+  })
+
   it('changes nothing when there is none', () => {
-    expect(withGotLast(blocks, () => false, 'Gekregen')).toBe(blocks)
+    expect(withGotLast(blocks, () => false, [], 'Gekregen')).toBe(blocks)
   })
 })
 

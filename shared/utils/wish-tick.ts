@@ -54,9 +54,11 @@ export function withMine(wish: WishView, mine: number, own: { name: string | nul
   return { ...wish, mine, bought: wish.bought - wish.mine + mine, purchases }
 }
 
-/** Taking a check off your own wish forgets what was written with it, so that asks first. */
+/** Taking a check off your own wish forgets what was written with it, so that asks first. What nothing is written with goes first. */
 export function needsWarning(wish: WishView, from: number, to: number): boolean {
-  return wish.role === 'owner' && to < from && wish.got.some(gift => gift.detailed)
+  if (wish.role !== 'owner' || to >= from) return false
+  const open = wish.got.reduce((sum, gift) => sum + (gift.from === null && !gift.detailed ? gift.quantity : 0), 0)
+  return from - to > open && wish.got.some(gift => gift.detailed)
 }
 
 /** Without a choice the field is left out: the server knows the account's default, which may have changed in another tab. */

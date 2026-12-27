@@ -105,7 +105,6 @@ function onDeleteClose() {
   <div v-if="wish.got.length || wish.gives || gotError" class="wish-card-got">
     <p v-if="gotError" class="form-message" role="alert">{{ gotError }}</p>
     <div v-for="gift in wish.got" :key="gift.id" class="got-one">
-      <p v-if="wish.got.length > 1" class="wish-label">{{ t('wish.yours', gift.quantity) }}</p>
       <GotFields :gift="gift" @save="change => send(`/api/received/${gift.id}`, { method: 'PATCH', body: change })" />
     </div>
     <p v-if="wish.gives" class="got-gives">

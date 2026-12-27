@@ -8,7 +8,7 @@ import { listOwners, listVisits, lists, listWishes, purchases, users, wishOwners
 import { DomainError } from './errors'
 import { shownListIds } from './friends'
 import { ownedWishOnList, ownsWish, wishOnList } from './placement'
-import { assertReceivedRoom, insertReceived, lowerReceived, receivedCounts, receivedRows, receiveGiven } from './received'
+import { assertReceivedRoom, insertReceived, isOpen, lowerReceived, receivedCounts, receivedRows, receiveGiven } from './received'
 import { drewAnOwnerOf, groupListIds } from './santa'
 
 /**
@@ -119,10 +119,10 @@ export function deliverGifts(db: Db, now = new Date()): void {
 }
 
 /**
- * How many of their own wish someone got. It is never refused for what buyers did. Who ticked
- * it is filled in as the giver when that is clear: one buyer, or as many got as all of them
- * give. Someone who gives without their name, or whose day is still to come, is left out of
- * the answer from the start, also from the counting, which then reads as if they had ticked nothing.
+ * How many of their own wish someone got. It is never refused for what buyers did. When they
+ * asked for one, whoever ticked it is filled in as the giver. Someone who gives without their
+ * name, or whose day is still to come, is left out of the answer, which then reads as if they
+ * had ticked nothing. When they asked for more, who gave what is theirs to fill in.
  */
 export function markReceived(db: Db, token: string, wishId: number, userId: number, quantity: number, now = new Date()): void {
   if (!Number.isInteger(quantity) || quantity < 0) throw new DomainError('validation')
@@ -131,31 +131,28 @@ export function markReceived(db: Db, token: string, wishId: number, userId: numb
     const wish = ownedWishOnList(tx, userId, token, wishId)
     const rows = receivedRows(tx, userId, wishId)
     const have = rows.reduce((sum, row) => sum + row.quantity, 0)
-    if (quantity <= have) return lowerReceived(tx, rows, have - quantity)
+    if (quantity <= have) return lowerReceived(tx, [...rows.filter(isOpen), ...rows.filter(row => !isOpen(row))], have - quantity)
     // The wish's own number and nothing else, so the refusal says nothing about buyers.
     if (wish.quantity !== null && quantity > wish.quantity) throw new DomainError('quantity_exceeded')
     assertReceivedRoom(tx, userId)
 
     // Presses on the same day are one gift until something is written with it.
-    const open = rows.filter(row => row.receivedOn === today && row.fromUserId === null && row.fromName === null && row.useBy === null && row.usedAt === null && !row.byDate)
+    const open = rows.filter(row => row.receivedOn === today && isOpen(row))
     const opened = open.reduce((sum, row) => sum + row.quantity, 0)
     lowerReceived(tx, open, opened)
-    let left = quantity - have + opened
+    const left = quantity - have + opened
 
-    const givers = tx.select().from(purchases)
-      .where(and(eq(purchases.wishId, wishId), ne(purchases.userId, userId)))
-      .orderBy(asc(purchases.createdAt), asc(purchases.id)).all()
-      .filter(row => !row.anonymous && (row.giveOn === null || row.giveOn <= today))
-      .map(row => ({ ...row, open: row.quantity - rows.reduce((sum, got) => sum + (got.fromUserId === row.userId ? got.quantity : 0), 0) }))
-      .filter(row => row.open > 0)
-    if (givers.length === 1 || givers.reduce((sum, row) => sum + row.open, 0) <= left) {
-      for (const giver of givers) {
-        const count = Math.min(giver.open, left)
-        insertReceived(tx, { userId, wishId, title: wish.title, quantity: count, receivedOn: today, fromUserId: giver.userId })
-        left -= count
+    // Of a wish asked for more than once or without a limit the ticks are not even read: a name
+    // on the first one would tell what is still to come.
+    if (wish.quantity === 1) {
+      const givers = tx.select().from(purchases)
+        .where(and(eq(purchases.wishId, wishId), ne(purchases.userId, userId))).all()
+        .filter(row => !row.anonymous && (row.giveOn === null || row.giveOn <= today))
+      if (givers.length === 1) {
+        return insertReceived(tx, { userId, wishId, title: wish.title, quantity: left, receivedOn: today, fromUserId: givers[0]!.userId })
       }
     }
-    if (left > 0) insertReceived(tx, { userId, wishId, title: wish.title, quantity: left, receivedOn: today })
+    insertReceived(tx, { userId, wishId, title: wish.title, quantity: left, receivedOn: today })
   }, { behavior: 'immediate' })
 }
 

@@ -59,5 +59,6 @@ export function wishOwnerTag(wish: WishView, viewerOwnsList: boolean):
 
 export function wishAmountTag(wish: WishView, t: Translate): string | null {
   if (wish.quantity === null) return t('wish.unlimited', {})
+  if (wish.role === 'owner' && wish.mine > 0 && wish.mine < wish.quantity) return t('wish.stillWanted', { n: wish.quantity - wish.mine, quantity: wish.quantity })
   return wish.quantity > 1 ? t('wish.wanted', { n: wish.quantity }) : null
 }

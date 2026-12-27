@@ -234,6 +234,7 @@ export const receivedInput = z.strictObject({
 
 // Nothing has a default: a change to one field leaves the others.
 export const receivedPatchInput = z.strictObject({
+  quantity: z.number('invalid_amount').int('invalid_amount').min(1, 'invalid_amount').max(999, 'invalid_amount').optional(),
   from: optionalText(60).optional(),
   receivedOn: day.nullable().optional(),
   useBy: day.nullable().optional(),

@@ -1,5 +1,5 @@
 import type { ReceivedGift } from '../schemas/list'
-import { daysUntil } from './day'
+import { daysUntil, shortDay } from './day'
 
 export type Urgency = 'expired' | 'week' | 'month' | 'later'
 
@@ -35,4 +35,13 @@ export function byYear(gifts: ReceivedGift[]): { year: string | null, gifts: Rec
     years.set(year, [...(years.get(year) ?? []), gift])
   }
   return [...years].map(([year, of]) => ({ year, gifts: of }))
+}
+
+/** Who a gift is from, when it came and how many it was, the number first: “2× · van An · 24 december”. */
+export function giftLine(gift: ReceivedGift, today: string, locale: string, t: (key: string, named: Record<string, unknown>) => string): string {
+  return [
+    gift.quantity > 1 && `${gift.quantity}×`,
+    gift.from ? t('got.fromName', { name: gift.from }) : t('got.fromOpen', {}),
+    gift.receivedOn && shortDay(gift.receivedOn, today, locale),
+  ].filter(Boolean).join(' · ')
 }

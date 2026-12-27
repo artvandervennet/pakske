@@ -12,6 +12,8 @@ export async function glide(options: {
   change: () => Promise<void>
   /** The ones that travel over the others. */
   lifted: (key: string) => boolean
+  /** For one that wasn't there: the key of what it comes out of. */
+  cameFrom?: (key: string) => string | undefined
 }) {
   const before = new Map(options.elements().map(element => [options.keyOf(element), element.getBoundingClientRect()]))
   // The browser would scroll to make up for a row that comes in above, against the motion.
@@ -24,7 +26,7 @@ export async function glide(options: {
   }
   const moves = elements.flatMap((element) => {
     const key = options.keyOf(element)
-    const from = before.get(key)
+    const from = before.get(key) ?? before.get(options.cameFrom?.(key) ?? '')
     const to = element.getBoundingClientRect()
     // Without a height it stands in a folded group, where there is nothing to see.
     if (!from?.height || !to.height) return []

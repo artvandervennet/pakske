@@ -14,7 +14,7 @@ const today = useToday()
 const loadError = computed(() => (error.value ? parse(error.value).message : ''))
 const names = computed(() => data.value?.names ?? [])
 
-const FIELDS = ['from', 'receivedOn', 'useBy', 'used'] as const
+const FIELDS = ['quantity', 'from', 'receivedOn', 'useBy', 'used'] as const
 const gifts = computed(() => (data.value?.gifts ?? [])
   .filter(gift => !changes.gone(`gone:${gift.id}`))
   .map((gift): ReceivedGift => ({ ...gift, ...Object.fromEntries(FIELDS.map(field => [field, changes.shown<unknown>(`${field}:${gift.id}`, gift[field])])) })))

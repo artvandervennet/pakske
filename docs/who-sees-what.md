@@ -81,9 +81,9 @@ There are two ways in which an owner learns who gave something. Both are in `ser
 
 **The day.** A buyer can say when they give a wish (`purchases.give_on`). From the day after, by the calendar in Brussels, `deliverGifts` writes down for every owner of the wish that they got it, on that day and from that person. It runs when a list, the home page, "Gekregen" or a copy of someone's data is asked for, and in the daily cleanup before the purge. It reads only ticks with a day that has passed, so up to and on the day itself, and for a tick without a day, the owner's page is the same as one where nobody ticked anything. `given_quantity` remembers what was shown, so a gift the owner takes off again doesn't come back. If the owner had checked the wish off already, that row is filled in and none is added.
 
-**Their own check.** `markReceived` saves today's date and fills in who had ticked the wish, when that is clear: there is one buyer, or as many were received as all of them give. Otherwise the giver is left open.
+**Their own check.** `markReceived` saves today's date. Of a wish asked for once it fills in who had ticked it. Of a wish asked for more than once or without a limit it doesn't read the ticks at all: a name on the first one would tell what is still to come. There the owner says who gave how many (`setQuantity` in `received.ts`, which knows only what they got and what they asked for).
 
-- A buyer who gives without their name is never named, in either case, and doesn't count when a check looks for one clear giver: otherwise the missing name of another buyer would give them away. That includes whoever drew an owner in a Secret Santa. The answer to a check is then the same as when nobody had ticked the wish.
+- A buyer who gives without their name is never named, in either case. That includes whoever drew an owner in a Secret Santa. The answer to a check is then the same as when nobody had ticked the wish.
 - A buyer whose day is still to come isn't named by a check either.
 - Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only the two rules above limit it.
 

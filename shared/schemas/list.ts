@@ -31,6 +31,8 @@ export const receivedGiftSchema = z.strictObject({
   image: z.string().nullable(),
   from: z.string().nullable(),
   quantity: z.number().int(),
+  /** How many of the wish this giver can have given: at most what was asked for, less what others gave. */
+  most: z.number().int(),
   receivedOn: z.string().nullable(),
   useBy: z.string().nullable(),
   used: z.boolean(),

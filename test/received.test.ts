@@ -71,15 +71,15 @@ describe('checking off a wish of your own', () => {
     expect(got()).toEqual([['Mom', 1, '2026-12-20']])
   })
 
-  it('leaves it open while several give and not all of it is in, and gives each a line once it is', () => {
-    const { got, give, check, mom, sis } = setup(3)
-    give(mom, 2)
-    give(sis, 1)
-    check(1)
-    check(2)
-    expect(got()).toEqual([[null, 2, '2026-12-20']])
-    check(3)
-    expect(got().sort()).toEqual([['Mom', 2, '2026-12-20'], ['Sis', 1, '2026-12-20']])
+  it('never fills in who gave a wish asked for more than once or without a limit', () => {
+    for (const asked of [2, null]) {
+      const { got, give, check, mom } = setup(asked)
+      give(mom, 2)
+      check(1)
+      expect(got()).toEqual([[null, 1, '2026-12-20']])
+      check(2)
+      expect(got()).toEqual([[null, 2, '2026-12-20']])
+    }
   })
 
   it('goes no further than what was asked for, whatever buyers did', () => {
@@ -120,6 +120,60 @@ describe('checking off a wish of your own', () => {
     expect(wishIn(getListView(db, token, sis.id), wish.id)).toMatchObject({ bought: 1, received: 1 })
     removePurchase(db, token, wish.id, mom.id)
     expect(codeOf(() => give(sis))).toBe('quantity_exceeded')
+  })
+})
+
+describe('how many one person gave', () => {
+  const start = (asked: number | null, count: number) => {
+    const all = setup(asked)
+    all.check(count)
+    const gifts = () => listReceived(all.db, all.art.id)
+    const change = (id: string, to: Parameters<typeof changeReceived>[3]) => changeReceived(all.db, all.art.id, id, to)
+    const counts = () => gifts().map(({ from, quantity, most }) => [from, quantity, most]).sort()
+    return { ...all, gifts, change, counts }
+  }
+
+  it('is written once for all of them', () => {
+    const { gifts, change, counts } = start(2, 2)
+    change(gifts()[0]!.id, { from: 'Oma' })
+    expect(counts()).toEqual([['Oma', 2, 2]])
+  })
+
+  it('leaves the rest open when it is lowered, and takes it back when it is raised', () => {
+    const { gifts, change, counts } = start(3, 3)
+    const { id } = gifts()[0]!
+    change(id, { from: 'Oma', quantity: 2 })
+    expect(counts()).toEqual([[null, 1, 1], ['Oma', 2, 3]])
+    expect(gifts().every(gift => gift.from || !gift.detailed)).toBe(true)
+    change(id, { quantity: 3 })
+    expect(counts()).toEqual([['Oma', 3, 3]])
+  })
+
+  it('counts what was not in yet as got, up to what was asked for', () => {
+    const { gifts, change, counts, check } = start(3, 1)
+    const { id } = gifts()[0]!
+    change(id, { from: 'Oma', quantity: 2 })
+    check(3)
+    change(gifts().find(gift => gift.from === null)!.id, { from: 'An' })
+    expect(counts()).toEqual([['An', 1, 1], ['Oma', 2, 2]])
+    expect(codeOf(() => change(id, { quantity: 3 }))).toBe('quantity_exceeded')
+  })
+
+  it('goes back to the wish when it is taken off, and only that', () => {
+    const { db, art, token, wish, gifts, change } = start(3, 3)
+    change(gifts()[0]!.id, { from: 'Oma', quantity: 2 })
+    deleteReceived(db, art.id, gifts().find(gift => gift.from === 'Oma')!.id)
+    expect(wishIn(getListView(db, token, art.id), wish.id)).toMatchObject({ mine: 1, quantity: 3 })
+  })
+
+  it('loses what is still open first when the wish is lowered', () => {
+    const { gifts, change, counts, check } = start(3, 1)
+    change(gifts()[0]!.id, { from: 'Oma' })
+    check(2)
+    goTo('2026-12-21')
+    change(gifts().find(gift => gift.from)!.id, { useBy: '2027-01-01' })
+    check(1)
+    expect(counts()).toEqual([['Oma', 1, 3]])
   })
 })
 
@@ -272,7 +326,7 @@ describe('what someone got', () => {
     changeReceived(db, art.id, id, receivedPatchInput.parse({ receivedOn: '2026-12-06' }))
     changeReceived(db, art.id, id, { used: true })
     expect(listReceived(db, art.id)).toEqual([{
-      id, title: 'Bon Standaard', image: null, from: 'Tante An', quantity: 1, receivedOn: '2026-12-06', useBy: '2027-06-30', used: true, detailed: true,
+      id, title: 'Bon Standaard', image: null, from: 'Tante An', quantity: 1, most: 1, receivedOn: '2026-12-06', useBy: '2027-06-30', used: true, detailed: true,
     }])
     expect(receivedNames(db, art.id)).toEqual(['Tante An'])
     changeReceived(db, art.id, id, { used: false, useBy: null, from: null })
@@ -327,7 +381,7 @@ describe('days', () => {
 
 describe('deadlines', () => {
   const gift = (id: string, useBy: string | null, extra: Partial<ReceivedGift> = {}): ReceivedGift =>
-    ({ id, title: id, image: null, from: null, quantity: 1, receivedOn: null, useBy, used: false, detailed: true, ...extra })
+    ({ id, title: id, image: null, from: null, quantity: 1, most: 1, receivedOn: null, useBy, used: false, detailed: true, ...extra })
 
   it('come soonest first, with what is too late last and without what is used', () => {
     const gifts = [gift('later', '2027-05-01'), gift('expired', '2026-11-01'), gift('today', '2026-12-20'), gift('used', '2026-12-21', { used: true }), gift('none', null), gift('soon', '2027-01-02')]

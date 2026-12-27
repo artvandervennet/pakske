@@ -296,6 +296,15 @@ req mom GET /api/received; same "… or read it" ".gifts.length" 0
 req anon GET /api/received; check "nor can someone who isn't logged in" 401
 req art DELETE "/api/received/$GOT"; check "art deletes it" 204
 req art GET "/api/lists/$TOKEN"; same "… and its check is gone from his list" ".wishes.find(w=>w.id===$SOCKS).mine" 0
+req art POST "/api/lists/$TOKEN/wishes" '{"title":"Wijnglas"}'; GLASS=$(json .id)
+req art PATCH "/api/lists/$TOKEN/wishes/$GLASS" '{"quantity":3}'
+req mom PUT "/api/lists/$TOKEN/wishes/$GLASS/purchase" '{"quantity":1}'; check "mom gives one of three glasses" 204
+req art PUT "/api/lists/$TOKEN/wishes/$GLASS/received" '{"quantity":2}'; check "art got two" 204
+req art GET /api/received; same "… and isn't told who gave one" ".gifts[0].from" null; GOT=$(json '.gifts[0].id')
+req art PATCH "/api/received/$GOT" '{"from":"Oma","quantity":3}'; check "all three were from one person" 204
+req art PATCH "/api/received/$GOT" '{"quantity":4}'; check "… but not more than he asked for" 409
+req art DELETE "/api/received/$GOT"; check "he takes them off again" 204
+req art DELETE "/api/lists/$TOKEN/wishes/$GLASS"; check "… and the wish too" 204
 req art POST /api/received '{"title":"Boekenbon","from":"Oma","useBy":"2099-01-31"}'; check "art adds something that was on no list" 201
 req mom PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1,"giveOn":"2020-01-01"}'; check "mom can't give on a day that has passed" 422
 req mom PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1,"giveOn":"2099-12-24"}'; check "mom says when she gives the socks" 204

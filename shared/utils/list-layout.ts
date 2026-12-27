@@ -1,11 +1,13 @@
-import type { ListSection, WishView } from '../schemas/list'
+import type { ListSection, ReceivedGift, WishView } from '../schemas/list'
 import { gapBefore } from './drag-gap'
 import { removedLast } from './wish-order'
 
 /** Here so the page stops offering a new group where the server would refuse it (server/domain/sections.ts). */
 export const MAX_SECTIONS = 30
 
-export interface ListBlock { section: ListSection | null, wishes: WishView[] }
+export interface GotGift { wish: WishView, gift: ReceivedGift }
+/** `got` is there only on the group of what an owner got. */
+export interface ListBlock { section: ListSection | null, wishes: WishView[], got?: GotGift[] }
 
 export function blocksOf(wishes: WishView[], sections: ListSection[]): ListBlock[] {
   const inSection = new Map<number, WishView[]>(sections.map(section => [section.id, []]))
@@ -23,13 +25,19 @@ export function blocksOf(wishes: WishView[], sections: ListSection[]): ListBlock
 // No group in the database has it, and the ones that are still on their way have negative numbers.
 export const GOT_SECTION = 0
 
+/** Of a wish asked for more than once each gift is a row of its own, beside what is still wanted. */
+export function gotGifts(wishes: WishView[]): GotGift[] {
+  return wishes.flatMap(wish => (wish.role === 'owner' && wish.quantity !== 1 ? wish.got.map(gift => ({ wish, gift })) : []))
+}
+
 /** Moves what an owner got to a folded group at the end. Only for show: every wish keeps its own group. */
-export function withGotLast(blocks: ListBlock[], got: (id: number) => boolean, title: string): ListBlock[] {
-  const done = blocks.flatMap(block => block.wishes.filter(wish => got(wish.id)))
-  if (done.length === 0) return blocks
+export function withGotLast(blocks: ListBlock[], filed: (id: number) => boolean, gifts: GotGift[], title: string): ListBlock[] {
+  const split = new Set(gifts.map(({ wish }) => wish.id))
+  const done = blocks.flatMap(block => block.wishes.filter(wish => filed(wish.id) && !split.has(wish.id)))
+  if (done.length === 0 && gifts.length === 0) return blocks
   return [
-    ...blocks.map(block => ({ ...block, wishes: block.wishes.filter(wish => !got(wish.id)) })),
-    { section: { id: GOT_SECTION, title, folded: true }, wishes: done },
+    ...blocks.map(block => ({ ...block, wishes: block.wishes.filter(wish => !filed(wish.id)) })),
+    { section: { id: GOT_SECTION, title, folded: true }, wishes: done, got: gifts },
   ]
 }
 

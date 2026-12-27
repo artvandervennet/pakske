@@ -4,6 +4,7 @@ import type { ListSection } from '#shared/schemas/list'
 const props = defineProps<{
   section: ListSection | null
   count: number
+  countWords?: string
   folded: boolean
   token: string
   refresh: () => Promise<unknown>
@@ -19,7 +20,7 @@ const base = computed(() => `section-${props.section?.id}`)
 const titleId = computed(() => `${base.value}-title`)
 const bodyId = computed(() => `${base.value}-wishes`)
 const hintId = computed(() => `${base.value}-hint`)
-const countText = computed(() => t('list.sectionCount', { n: props.count }, props.count))
+const countText = computed(() => props.countWords ?? t('list.sectionCount', { n: props.count }, props.count))
 
 const renaming = ref(false)
 const field = useTemplateRef<{ focus: (select?: boolean) => void }>('field')
