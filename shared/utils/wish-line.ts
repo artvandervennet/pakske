@@ -30,11 +30,17 @@ export function linkNames(urls: readonly string[]): string[] {
 export function wishLine(wish: WishView, t: Translate): string {
   if (wish.role === 'owner' && wish.mine > 0) {
     const names = [...new Set(wish.got.flatMap(gift => gift.from ?? []))].join(', ')
+    if (wish.quantity !== null && wish.mine < wish.quantity) {
+      const n = { n: wish.mine, quantity: wish.quantity }
+      return names ? t('wish.yoursPartFrom', { ...n, names }) : t('wish.yoursPart', n)
+    }
+    if (wish.quantity === null && !names) return t('wish.yoursSoFar', { n: wish.mine })
     return names ? t('wish.yoursFrom', { n: wish.mine, names }, wish.mine) : t('wish.yours', wish.mine)
   }
   if (wish.role === 'buyer') {
     const others = wish.purchases.filter(purchase => !purchase.mine)
-    const received = wish.received > 0 && !wish.given ? [t('wish.received', wish.received)] : []
+    // Of a part of it the tag tells how many are still wanted.
+    const received = wish.quantity !== null && wish.received >= wish.quantity && !wish.given ? [t('wish.received', wish.received)] : []
     const said = [...received, ...others.map(purchase => givingWords(wish, purchase, t))]
     if (said.length > 0) return said.join(' · ')
   }
@@ -61,6 +67,7 @@ export function wishOwnerTag(wish: WishView, viewerOwnsList: boolean):
 
 export function wishAmountTag(wish: WishView, t: Translate): string | null {
   if (wish.quantity === null) return t('wish.unlimited', {})
-  if (wish.role === 'owner' && wish.mine > 0 && wish.mine < wish.quantity) return t('wish.stillWanted', { n: wish.quantity - wish.mine, quantity: wish.quantity })
+  const got = wish.role === 'owner' ? wish.mine : wish.role === 'buyer' && !wish.removed ? wish.received : 0
+  if (got > 0 && got < wish.quantity) return t('wish.stillWanted', { n: wish.quantity - got })
   return wish.quantity > 1 ? t('wish.wanted', { n: wish.quantity }) : null
 }

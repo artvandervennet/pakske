@@ -2,18 +2,20 @@ import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import type { Db } from '../server/db/client'
-import { friendships, listFollows, listWishes, users } from '../server/db/schema'
+import { friendRequests, friendships, listFollows, lists, listWishes, notices, users } from '../server/db/schema'
 import { confirmAddress, followMailLink, register, signInMethods } from '../server/domain/accounts'
 import { dueChangelogMails, followChangelog } from '../server/domain/changelog-mail'
-import { digestSent, dueDigests, followedLists, followList, isFollowing, unfollowList } from '../server/domain/follows'
+import { followedLists, followList, isFollowing, tellFollowers, unfollowList } from '../server/domain/follows'
 import { setShownTo } from '../server/domain/friends'
 import { dueHolidayMails, HOLIDAY_MAILS_A_DAY } from '../server/domain/holiday-mail'
 import { getListView } from '../server/domain/list-view'
 import { deleteList, relinkList } from '../server/domain/lists'
 import { stopMails } from '../server/domain/mail-stop'
-import { changelogMail, holidayMail, updatesMail } from '../server/domain/mails'
+import { changelogMail, holidayMail, noticesMail } from '../server/domain/mails'
 import { addNote } from '../server/domain/notes'
-import { listNotices } from '../server/domain/notices'
+import { wordsOf } from '../server/domain/mail-words'
+import { dueNoticeMails, noticeMailSent } from '../server/domain/notice-mail'
+import { addNotice, countUnseen, listNotices, markNoticesSeen } from '../server/domain/notices'
 import { setPurchase } from '../server/domain/purchases'
 import { updateProfile } from '../server/domain/users'
 import { rememberList, takeOffPage } from '../server/domain/visits'
@@ -23,6 +25,8 @@ import { resendMailer, type Mail, type MailResult } from '../server/utils/mailer
 import { sendDueMails } from '../server/utils/send-mails'
 import { registerInput } from '../shared/schemas/input'
 import { entryHtml, entryText, parseChangelog, releasesAfter, type Release } from '../shared/utils/changelog'
+import type { NoticeKind, NoticeView } from '../shared/schemas/list'
+import { noticeLine } from '../shared/utils/notice-line'
 import { fakeIdentity } from './fake-identity'
 import { addList, addOwner, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
@@ -32,6 +36,7 @@ const site = 'https://pakske.example'
 const at = (day: string, time: string) => new Date(`${day}T${time}:00+01:00`)
 const noon = at('2027-12-01', '12:00')
 const evening = at('2027-12-01', '18:00')
+const night = at('2027-12-01', '20:00')
 
 function confirm(db: Db, userId: number) {
   db.update(users).set({ emailConfirmedAt: noon }).where(eq(users.id, userId)).run()
@@ -71,101 +76,97 @@ function setup() {
   return { db, lotte, griet, mom, kerst, jarig }
 }
 
-describe('the mail about new wishes', () => {
-  it('is one a day, with everything new on every list someone follows', async () => {
+const told = (db: Db, userId: number) => listNotices(db, userId).filter(notice => notice.kind === 'wishes_added')
+const titles = (db: Db, userId: number) => told(db, userId).map(notice => notice.wishes!.map(wish => wish.title).sort())
+
+describe('a notice about new wishes', () => {
+  it('is one per followed list, with what is new on it', () => {
     const { db, lotte, griet, mom, kerst, jarig } = setup()
     const lego = wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
-    const boek = wishAt(db, griet.id, jarig, 'Boek & pen', at('2027-12-01', '14:00'))
+    wishAt(db, griet.id, jarig, 'Boek', at('2027-12-01', '14:00'))
     wishAt(db, griet.id, jarig, 'Sjaal', at('2027-12-01', '15:00'))
-    const { mails, run } = outbox()
-    expect(await run(db, evening)).toBe(1)
-    const [mail] = mails
-    expect(mail).toMatchObject({ to: mom.email, subject: 'Nieuwe wensen van Lotte en Griet' })
-    expect(mail!.text).toContain('Lotte voegde 1 wens toe\nOp Kerst:')
-    expect(mail!.text).toContain('Griet voegde 2 wensen toe\nOp Verjaardag:')
-    expect(mail!.html).toContain(`href="${site}/l/${kerst}#wish-${lego.id}"`)
-    expect(mail!.html).toContain(`href="${site}/l/${jarig}#wish-${boek.id}"`)
-    expect(mail!.html).toContain('Boek &amp; pen')
-    expect(mail!.html + mail!.text).not.toContain('Al langer')
-
-    wishAt(db, lotte.id, kerst, 'Nog iets', at('2027-12-01', '18:05'))
-    expect(await run(db, at('2027-12-01', '19:00'))).toBe(0)
-    expect(await run(db, at('2027-12-02', '17:00'))).toBe(1)
-    expect(mails[1]!.text).toContain('Nog iets')
-    expect(mails[1]!.text).not.toMatch(/Lego|Sjaal/)
-    expect(await run(db, at('2027-12-03', '17:00'))).toBe(0)
+    expect(tellFollowers(db, at('2027-12-01', '16:00'))).toBe(2)
+    const [verjaardag, kerstmis] = told(db, mom.id).sort((a, b) => b.more - a.more)
+    expect(verjaardag).toMatchObject({ actor: 'Griet', title: 'Verjaardag', more: 2, token: jarig, wishId: null, owners: ['Griet'], fresh: true })
+    expect(kerstmis).toMatchObject({ actor: 'Lotte', title: 'Kerst', more: 1, token: kerst, wishId: lego.id })
+    expect(countUnseen(db, mom.id)).toBe(2)
+    expect(tellFollowers(db, at('2027-12-01', '16:15'))).toBe(0)
   })
 
-  it('keeps a wish that was too fresh for the next day', async () => {
-    const { db, lotte, kerst } = setup()
-    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
-    wishAt(db, lotte.id, kerst, 'Net erbij', at('2027-12-01', '17:50'))
-    const { mails, run } = outbox()
-    expect(await run(db, evening)).toBe(1)
-    expect(mails[0]!.text).not.toContain('Net erbij')
-    expect(await run(db, at('2027-12-02', '17:00'))).toBe(1)
-    expect(mails[1]!.text).toContain('Net erbij')
-    expect(mails[1]!.text).not.toContain('Lego')
-  })
-
-  it('is still one a day when the first held one list, and another was followed after it', async () => {
-    const { db, lotte, griet, mom, kerst, jarig } = setup()
-    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
-    const { mails, run } = outbox()
-    expect(await run(db, evening)).toBe(1)
-    wishAt(db, griet.id, jarig, 'Sjaal', at('2027-12-01', '18:05'))
-    const later = addList(db, griet.id, 'Later')
-    rememberList(db, mom.id, later)
-    followList(db, mom.id, later, at('2027-12-01', '18:10'))
-    wishAt(db, griet.id, later, 'Muts', at('2027-12-01', '18:15'))
-    expect(await run(db, at('2027-12-01', '19:30'))).toBe(0)
-    expect(await run(db, at('2027-12-02', '17:00'))).toBe(1)
-    expect(mails[1]!.text).toMatch(/Sjaal[^]*Muts/)
-  })
-
-  it('waits for the evening, for a wish to settle, and for a confirmed address', () => {
+  it('takes in the next wishes until it is read or mailed', () => {
     const { db, lotte, mom, kerst } = setup()
-    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '16:50'))
-    expect(dueDigests(db, at('2027-12-01', '16:59'))).toEqual([])
-    expect(dueDigests(db, at('2027-12-01', '17:00'))).toEqual([])
-    expect(dueDigests(db, at('2027-12-01', '17:30'))).toHaveLength(1)
-    expect(dueDigests(db, at('2027-12-01', '21:00'))).toEqual([])
-    db.update(users).set({ emailConfirmedAt: null }).where(eq(users.id, mom.id)).run()
-    expect(dueDigests(db, evening)).toEqual([])
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, at('2027-12-01', '14:00'))
+    wishAt(db, lotte.id, kerst, 'Boek', at('2027-12-01', '14:00'))
+    tellFollowers(db, at('2027-12-01', '15:00'))
+    expect(titles(db, mom.id)).toEqual([['Boek', 'Lego']])
+    markNoticesSeen(db, mom.id)
+    wishAt(db, lotte.id, kerst, 'Sjaal', at('2027-12-01', '15:00'))
+    tellFollowers(db, at('2027-12-01', '16:00'))
+    expect(titles(db, mom.id)).toEqual([['Sjaal'], ['Boek', 'Lego']])
+  })
+
+  it('waits until a wish has settled, and misses none', () => {
+    const { db, lotte, mom, kerst } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    expect(tellFollowers(db, at('2027-12-01', '13:29'))).toBe(0)
+    expect(tellFollowers(db, at('2027-12-01', '13:30'))).toBe(1)
+    expect(titles(db, mom.id)).toEqual([['Lego']])
   })
 
   it('leaves out a wish that is gone again, and one that is the reader\'s own', () => {
     const { db, lotte, mom, kerst } = setup()
     const gone = wishAt(db, lotte.id, kerst, 'Vergissing', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
+    expect(countUnseen(db, mom.id)).toBe(1)
     deleteWish(db, lotte.id, kerst, gone.id)
-    expect(dueDigests(db, evening)).toEqual([])
-    wishAt(db, lotte.id, kerst, 'Samen', at('2027-12-01', '13:00'))
-    expect(dueDigests(db, evening)).toHaveLength(1)
+    expect(told(db, mom.id)).toEqual([])
+    expect(countUnseen(db, mom.id)).toBe(0)
+    wishAt(db, lotte.id, kerst, 'Samen', at('2027-12-01', '18:00'))
     addOwner(db, kerst, mom.id)
-    expect(dueDigests(db, evening)).toEqual([])
+    expect(tellFollowers(db, at('2027-12-01', '19:00'))).toBe(0)
   })
 
-  it('goes to nobody who lost the list, and never tells them its new address', () => {
+  it('goes when someone lost the list, and never tells them its new address', () => {
     const cuts: ((world: ReturnType<typeof setup>) => void)[] = [
       ({ db, lotte, kerst }) => void relinkList(db, lotte.id, kerst),
       ({ db, mom, kerst }) => takeOffPage(db, mom.id, kerst),
       ({ db, lotte, kerst }) => void deleteList(db, lotte.id, kerst),
-      ({ db, mom, kerst }) => unfollowList(db, mom.id, kerst),
     ]
     for (const cut of cuts) {
       const world = setup()
-      wishAt(world.db, world.lotte.id, world.kerst, 'Lego', at('2027-12-01', '13:00'))
+      const { db, lotte, mom, kerst } = world
+      wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+      tellFollowers(db, at('2027-12-01', '14:00'))
+      expect(told(db, mom.id)).toHaveLength(1)
+      wishAt(db, lotte.id, kerst, 'Boek', at('2027-12-01', '14:00'))
       cut(world)
-      expect(dueDigests(world.db, evening)).toEqual([])
-      expect(followedLists(world.db, world.mom.id).map(list => list.title)).toEqual(['Verjaardag'])
+      tellFollowers(db, evening)
+      expect(told(db, mom.id)).toEqual([])
+      expect(countUnseen(db, mom.id)).toBe(0)
+      expect(dueNoticeMails(db, night)).toEqual([])
+      expect(followedLists(db, mom.id).map(list => list.title)).toEqual(['Verjaardag'])
     }
   })
 
-  it('does not start again by itself when a list comes back on someone\'s page', () => {
+  it('stays gone when the list comes back on someone\'s page', () => {
     const { db, lotte, mom, kerst } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
     const { token } = relinkList(db, lotte.id, kerst)
     rememberList(db, mom.id, token)
     expect(isFollowing(db, mom.id, token)).toBe(false)
+    expect(told(db, mom.id)).toEqual([])
+  })
+
+  it('stops with the button, which leaves what was told', () => {
+    const { db, lotte, mom, kerst } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, at('2027-12-01', '14:00'))
+    unfollowList(db, mom.id, kerst)
+    wishAt(db, lotte.id, kerst, 'Boek', at('2027-12-01', '14:00'))
+    tellFollowers(db, evening)
+    expect(titles(db, mom.id)).toEqual([['Lego']])
   })
 
   it('can only be asked for a live list of someone else that is on your page', () => {
@@ -177,29 +178,121 @@ describe('the mail about new wishes', () => {
   it('is the same whatever buyers did, and the owner sees nothing of who follows', () => {
     const { db, lotte, griet, mom, kerst } = setup()
     const lego = wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
-    const quiet = JSON.stringify(dueDigests(db, evening))
+    tellFollowers(db, evening)
+    const both = () => JSON.stringify([listNotices(db, mom.id), dueNoticeMails(db, night)])
+    const quiet = both()
     rememberList(db, griet.id, kerst)
     setPurchase(db, kerst, lego.id, griet.id, 1, false)
     addNote(db, kerst, lego.id, griet.id, 'Ik neem deze.')
-    expect(JSON.stringify(dueDigests(db, evening))).toBe(quiet)
+    expect(both()).toBe(quiet)
     const before = JSON.stringify([getListView(db, kerst, lotte.id), listNotices(db, lotte.id)])
     unfollowList(db, mom.id, kerst)
     expect(JSON.stringify([getListView(db, kerst, lotte.id), listNotices(db, lotte.id)])).toBe(before)
   })
 
-  it.each(['follows', 'holiday-mail', 'mails', 'mail-stop'])('is made by code that reads no purchases or notes (%s)', (file) => {
+  it.each(['follows', 'holiday-mail', 'mails', 'mail-stop', 'notice-mail'])('is made by code that reads no purchases or notes (%s)', (file) => {
     expect(readFileSync(`server/domain/${file}.ts`, 'utf8')).not.toMatch(/purchases|notes/i)
   })
 })
 
 describe('un-sharing a list with a friend', () => {
-  it('ends their mails about it', () => {
+  it('ends their notices about it', () => {
     const { db, lotte, mom, kerst } = setup()
     db.insert(friendships).values({ userLow: Math.min(lotte.id, mom.id), userHigh: Math.max(lotte.id, mom.id) }).run()
     setShownTo(db, lotte.id, kerst, [mom.id])
-    expect(isFollowing(db, mom.id, kerst)).toBe(true)
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
+    expect(told(db, mom.id)).toHaveLength(1)
     setShownTo(db, lotte.id, kerst, [])
+    expect(told(db, mom.id)).toEqual([])
     expect(db.select().from(listFollows).where(eq(listFollows.userId, mom.id)).all()).toHaveLength(1)
+  })
+})
+
+describe('the evening mail', () => {
+  it('is one a day, with every new notice nobody read, and links to the wishes', async () => {
+    const { db, lotte, griet, mom, kerst, jarig } = setup()
+    const lego = wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    const boek = wishAt(db, griet.id, jarig, 'Boek & pen', at('2027-12-01', '14:00'))
+    wishAt(db, griet.id, jarig, 'Sjaal', at('2027-12-01', '15:00'))
+    tellFollowers(db, evening)
+    const { mails, run } = outbox()
+    expect(await run(db, evening)).toBe(0)
+    expect(await run(db, night)).toBe(1)
+    const [mail] = mails
+    expect(mail!.to).toBe(mom.email)
+    expect(mail!.subject).toMatch(/^Nieuwe wensen van (Lotte en Griet|Griet en Lotte)$/)
+    expect(mail!.text).toContain('Nieuw op “Kerst” van Lotte: “Lego”.')
+    expect(mail!.text).toContain('2 nieuwe wensen op “Verjaardag” van Griet.')
+    expect(mail!.html).toContain(`href="${site}/l/${kerst}#wish-${lego.id}"`)
+    expect(mail!.html).toContain(`href="${site}/l/${jarig}#wish-${boek.id}"`)
+    expect(mail!.html).toContain('Boek &amp; pen')
+    expect(mail!.html + mail!.text).not.toContain('Al langer')
+
+    wishAt(db, lotte.id, kerst, 'Nog iets', at('2027-12-01', '20:05'))
+    tellFollowers(db, at('2027-12-01', '21:00'))
+    expect(await run(db, at('2027-12-01', '21:00'))).toBe(0)
+    expect(await run(db, at('2027-12-02', '20:00'))).toBe(1)
+    expect(mails[1]!.text).toContain('Nog iets')
+    expect(mails[1]!.text).not.toMatch(/Lego|Sjaal/)
+    expect(await run(db, at('2027-12-03', '20:00'))).toBe(0)
+  })
+
+  it('holds every kind of notice and a request, in order of what they are', () => {
+    const { db, lotte, griet, mom, kerst } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
+    addNotice(db, { userId: mom.id, kind: 'friend_accepted', actorId: griet.id, title: '' })
+    db.update(notices).set({ createdAt: evening }).run()
+    db.insert(friendRequests).values({ fromUser: lotte.id, toUser: mom.id, createdAt: evening }).run()
+    const [news] = dueNoticeMails(db, night)
+    const mail = noticesMail(news!, { site, unsubscribe: 'x' })
+    expect(mail.subject).toBe('3 nieuwe meldingen op Pakske')
+    expect(mail.text).toContain('Ook nieuw\n- Lotte wil vrienden worden\n  https://pakske.example/friends\n- Griet en jij zijn nu vrienden.')
+    noticeMailSent(db, news!, night)
+    expect(dueNoticeMails(db, at('2027-12-02', '20:00'))).toEqual([])
+    expect(countUnseen(db, mom.id)).toBe(2)
+  })
+
+  it('leaves out what was read, what is old, and people who don\'t want it or never confirmed', () => {
+    const { db, lotte, mom, kerst } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
+    expect(dueNoticeMails(db, night)).toHaveLength(1)
+    expect(dueNoticeMails(db, at('2027-12-01', '19:59'))).toEqual([])
+    expect(dueNoticeMails(db, at('2027-12-01', '23:00'))).toEqual([])
+    expect(dueNoticeMails(db, at('2027-12-09', '20:00'))).toEqual([])
+    updateProfile(db, mom.id, { noticeMail: false })
+    expect(dueNoticeMails(db, night)).toEqual([])
+    updateProfile(db, mom.id, { noticeMail: true })
+    db.update(users).set({ emailConfirmedAt: null }).where(eq(users.id, mom.id)).run()
+    expect(dueNoticeMails(db, night)).toEqual([])
+    confirm(db, mom.id)
+    markNoticesSeen(db, mom.id)
+    expect(dueNoticeMails(db, night)).toEqual([])
+  })
+
+  it('names nobody when someone wrote to the owners', () => {
+    const { db, lotte, kerst } = setup()
+    confirm(db, lotte.id)
+    const listId = db.select({ id: lists.id }).from(lists).where(eq(lists.token, kerst)).get()!.id
+    addNotice(db, { userId: lotte.id, kind: 'list_message', actorId: lotte.id, title: 'Kerst', listId })
+    db.update(notices).set({ createdAt: evening }).run()
+    const mail = noticesMail(dueNoticeMails(db, night)[0]!, { site, unsubscribe: 'x' })
+    expect(mail.subject).toBe('Iemand schreef je over “Kerst”, zonder naam.')
+    expect(mail.html).toContain(`href="${site}/l/${kerst}#messages"`)
+  })
+
+  it.each(['nl', 'en'] as const)('has whole sentences for every kind of notice (%s)', (locale) => {
+    const kinds = Object.keys(JSON.parse(readFileSync(`i18n/locales/${locale}.json`, 'utf8')).notice).filter(key => key.includes('_')) as NoticeKind[]
+    expect(kinds.length).toBeGreaterThan(20)
+    for (const kind of kinds) {
+      for (const more of [0, 1, 2]) {
+        const line = noticeLine({ kind, actor: 'Lotte', title: 'Kerst', more, wishes: [{ id: 1, title: 'Lego', price: null }] } as NoticeView, wordsOf(locale))
+        expect(line, `${kind} ${more}`).not.toMatch(/[{}|]|undefined/)
+        expect(line.length).toBeGreaterThan(10)
+      }
+    }
   })
 })
 
@@ -210,9 +303,10 @@ describe('sending', () => {
     followList(db, griet.id, kerst, noon)
     confirm(db, griet.id)
     wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
     const full = outbox((_, n) => n === 2 ? 'stop' : 'sent')
-    expect(await full.run(db, evening)).toBe(1)
-    expect(await full.run(db, at('2027-12-01', '18:15'))).toBe(1)
+    expect(await full.run(db, night)).toBe(1)
+    expect(await full.run(db, at('2027-12-01', '20:15'))).toBe(1)
     expect(full.mails.map(mail => mail.to).sort()).toEqual([griet.email, mom.email].sort())
     expect(full.tried[1]!.key).toBe(full.tried[2]!.key)
   })
@@ -223,9 +317,10 @@ describe('sending', () => {
     followList(db, griet.id, kerst, noon)
     confirm(db, griet.id)
     wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    tellFollowers(db, evening)
     const box = outbox(mail => mail.to === griet.email ? 'refused' : 'sent')
-    expect(await box.run(db, evening)).toBe(1)
-    expect(await box.run(db, at('2027-12-01', '18:15'))).toBe(0)
+    expect(await box.run(db, night)).toBe(1)
+    expect(await box.run(db, at('2027-12-01', '20:15'))).toBe(0)
     expect(box.mails.map(mail => mail.to)).toEqual([mom.email])
     expect(box.tried).toHaveLength(2)
   })
@@ -326,9 +421,10 @@ describe('an unsubscribe link', () => {
   it('stops one kind of mail, for the account it was made for', () => {
     const { db, mom } = setup()
     updateProfile(db, mom.id, { holidayMail: true })
-    const stop = (kind: 'updates' | 'holiday') => readMailToken(mailToken({ userId: mom.id, createdAt: mom.createdAt.getTime(), kind }, secret), secret)!
-    expect(stopMails(db, stop('updates'))).toBe(true)
-    expect(followedLists(db, mom.id)).toEqual([])
+    const stop = (kind: 'notices' | 'holiday') => readMailToken(mailToken({ userId: mom.id, createdAt: mom.createdAt.getTime(), kind }, secret), secret)!
+    expect(stopMails(db, stop('notices'))).toBe(true)
+    expect(db.select().from(users).where(eq(users.id, mom.id)).get()!.noticeMail).toBe(false)
+    expect(followedLists(db, mom.id)).toHaveLength(2)
     expect(db.select().from(users).where(eq(users.id, mom.id)).get()!.holidayMail).toBe('on')
     expect(stopMails(db, stop('holiday'))).toBe(true)
     expect(db.select().from(users).where(eq(users.id, mom.id)).get()!.holidayMail).toBe('off')
@@ -336,9 +432,9 @@ describe('an unsubscribe link', () => {
   })
 
   it('is refused when anything in it was changed', () => {
-    const token = mailToken({ userId: 12, createdAt: 34, kind: 'updates' }, secret)
-    expect(readMailToken(token, secret)).toEqual({ userId: 12, createdAt: 34, kind: 'updates' })
-    for (const bad of [token.replace('12-', '13-'), token.replace('updates', 'holiday'), `${token.slice(0, -2)}xx`, '', 'x.y']) expect(readMailToken(bad, secret), bad).toBeNull()
+    const token = mailToken({ userId: 12, createdAt: 34, kind: 'notices' }, secret)
+    expect(readMailToken(token, secret)).toEqual({ userId: 12, createdAt: 34, kind: 'notices' })
+    for (const bad of [token.replace('12-', '13-'), token.replace('notices', 'holiday'), `${token.slice(0, -2)}xx`, '', 'x.y']) expect(readMailToken(bad, secret), bad).toBeNull()
     expect(readMailToken(token, 'another secret')).toBeNull()
   })
 })
@@ -415,21 +511,15 @@ describe('the words of a mail', () => {
 
   it('are in the reader\'s language, with nothing of theirs read as markup or as a header', () => {
     const wishes = Array.from({ length: 23 }, (_, n) => ({ id: n + 1, title: `<b>${n}</b>`, price: { cents: 1250, currency: 'EUR' as const } }))
-    const mail = updatesMail({ user, lists: [{ token: 't', title: 'Xmas', owners: ['Lot\nte'], wishes }] }, links)
+    const notice: NoticeView = { id: 'n', kind: 'wishes_added', actor: 'Lot\nte', actorId: 2, picture: null, title: 'Xmas', more: 23, token: 't', wishId: null, invite: null, santa: null, owners: ['Lot\nte'], wishes, canUndo: false, fresh: true, createdAt: '' }
+    const mail = noticesMail({ user, notices: [notice], requests: [] }, links)
     expect(mail.subject).toBe('New wishes from Lot te')
-    expect(mail.html).toContain('Lot te added 23 wishes')
+    expect(mail.html).toContain('23 new wishes on “Xmas” from Lot te.')
     expect(mail.html).toContain(`${site}/en/l/t#wish-1`)
     expect(mail.html).not.toContain('<b>')
     expect(mail.html).toContain('and 3 more wishes')
     expect(mail.text).toContain('€12.50')
     expect(mail.text).toContain(links.unsubscribe)
-  })
-
-  it('put two lists of one person under one heading', () => {
-    const wish = (id: number) => ({ id, title: `W${id}`, price: null })
-    const mail = updatesMail({ user: { ...user, locale: 'nl' }, lists: [{ token: 'a', title: 'A', owners: ['Lotte'], wishes: [wish(1)] }, { token: 'b', title: 'B', owners: ['Lotte'], wishes: [wish(2)] }] }, links)
-    expect(mail.text.match(/Lotte voegde 2 wensen toe/g)).toHaveLength(1)
-    expect(updatesMail({ user: { ...user, locale: 'nl' }, lists: [{ token: 'a', title: 'A', owners: ['Lotte', 'Art'], wishes: [wish(1)] }] }, links).text).toContain('Lotte en Art voegden 1 wens toe')
   })
 
   it('of the reminder lead to the reader\'s lists', () => {

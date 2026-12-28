@@ -82,18 +82,19 @@ The home page shows someone what they give, per person it is for (`listGivenTo` 
 
 Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purchases or notes. Tests read the sources of the files behind wishes, lists, placements, sharing, undo, links and notices to keep it that way.
 
-`test/visibility.test.ts` builds two databases that differ only in what buyers, and the other owners of a joint wish, did. It checks that each owner and a visitor get identical results from both. What an owner checked off is the one difference, and only that owner sees it. The same file checks a tick with a day on it: nothing changes up to and on that day, and one gift after it.
+`test/visibility.test.ts` builds two databases that differ only in what buyers, and the other owners of a joint wish, did. It checks that each owner and a visitor get identical results from both. What an owner checked off is the one difference: that owner sees the check, and others see that much less of the wish. The same file checks a tick with a day on it: nothing changes up to and on that day, and one gift after it.
 
 One limit: an owner can register a second account and open their own list as a buyer. Nothing in the code can stop that.
 
-## Mails about new wishes
+## Following a list
 
-Someone who opened another person's list can get its new wishes by mail (`server/domain/follows.ts`). The mail is made from the list's feed, so it holds what a visitor sees and nothing buyers did.
+Someone who opened another person's list can get a notice when wishes come onto it (`server/domain/follows.ts`). It is made and shown from the list's feed, so it holds what a visitor sees and nothing buyers did.
 
 - Only the follower learns that they follow. No owner is told, not in a notice and not as a number.
-- Following is no key. A mail goes out only while the list is on the follower's page. A new link, taking the list off the page, and an owner who stops showing it to a friend each end it, so a mail never hands out an address someone wasn't given.
+- Following is no key. A notice shows and links only while the list is on the follower's page. A new link, taking the list off the page, and an owner who stops showing it to a friend each end the following and delete its notices, so neither the bell nor a mail hands out an address someone wasn't given.
 - Wishes the follower shares are left out.
-- An unsubscribe link says which kind of mail it stops and nothing else. Whoever has a forwarded mail can use it, and can open the lists in it.
+
+The evening mail (`notice-mail.ts`) holds the unread notices as the bell shows them, so a message to the owners names nobody there either. It only goes to a confirmed address, because it names other people. An unsubscribe link says which kind of mail it stops and nothing else. Whoever has a forwarded mail can use it, and can open the lists in it.
 
 ## What an owner got
 
@@ -107,7 +108,7 @@ There are two ways in which an owner learns who gave something. Both are in `ser
 - A buyer whose day is still to come isn't named by a check either.
 - Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only a day still to come limits it. So nobody does it by accident, the page warns before the first such check in a tab. The warning is the same whether or not anyone ticked the wish.
 
-What someone got is read and changed by that person alone. The giver is kept as an account (`from_user_id`), so their name goes when the account goes, or as a name the owner typed, which is never matched to an account. Buyers of a wish see how many its owners got, so nobody buys it again (`received` on a buyer's wish: the highest number among the owners). They don't see from whom, when, or the last day to use it. Another buyer doesn't see the day someone chose. A visitor sees none of it. The ids are random, like those of notes.
+What someone got is read and changed by that person alone. The giver is kept as an account (`from_user_id`), so their name goes when the account goes, or as a name the owner typed, which is never matched to an account. What an owner got leaves the list for other people, so nobody buys it again. Of a joint wish the highest number among the owners counts (`receivedCounts`). A wish that is all there is left out for visitors, in the feed and in the notices about new wishes, and for everyone who is logged in except whoever ticked it, who may have the gift at home (`allReceived`). Of a wish that is there in part they see how many are still wanted. So the owner of a joint wish who opens a list without logging in can see that another owner got one, but not from whom. They don't see from whom, when, or the last day to use it. Another buyer doesn't see the day someone chose. A visitor sees none of it. The ids are random, like those of notes.
 
 ## Ideas
 

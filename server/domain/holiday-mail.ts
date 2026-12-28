@@ -7,7 +7,7 @@ import { users } from '../db/schema'
 const WINDOW = { from: '11-01', to: '11-15' }
 const HOURS = { from: 10, to: 20 }
 
-/** Resend's free plan takes 100 mails a day. The rest is for the mails about new wishes. */
+/** Resend's free plan takes 100 mails a day. The rest is for the evening mails. */
 export const HOLIDAY_MAILS_A_DAY = 60
 
 export type HolidayRecipient = { id: number, email: string, displayName: string, locale: 'nl' | 'en', createdAt: Date }

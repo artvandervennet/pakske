@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { listFollows, listOwners, listVisits, lists, users } from '../db/schema'
+import { listOwners, listVisits, lists, users } from '../db/schema'
 import type { OpenedList } from '../../shared/schemas/list'
+import { cutFollow } from './follows'
 import { hideShownList, listShownLists, shownListIds } from './friends'
 import { groupListIds, listGroupLists } from './santa'
 
@@ -68,7 +69,7 @@ export function listOthersLists(db: Db, userId: number): OpenedList[] {
 
 export function takeOffPage(db: Db, userId: number, token: string): void {
   const list = findList(db, userId, token)
-  if (list) db.delete(listFollows).where(and(eq(listFollows.userId, userId), eq(listFollows.listId, list.id))).run()
+  if (list) cutFollow(db, list.id, userId)
   forgetList(db, userId, token)
   if (listShownLists(db, userId).some(list => list.token === token)) hideShownList(db, userId, token)
 }

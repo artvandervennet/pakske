@@ -9,6 +9,6 @@ export default defineEventHandler(async (event) => {
   const refreshToken = input.displayName === undefined ? undefined : await firebaseRefreshToken(event)
   if (refreshToken) await renameAtFirebase(useIdentity(), refreshToken, updated.displayName)
   await setUserSession(event, { user: sessionUserOf(updated) })
-  const confirmed = input.holidayMail && mailSettings() ? await askToConfirm(event, updated, updated.locale) : undefined
+  const confirmed = (input.holidayMail || input.noticeMail) && mailSettings() ? await askToConfirm(event, updated, updated.locale) : undefined
   return { displayName: updated.displayName, anonymousDefault: updated.anonymousDefault, currency: updated.currency, ...(confirmed === undefined ? {} : { confirmed }) }
 })

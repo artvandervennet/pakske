@@ -1,24 +1,29 @@
+import { tellFollowers } from '../domain/follows'
+
 const QUARTER = 15 * 60 * 1000
 
+// The notices about new wishes on followed lists, and then the mails: the evening's holds those
+// notices. A site without mail settings makes the notices all the same.
 export default defineNitroPlugin((nitro) => {
   const settings = mailSettings()
-  if (!settings) return
   const { appSecret, public: { operator } } = useRuntimeConfig()
-  const mailer = resendMailer({ ...settings, replyTo: operator.email || undefined })
+  const mailer = settings && resendMailer({ ...settings, replyTo: operator.email || undefined })
   const refused = new Set<string>()
   let busy = false
+  const attempt = async (what: string, work: () => unknown) => {
+    try {
+      await work()
+    }
+    catch (error) {
+      console.error(`[pakske] ${what} failed:`, error instanceof Error ? error.message : 'unknown error')
+    }
+  }
   const run = async () => {
     if (busy) return
     busy = true
-    try {
-      await sendDueMails(useDb(), mailer, { site: settings.site, secret: String(appSecret), releases: await useChangelog() }, refused)
-    }
-    catch (error) {
-      console.error('[pakske] mails failed:', error instanceof Error ? error.message : 'unknown error')
-    }
-    finally {
-      busy = false
-    }
+    await attempt('notices about new wishes', () => tellFollowers(useDb()))
+    if (settings && mailer) await attempt('mails', async () => sendDueMails(useDb(), mailer, { site: settings.site, secret: String(appSecret), releases: await useChangelog() }, refused))
+    busy = false
   }
   // Not at the very start, as in 03.cleanup.ts. What went out is in the database, so a restart sends nothing twice.
   const first = setTimeout(run, 2 * 60 * 1000)

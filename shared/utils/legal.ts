@@ -39,7 +39,7 @@ function contact(operator: Operator): (string | LegalBlock)[] {
 export function privacyOutline(operator: Operator, mails = false): LegalSection[] {
   return [
     section('privacy', 'who', [operator.name ? 'named' : 'unnamed', ...contact(operator)]),
-    section('privacy', 'what', ['intro', ['account', 'lists', 'giving', 'received', 'messages', 'visited', 'sharing', 'friends', 'santa', ...(mails ? ['mails'] : [])], 'address', 'errors', 'nothing']),
+    section('privacy', 'what', ['intro', ['account', 'lists', 'giving', 'received', 'messages', 'visited', 'followed', 'sharing', 'friends', 'santa', ...(mails ? ['mails'] : [])], 'address', 'errors', 'nothing']),
     section('privacy', 'see', ['link', 'preview', 'feed', 'buyers', 'owners', 'ideas', 'messages', 'picture', 'hidden', 'friends', 'santa']),
     section('privacy', 'where', ['server', 'firebase', 'transfer', 'passwords', 'google', ...(operator.network ? ['network'] : []), ...(operator.backups ? ['backups'] : []), ...(mails ? ['mails'] : []), 'shops', 'nobody']),
     section('privacy', 'cookies', ['intro', ['login', 'opened', 'google', 'scheme', 'spoiler']]),

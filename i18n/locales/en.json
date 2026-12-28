@@ -171,6 +171,8 @@
     "santa_removed": "{actor} took you out of the Secret Santa group “{title}”.",
     "list_message": "Someone wrote to you about “{title}”, without a name.",
     "message_answered": "{actor} answered what you wrote on “{title}”.",
+    "wishes_added": "New on “{title}” from {actor}: “{wish}”. | {n} new wishes on “{title}” from {actor}.",
+    "moreWishes": "and {n} more",
     "undo": "Undo",
     "dismiss": "Clear",
     "view": "View",
@@ -280,12 +282,12 @@
     "shareRefused": "Not shared with {name}. {reason}"
   },
   "follow": {
-    "button": "Follow by email",
-    "started": "You follow this list",
-    "startedHint": "When wishes are added, you get an email that evening.",
-    "stopped": "You no longer follow this list",
+    "button": "Subscribe",
+    "on": "Subscribed",
+    "started": "You’re subscribed",
+    "startedHint": "When wishes are added, you get a notice.",
+    "stopped": "You’re no longer subscribed",
     "waits": "Confirm your email address.",
-    "waitsHint": "Click the link in the email we sent you. After that you hear about new wishes.",
     "again": "Send it again",
     "sentAgain": "The email is on its way again"
   },
@@ -296,7 +298,7 @@
     "removedIntroNobody": "This was taken off the list after you bought it. Only those who bought it still see it, for {days} days after that, so you can sort it out.",
     "unlimited": "No limit",
     "wanted": "{n} wanted",
-    "stillWanted": "{n} of {quantity} still wanted",
+    "stillWanted": "{n} still wanted",
     "price": "Price:",
     "priceOriginal": "({price})",
     "removed": "Taken off the list",
@@ -319,6 +321,9 @@
     "withSecret": "with {names}, in secret",
     "alsoOn": "also on {names}",
     "yoursFrom": "Received from {names} | {n} received, from {names}",
+    "yoursSoFar": "{n} received so far",
+    "yoursPart": "{n} of {quantity} received",
+    "yoursPartFrom": "{n} of {quantity} received, from {names}",
     "received": "Already received | {n} already received"
   },
   "budget": {
@@ -666,11 +671,11 @@
   },
   "mailStop": {
     "title": "Stop emails",
-    "updates": "You will no longer get emails about new wishes, from any list.",
+    "notices": "You will no longer get an email in the evening about notices you haven’t read. They stay under the bell on the site.",
     "holiday": "You will no longer get the yearly reminder for the holidays.",
     "changelog": "You will no longer get emails about new versions of Pakske.",
     "confirm": "Stop them",
-    "updatesDone": "You no longer get emails about new wishes.",
+    "noticesDone": "You no longer get emails about your notices.",
     "holidayDone": "You no longer get the reminder for the holidays.",
     "changelogDone": "You no longer get emails about new versions.",
     "goneTitle": "This link doesn’t work",
@@ -824,6 +829,15 @@
   },
   "settings": {
     "title": "Settings",
+    "change": "Change",
+    "changeName": "Change name",
+    "noticesTitle": "Notices",
+    "preferencesTitle": "Preferences",
+    "accountTitle": "Your account",
+    "passwordYes": "Set",
+    "passwordNo": "None yet, you log in with Google",
+    "googleYes": "Linked",
+    "googleNo": "Not linked",
     "profileTitle": "Profile",
     "picture": "Profile picture",
     "pictureHint": "Only your friends see your picture.",
@@ -844,12 +858,10 @@
     "emailSent": "An email is on its way to {email}. Click the link in it to confirm.",
     "emailTaken": "An account with this email address already exists. Choose another address.",
     "passwordTitle": "Password",
-    "passwordIntro": "You stay logged in.",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "changePassword": "Change password",
     "passwordSaved": "Your password is changed.",
-    "passwordSetTitle": "Set a password",
     "passwordSetIntro": "You log in with Google. Want to log in with a password too? You’ll get an email with a link to choose one.",
     "passwordMail": "Send me the email",
     "passwordMailSent": "The email is on its way to {email}.",
@@ -859,7 +871,6 @@
     "googleUnlink": "Unlink Google",
     "googleLinked": "Google is linked. You can log in with it from now on.",
     "googleUnlinked": "Google is unlinked.",
-    "givingTitle": "Giving",
     "anonymousDefault": "Give anonymously by default",
     "anonymousDefaultHint": "You can still choose differently per wish.",
     "anonymousOn": "What you tick from now on, you give anonymously.",
@@ -897,6 +908,10 @@
     "mailWaits": "First confirm that {email} is yours. Until then you don’t get the emails below.",
     "confirmAgain": "Send me the link",
     "confirmSent": "An email with a link is on its way to {email}.",
+    "noticeMail": "Unread notices",
+    "noticeMailHint": "One email at the end of the day, with what you haven’t read.",
+    "noticeMailOn": "You get an email in the evening when there is something new.",
+    "noticeMailOff": "You no longer get emails about your notices.",
     "mailConfirmed": "Your email address is confirmed.",
     "holidayMail": "Reminder for the holidays",
     "holidayMailHint": "One email a year, in early November.",
@@ -906,11 +921,18 @@
     "changelogMailHint": "One email on a day a version comes out, with what changed.",
     "changelogOn": "You get an email when there is a new version.",
     "changelogOff": "You no longer get emails about new versions.",
-    "followsTitle": "New wishes on other people’s lists",
-    "followsNone": "You don’t follow a list yet. Open one and choose “Follow by email”.",
+    "followsTitle": "Subscriptions",
+    "followsNone": "None yet. Open someone else’s list and choose “Subscribe”.",
     "followOf": "From {names}",
-    "followOn": "You get emails about “{title}”.",
-    "followOff": "You no longer get emails about “{title}”."
+    "followOn": "You get a notice about new wishes on “{title}”.",
+    "followOff": "You no longer get notices about “{title}”."
+  },
+  "pictureCrop": {
+    "title": "Crop photo",
+    "hint": "Drag the photo and zoom until it sits well in the circle.",
+    "stage": "Move the photo, also with the arrow keys",
+    "zoom": "Zoom",
+    "save": "Save photo"
   },
   "footer": {
     "label": "About this site",
@@ -930,12 +952,12 @@
     "fixes": "Fixed",
     "feed": "RSS feed",
     "empty": "No release has been written down yet.",
-    "mailStarted": "You follow the new versions",
+    "mailStarted": "You’re subscribed",
     "mailStartedHint": "When a version comes out, you get an email that evening.",
-    "mailStopped": "You no longer follow the new versions",
+    "mailStopped": "You’re no longer subscribed",
     "mailWaitsHint": "Click the link in the email we sent you. After that you hear about new versions.",
     "mailLogin": "Want an email with every new version? {link}.",
-    "mailLoginLink": "Log in to follow them"
+    "mailLoginLink": "Log in to subscribe"
   },
   "about": {
     "title": "About Pakske",
@@ -957,7 +979,7 @@
       "import": "If you already have a wishlist at bol.com or Amazon, “Import from a shop” brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
       "groups": "You can put wishes in groups with a name, like “Games” or “Books”. Pressing a group’s heading folds or opens it on your own screen, for nobody else. Choose “Show folded” in the group’s menu under “Edit”, and it is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
-      "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher.",
+      "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. Other people no longer see it on your list, except whoever ticked it. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher.",
       "more": "You can have more than one list, say one for your birthday and one for the holidays."
     },
     "share": {
@@ -1023,13 +1045,14 @@
       "received": "What you got, under “Received”: what it is, who gave it, when, how long you can use it and whether you’ve used it.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
+      "followed": "Which lists of other people you’re subscribed to, and which new wishes on them you already got a notice about. The owners don’t see that you’re subscribed.",
       "sharing": "The links you made to share wishes or a list, the ones you used, and the notices about who shares a wish or a list with you.",
       "friends": "Who your friends are, the requests and friend links you sent or got, which of your lists you show to which friend, and what you sent a friend: wishes until they answer, an invitation to a list for 30 days at most.",
       "santa": "The Secret Santa groups you are in, which list you put in, and whose name you drew.",
       "address": "To count wrong passwords and new accounts, the server holds your IP address and the email address you typed in its memory for an hour at most. Neither goes into the database.",
       "errors": "When something goes wrong on the server, it writes down the error and the address of the page that failed. That address can hold the link of a list.",
       "nothing": "Pakske has no statistics, no advertising and no trackers, and keeps no log of the pages you open.",
-      "mails": "Which emails you want: the lists of other people whose new wishes you get by email, up to when that was done, whether you get the yearly reminder and when the last one went out, whether you get emails about new versions and which was the last, in which language, and whether your email address is confirmed."
+      "mails": "Which emails you want: whether you get an email in the evening about unread notices and when the last one went out, whether you get the yearly reminder and when the last one went out, whether you get emails about new versions and which was the last, in which language, and whether your email address is confirmed."
     },
     "see": {
       "title": "Who sees what",
@@ -1056,7 +1079,7 @@
       "backups": "Every night an encrypted copy of the database and the pictures goes to {backups}, which can’t read it.",
       "shops": "For a wish with a link, the server fetches the picture that shop shows for it. When you import wishes from a shop, the server also reads the links you paste there: the names of the products, or your wishlist. The shop sees the server, not you. Only when you follow a link yourself are you at the shop.",
       "nobody": "Your data is not sold, and not passed on to anyone who wants it for purposes of their own.",
-      "mails": "The emails about new wishes and new versions and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, with the links to the lists, and keeps that for 30 days in the United States. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
+      "mails": "The emails about unread notices and new versions and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, and keeps that for 30 days in the United States. An email about notices says what you read under the bell: names of other people, names of lists, wishes and Secret Santa groups, and the links to them. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
     },
     "cookies": {
       "title": "Cookies and your browser",
@@ -1072,7 +1095,7 @@
       "service": "Almost all of it is needed to do what you ask of the site: keep an account, show your lists, and tell buyers what is already taken. Under the GDPR, the European privacy law, that counts as carrying out an agreement with you.",
       "needed": "A name and an email address are needed to have an account. Everything else you choose to put here.",
       "safety": "Counting wrong passwords and new accounts per IP address protects the accounts and the server, and so do the backups and the server’s error log. The GDPR calls that a legitimate interest.",
-      "mails": "You get the emails about new wishes and about new versions because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
+      "mails": "The email about unread notices comes with your account and is on until you turn it off, on the ground of a legitimate interest: letting you know that someone shared something with you or asked you something. It only goes to a confirmed address. You get the emails about new versions because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
     },
     "keep": {
       "title": "How long it is kept",

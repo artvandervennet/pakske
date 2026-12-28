@@ -52,6 +52,7 @@ export const profileInput = z.object({
   anonymousDefault: z.boolean('invalid').optional(),
   currency: z.enum(PRICE_CURRENCIES, 'invalid').optional(),
   holidayMail: z.boolean('invalid').optional(),
+  noticeMail: z.boolean('invalid').optional(),
   locale: z.enum(['nl', 'en'], 'invalid').optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 

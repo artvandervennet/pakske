@@ -7,6 +7,7 @@ import type { Db } from '../db/client'
 import { listSections, lists, listWishes, wishes } from '../db/schema'
 import { inListOrder, onListNow } from './placement'
 import { toPublicWish } from './public-wishes'
+import { allReceived } from './received'
 import type { AccountLocale } from './users'
 
 export type ListFeed = {
@@ -25,11 +26,13 @@ export function getListFeed(db: Db, token: string): ListFeed | undefined {
     .where(and(eq(listWishes.listId, list.id), onListNow))
     .$dynamic())
     .all()
+  const gone = allReceived(db, rows.map(({ wish }) => wish))
   return {
     token: list.token,
     title: list.title,
     note: list.note,
     wishes: rows
+      .filter(({ wish }) => !gone.has(wish.id))
       .map(({ wish, group, addedAt }) => {
         const { id, title, description, urls, image, price } = toPublicWish(wish)
         return { id, title, description, urls, image, price: price && { cents: price.cents, currency: price.currency }, group, addedAt }

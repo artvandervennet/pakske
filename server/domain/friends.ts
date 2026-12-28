@@ -3,8 +3,9 @@ import type { FriendLinkView, FriendView, RequestsView } from '../../shared/sche
 import type { ShownList } from '../../shared/schemas/list'
 import { plain } from '../../shared/utils/giving'
 import type { Db } from '../db/client'
-import { friendLinks, friendRequests, friendships, invites, listFollows, listFriends as shown, listOwners, lists, listVisits, notices, users } from '../db/schema'
+import { friendLinks, friendRequests, friendships, invites, listFriends as shown, listOwners, lists, listVisits, notices, users } from '../db/schema'
 import { DomainError } from './errors'
+import { cutFollow } from './follows'
 import { ownedListId, ownersOfList } from './lists'
 import { addNotice } from './notices'
 import { receivedNames } from './received'
@@ -248,7 +249,7 @@ function tick(db: Db, ownerId: number, list: { id: number, title: string }, frie
       db.delete(notices).where(toldOf(list.id, friendId, ownerId)).run()
     }
     db.delete(listVisits).where(opened(list.id, friendId)).run()
-    db.delete(listFollows).where(and(eq(listFollows.listId, list.id), eq(listFollows.userId, friendId))).run()
+    cutFollow(db, list.id, friendId)
   }
 }
 

@@ -10,15 +10,15 @@ defineEmits<{ accept: [request: FriendRequest], decline: [request: FriendRequest
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 
+/** New wishes named under their notice. The rest are on the list. */
+const SHOWN = 3
+
 const now = new Date()
 const when = (iso: string) => ago(new Date(iso), now, locale.value)
 
 function destination(notice: NoticeView) {
-  if (notice.santa) return localePath(`/s/${notice.santa}`)
-  if (notice.token && (notice.kind === 'list_message' || notice.kind === 'message_answered')) return { path: localePath(`/l/${notice.token}`), hash: '#messages' }
-  if (notice.token) return localePath(`/l/${notice.token}${notice.wishId === null ? '' : `#wish-${notice.wishId}`}`)
-  if (notice.kind === 'friend_accepted' || notice.kind === 'friend_link_used') return { path: localePath('/friends'), hash: `#friend-${notice.actorId}` }
-  return null
+  const path = noticePath(notice)
+  return path === null ? null : localePath(path)
 }
 </script>
 
@@ -47,6 +47,10 @@ function destination(notice: NoticeView) {
           <NuxtLink v-if="!notice.invite && destination(notice)" class="notice-link" :to="destination(notice)!">{{ noticeLine(notice, t) }}</NuxtLink>
           <template v-else>{{ noticeLine(notice, t) }}</template>
         </p>
+        <ul v-if="notice.wishes && notice.wishes.length > 1 && notice.token" class="notice-wishes">
+          <li v-for="wish in notice.wishes.slice(0, SHOWN)" :key="wish.id"><NuxtLink :to="localePath(`/l/${notice.token}#wish-${wish.id}`)">{{ wish.title }}</NuxtLink></li>
+          <li v-if="notice.wishes.length > SHOWN">{{ t('notice.moreWishes', { n: notice.wishes.length - SHOWN }) }}</li>
+        </ul>
         <p class="notice-meta">{{ when(notice.createdAt) }}</p>
         <div v-if="notice.invite || notice.canUndo" class="notice-acts">
           <NuxtLink v-if="notice.invite" class="button" data-size="s" :to="localePath(`/j/${notice.invite}`)" :aria-describedby="`notice-${notice.id}`">{{ t('notice.view') }}</NuxtLink>

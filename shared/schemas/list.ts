@@ -170,8 +170,6 @@ export interface ListView {
   ideas?: Idea[]
   /** Whether the viewer gets a mail about new wishes; left out where the site can't send one. */
   following?: boolean
-  /** They follow it, but no mail goes out before they confirm their address. */
-  followingWaits?: boolean
 }
 
 export interface OpenedList {
@@ -208,7 +206,10 @@ export interface InviteView {
   mine: MyLists
 }
 
-export type NoticeKind = 'wish_linked' | 'wish_unlinked' | 'joint_link_used' | 'list_joined' | 'list_relinked' | 'friend_accepted' | 'friend_link_used' | 'list_shown' | 'sent_copy' | 'sent_linked' | 'sent_list' | 'share_accepted' | 'list_removed' | 'santa_joined' | 'santa_joined_late' | 'santa_drawn' | 'santa_redrawn' | 'santa_lapsed' | 'santa_removed' | 'list_message' | 'message_answered'
+export type NoticeKind = 'wish_linked' | 'wish_unlinked' | 'joint_link_used' | 'list_joined' | 'list_relinked' | 'friend_accepted' | 'friend_link_used' | 'list_shown' | 'sent_copy' | 'sent_linked' | 'sent_list' | 'share_accepted' | 'list_removed' | 'santa_joined' | 'santa_joined_late' | 'santa_drawn' | 'santa_redrawn' | 'santa_lapsed' | 'santa_removed' | 'list_message' | 'message_answered' | 'wishes_added'
+
+/** A wish as a notice about new ones shows it. */
+export interface NewWish { id: number, title: string, price: Price | null }
 
 /** Never about what anyone ticked, and a `list_message` names nobody. */
 export interface NoticeView {
@@ -224,6 +225,9 @@ export interface NoticeView {
   wishId: number | null
   invite: string | null
   santa: string | null
+  /** Of `wishes_added`: whose list it is, and what is new on it. */
+  owners?: string[]
+  wishes?: NewWish[]
   canUndo: boolean
   fresh: boolean
   createdAt: string
