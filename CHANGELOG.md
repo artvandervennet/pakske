@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.11.0
+
+### Minor Changes
+
+- a5868d4: Settings are easier to read: four parts, each a list of rows that show how things are now. Your name, email address, password and Google open in a window of their own when you press the row, so the page is no longer one long row of empty fields.
+- a5868d4: Choose which part of a photo becomes your profile picture. After you pick one, drag it under the circle and zoom in with two fingers, the scroll wheel or the slider.
+- a5868d4: Press “Abonneren” on someone’s list, and you hear of new wishes under the bell instead of by mail. A notice says how many wishes came onto which list and leads to each of them. In the evening you get one mail with every notice you haven't read yet, friend requests included, if your email address is confirmed. Turn it off under Settings or with the link in the mail.
+- a5868d4: A wish you check off as “Gekregen” disappears from your list for other people, also from its RSS feed and from the notices about new wishes. Whoever ticked it still sees it. Of a wish you asked for several times, others see only how many are still wanted. On your own list such a wish has an empty box again in place of the number you got, which looked like the number you wanted; under its name stands how many are in, such as “2 van de 3 gekregen”.
+
+### Patch Changes
+
+- a5868d4: The messages at the bottom of the page have their close button on a phone too, so you can put one away at once.
+
 ## 1.10.0
 
 ### Minor Changes
