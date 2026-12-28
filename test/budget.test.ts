@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitOf, needsRates, priceIn, ratesIn, shownPrice, viewerCurrency, withinBudget, type Rates } from '../shared/utils/budget'
+import { budgetStops, dearestOf, fitOf, needsRates, priceIn, ratesIn, readBudget, shownPrice, viewerCurrency, withinBudget, writeBudget, type Rates } from '../shared/utils/budget'
 import { ratesKeeper } from '../server/utils/rates'
 
 const FILE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -17,6 +17,7 @@ const FILE = `<?xml version="1.0" encoding="UTF-8"?>
 
 const rates: Rates = { date: '2026-12-04', perEuro: { USD: 1.0801, JPY: 173.95, GBP: 0.83413 } }
 const eur = (cents: number) => ({ cents, currency: 'EUR' })
+const upTo = (to: number, currency = 'EUR') => ({ from: null, to, currency })
 
 describe('the bank\'s file of rates', () => {
   it('gives the day and every currency\'s rate', () => {
@@ -83,21 +84,28 @@ describe('a price as a person is shown it', () => {
 
 describe('a wish against a budget', () => {
   it('fits up to and including the budget', () => {
-    expect(fitOf(eur(2999), eur(3000), null)).toBe('fits')
-    expect(fitOf(eur(3000), eur(3000), null)).toBe('fits')
-    expect(fitOf(eur(3001), eur(3000), null)).toBe('over')
+    expect(fitOf(eur(2999), upTo(3000), null)).toBe('fits')
+    expect(fitOf(eur(3000), upTo(3000), null)).toBe('fits')
+    expect(fitOf(eur(3001), upTo(3000), null)).toBe('outside')
+  })
+
+  it('fits from the lowest price on, that price included', () => {
+    const range = { from: 2000, to: 5000, currency: 'EUR' }
+    expect([1999, 2000, 5000, 5001].map(cents => fitOf(eur(cents), range, null))).toEqual(['outside', 'fits', 'fits', 'outside'])
+    expect(fitOf(eur(999999), { ...range, to: null }, null)).toBe('fits')
+    expect(fitOf(null, range, null)).toBe('unknown')
   })
 
   it('is compared in the budget\'s currency', () => {
-    expect(fitOf(usd(3200), eur(3000), rates)).toBe('fits')
-    expect(fitOf(usd(3300), eur(3000), rates)).toBe('over')
-    expect(fitOf(eur(2700), usd(3000), rates)).toBe('fits')
-    expect(fitOf(eur(2800), usd(3000), rates)).toBe('over')
+    expect(fitOf(usd(3200), upTo(3000), rates)).toBe('fits')
+    expect(fitOf(usd(3300), upTo(3000), rates)).toBe('outside')
+    expect(fitOf(eur(2700), upTo(3000, 'USD'), rates)).toBe('fits')
+    expect(fitOf(eur(2800), upTo(3000, 'USD'), rates)).toBe('outside')
   })
 
   it('is unknown without a price, or with one that can\'t be compared', () => {
-    expect(fitOf(null, eur(3000), rates)).toBe('unknown')
-    expect(fitOf(usd(100), eur(3000), null)).toBe('unknown')
+    expect(fitOf(null, upTo(3000), rates)).toBe('unknown')
+    expect(fitOf(usd(100), upTo(3000), null)).toBe('unknown')
   })
 
   it('needs rates only when a wish is priced in another currency than the person\'s', () => {
@@ -118,18 +126,67 @@ describe('the wishes a budget shows', () => {
   const ids = (shown: { wishes: { id: number }[] }) => shown.wishes.map(wish => wish.id)
 
   it('puts the ones that fit first, in their own order, then the ones without a known price', () => {
-    const shown = withinBudget(wishes, eur(3000), rates)
+    const shown = withinBudget(wishes, upTo(3000), rates)
     expect(ids(shown)).toEqual([3, 5, 1, 4])
     expect(shown.fits).toBe(2)
     expect(shown.unknown).toBe(2)
   })
 
   it('leaves out what costs more, unless it is kept', () => {
-    expect(ids(withinBudget(wishes, eur(3000), rates, id => id === 2))).toEqual([3, 5, 1, 4, 2])
+    expect(ids(withinBudget(wishes, upTo(3000), rates, id => id === 2))).toEqual([3, 5, 1, 4, 2])
   })
 
   it('shows a wish in another currency among the unknown while there are no rates', () => {
-    expect(ids(withinBudget(wishes, eur(3000), null))).toEqual([3, 1, 4, 5])
+    expect(ids(withinBudget(wishes, upTo(3000), null))).toEqual([3, 1, 4, 5])
+  })
+})
+
+describe('a budget in an address', () => {
+  it('reads one amount as the most, and two as a range', () => {
+    expect(readBudget('30', 'EUR')).toEqual({ from: null, to: 3000 })
+    expect(readBudget('12,50', 'EUR')).toEqual({ from: null, to: 1250 })
+    expect(readBudget('20-50', 'EUR')).toEqual({ from: 2000, to: 5000 })
+    expect(readBudget('50-20', 'EUR')).toEqual({ from: 2000, to: 5000 })
+    expect(readBudget('20-', 'EUR')).toEqual({ from: 2000, to: null })
+    expect(readBudget('-50', 'EUR')).toEqual({ from: null, to: 5000 })
+  })
+
+  it('is none when it says nothing it can read', () => {
+    for (const bad of [undefined, null, '', '-', 'x', 'x-20', '1-2-3', ['20']]) expect(readBudget(bad, 'EUR'), String(bad)).toEqual({ from: null, to: null })
+  })
+
+  it('comes back as it was written', () => {
+    for (const written of ['30', '12.5', '20-50', '20-']) expect(writeBudget(readBudget(written, 'EUR'), 'EUR')).toBe(written)
+    expect(writeBudget({ from: null, to: null }, 'EUR')).toBeUndefined()
+    expect(writeBudget({ from: null, to: 1500 }, 'JPY')).toBe('1500')
+  })
+})
+
+describe('where a budget\'s thumbs stop', () => {
+  const euros = (dearest: number, also: (number | null)[] = []) => budgetStops(dearest * 100, 'EUR', also).map(cents => cents / 100)
+
+  it('is at round amounts, up to the first that covers the dearest wish', () => {
+    expect(euros(49.99)).toEqual([0, 5, 10, 15, 20, 25, 30, 40, 50])
+    expect(euros(50)).toEqual(euros(49.99))
+    expect(euros(130).slice(-4)).toEqual([60, 75, 100, 150])
+    expect(euros(3)).toEqual([0, 1, 2, 3])
+    expect(euros(0.5)).toEqual([0, 1, 2])
+  })
+
+  it('stays a handful, whatever the prices or the currency', () => {
+    expect(euros(1_000_000).length).toBeLessThan(60)
+    expect(budgetStops(20_000, 'JPY').slice(0, 4)).toEqual([0, 500, 1000, 1500])
+    expect(budgetStops(20_000, 'JPY').at(-1)).toBe(20_000)
+  })
+
+  it('takes in the amounts of an address, but not above its top', () => {
+    expect(euros(49.99, [null, 1250])).toEqual([0, 5, 10, 12.5, 15, 20, 25, 30, 40, 50])
+    expect(euros(49.99, [90000])).toEqual(euros(49.99))
+  })
+
+  it('looks at prices it can compare', () => {
+    expect(dearestOf([{ price: eur(500) }, { price: usd(1080) }, { price: null }], 'EUR', rates)).toBe(1000)
+    expect(dearestOf([{ price: { cents: 1, currency: 'BRL' } }], 'EUR', rates)).toBeNull()
   })
 })
 

@@ -852,18 +852,19 @@ button.wish-toggle > .wish-title {
 }
 .budget { display: grid; gap: var(--space-2); justify-items: start; margin-block-end: var(--space-6); }
 .list-note + .budget { margin-block-start: var(--space-4); }
-.budget-line { display: flex; align-items: center; gap: var(--space-2); inline-size: 100%; }
-.budget-field { position: relative; flex: 1 1 auto; min-inline-size: 0; }
-.budget-field > input { inline-size: 100%; padding-inline-start: calc(var(--space-4) + 1ch + var(--space-2)); }
-.budget-sign {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: var(--space-4);
-  translate: 0 -50%;
-  color: var(--ink-muted);
-  pointer-events: none;
+.budget-set { display: grid; inline-size: 100%; max-inline-size: 26rem; }
+.budget-line { display: flex; align-items: center; gap: var(--space-2) var(--space-3); }
+.budget-line > p { margin: 0; }
+.budget-shown { flex: 1; text-align: end; font-weight: var(--weight-bold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budget-line > .icon-button { margin-inline-end: calc(-1 * var(--space-3)); }
+/* As wide as its column, with the thumbs' discs, not the room around them, on its edges. */
+.budget-slider {
+  --slider-room: calc((var(--artui-slider-thumb-hit-size) - var(--artui-slider-thumb-size)) / 2);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin-inline: calc(-1 * var(--slider-room));
 }
-.budget > .inline-field-error { margin: 0; }
+artui-slider.budget-slider > input[type="range"] { inline-size: 100%; min-inline-size: 0; }
 .wish-list > .unpriced-first { position: relative; margin-block-start: var(--space-12); border-block-start: 1px solid var(--rule); }
 .wish-list > .unpriced-first::before {
   content: attr(data-divider);
@@ -877,7 +878,10 @@ button.wish-toggle > .wish-title {
 .wish-list > li:has(+ .unpriced-first.open) { border-block-end-color: var(--rule); }
 @media (width >= 60rem) {
   .budget { margin-block-end: 0; }
-  .budget-field { flex: 0 1 9rem; }
+  /* The column beside the wishes is narrow: the amounts get a line of their own. */
+  .budget-line { flex-wrap: wrap; row-gap: 0; }
+  .budget-line > .wish-label { flex: 1; }
+  .budget-line > .budget-shown { order: 1; flex: 1 0 100%; text-align: start; }
 }
 .wish-text { white-space: pre-line; overflow-wrap: anywhere; }
 .wish-picture {

@@ -35,36 +35,49 @@ const wishes = computed(() => removedLast(list.value.wishes))
 const currency = useCurrency()
 const rates = await usePageRates(() => [...list.value.wishes, ...(list.value.ideas ?? [])])
 
-const budgetText = ref(typeof route.query.budget === 'string' ? route.query.budget : '')
-const canBudget = computed(() => !list.value.viewerOwnsList && !list.value.old && !list.value.deleted && !gone.value
-  && list.value.wishes.some(wish => wish.price))
-const budget = computed(() => {
-  const cents = canBudget.value && budgetText.value.trim() ? priceCents(budgetText.value, currency.value) : null
-  return cents === null ? null : { cents, currency: currency.value }
+// What the slider covers. It starts with the amounts of the address, which can be any.
+const askedBudget = readBudget(route.query.budget, currency.value)
+const dearest = computed(() => dearestOf(list.value.wishes, currency.value, rates.value))
+const canBudget = computed(() => !list.value.viewerOwnsList && !list.value.old && !list.value.deleted && !gone.value && dearest.value !== null)
+const stops = computed(() => budgetStops(dearest.value ?? 0, currency.value, [askedBudget.from, askedBudget.to]))
+const range = ref<BudgetRange>(askedBudget)
+const budget = computed<Budget | null>(() => {
+  const top = stops.value.at(-1)!
+  const from = range.value.from === null ? null : Math.min(range.value.from, top)
+  const to = range.value.to === null || range.value.to >= top ? null : range.value.to
+  return canBudget.value && (from !== null || to !== null) ? { from, to, currency: currency.value } : null
 })
-const budgetInvalid = computed(() => canBudget.value && budgetText.value.trim() !== '' && budget.value === null)
-const budgetOpen = ref(budgetText.value.trim() !== '')
+const budgetOpen = ref(askedBudget.from !== null || askedBudget.to !== null)
 const budgetButton = useTemplateRef<HTMLButtonElement>('budgetButton')
-const budgetField = useTemplateRef<HTMLInputElement>('budgetField')
+const budgetSlider = useTemplateRef<{ focus: (visible: boolean) => void }>('budgetSlider')
 async function openBudget() {
+  const byKeyboard = keyboardFocus()
   budgetOpen.value = true
   await nextTick()
-  budgetField.value?.focus()
+  budgetSlider.value?.focus(byKeyboard)
 }
 async function closeBudget() {
   const byKeyboard = keyboardFocus()
-  budgetText.value = ''
+  range.value = { from: null, to: null }
   budgetOpen.value = false
   await nextTick()
   handFocus(budgetButton.value, byKeyboard)
 }
-// An address that names a wish (`#wish-12`) is written past the router: it scrolls to that wish
-// at every change of an address that names one, and the field would leave the screen at each key.
-watch(budgetText, (text) => {
-  const to = router.resolve({ query: { ...route.query, budget: text.trim() || undefined }, hash: location.hash })
-  if (location.hash) history.replaceState(history.state, '', to.href)
-  else router.replace(to)
+// After the thumb rests: Safari refuses an address that changes a hundred times in half a minute.
+// One that names a wish (`#wish-12`) is written past the router, which scrolls to that wish at
+// every change, and the slider would leave the screen.
+let resting: ReturnType<typeof setTimeout> | undefined
+const budgetSaid = ref('')
+watch(range, (now) => {
+  clearTimeout(resting)
+  resting = setTimeout(() => {
+    budgetSaid.value = budgetStatus.value
+    const to = router.resolve({ query: { ...route.query, budget: writeBudget(now, currency.value) }, hash: location.hash })
+    if (location.hash) history.replaceState(history.state, '', to.href)
+    else router.replace(to)
+  }, 300)
 })
+onBeforeUnmount(() => clearTimeout(resting))
 usePreview(() => {
   const { title, owners: whose } = list.value
   const n = list.value.wishes.filter(wish => !(wish.role === 'buyer' && wish.removed)).length
@@ -615,9 +628,9 @@ const laidOut = computed(() => editing.value || edit.orderPending.value
 const gotCount = (n: number) => t('got.count', n)
 const shownBlocks = computed(() => laidOut.value.filter(block => !block.section || canManage.value || block.wishes.length))
 const budgeted = computed(() => {
-  const most = budget.value
-  if (most === null) return null
-  const kept = shownBlocks.value.map(block => ({ block, ...withinBudget(block.wishes, most, rates.value, id => open.has(id)) }))
+  const limits = budget.value
+  if (limits === null) return null
+  const kept = shownBlocks.value.map(block => ({ block, ...withinBudget(block.wishes, limits, rates.value, id => open.has(id)) }))
   return {
     blocks: kept
       .map(({ block, wishes: left, fits, unknown }) => ({ ...block, wishes: left, unpricedFrom: fits && unknown ? left[fits]!.id : null }))
@@ -629,9 +642,7 @@ const budgeted = computed(() => {
 const pageBlocks = computed(() => budgeted.value?.blocks ?? shownBlocks.value.map(block => ({ ...block, unpricedFrom: null })))
 const budgetStatus = computed(() => {
   const now = budgeted.value
-  if (!now || budget.value === null) return ''
-  const amount = formatPrice(budget.value, locale.value)
-  return t('budget.fits', { n: now.fits, total: now.total, amount }, now.fits)
+  return now ? t('budget.fits', { n: now.fits, total: now.total }, now.fits) : ''
 })
 const folds = useSectionFolds({ blocks: () => laidOut.value, editing: () => editing.value, keyOf: changes.keyOf })
 const sectionsShown = computed(() => blocks.value.flatMap(block => block.section ?? []))
@@ -1121,32 +1132,8 @@ async function addSection() {
             <artui-button v-if="!budgetOpen">
               <button data-variant="quiet" data-size="s" ref="budgetButton" type="button" @click="openBudget">{{ t('budget.open') }}</button>
             </artui-button>
-            <template v-else>
-              <label for="budget" class="wish-label">{{ t('budget.label') }}</label>
-              <div class="budget-line">
-                <div class="budget-field">
-                  <span class="budget-sign" aria-hidden="true">{{ currencySign(currency, locale) }}</span>
-                  <input
-                    id="budget"
-                    ref="budgetField"
-                    v-model="budgetText"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    enterkeyhint="done"
-                    maxlength="20"
-                    :aria-invalid="budgetInvalid ? 'true' : undefined"
-                    :aria-describedby="budgetInvalid ? 'budget-error' : undefined"
-                    @keydown.escape="closeBudget"
-                  >
-                </div>
-                <button type="button" class="icon-button" :aria-label="t('budget.clear')" @click="closeBudget">
-                  <AppIcon name="close" />
-                </button>
-              </div>
-            </template>
-            <p v-if="budgetInvalid" id="budget-error" class="inline-field-error" role="alert">{{ t('fields.invalid_price') }}</p>
-            <p class="visually-hidden" role="status">{{ budgetStatus }}</p>
+            <BudgetSlider v-else ref="budgetSlider" :range="{ from: budget?.from ?? null, to: budget?.to ?? null }" :stops="stops" :currency="currency" @change="range = $event" @clear="closeBudget" />
+            <p class="visually-hidden" role="status">{{ budgetSaid }}</p>
           </div>
         </div>
         <div class="section-body">
