@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
 const { user } = useUserSession()
@@ -36,7 +36,7 @@ const password = useFieldValue('password')
 const { form, pending, message, errors, run } = useForm(async () => {
   await $fetch('/api/auth/login', {
     method: 'POST',
-    body: { email: email.value, password: password.value },
+    body: { email: email.value, password: password.value, locale: locale.value },
   })
   // A full page load: everything on screen is then rendered for the person who just logged in.
   window.location.assign(next.value ?? localePath('/'))

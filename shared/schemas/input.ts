@@ -27,12 +27,17 @@ export const registerInput = z.object({
   displayName: requiredText(60),
   password: newPassword,
   locale: mailLocale,
+  // Off unless someone ticks it themselves.
+  holidayMail: z.boolean('invalid').default(false),
 })
 
 export const loginInput = z.object({
   email: z.string('required').trim().toLowerCase().min(1, 'required').max(254, 'too_long'),
   password: z.string('required').min(1, 'required').max(128, 'too_long'),
+  locale: z.enum(['nl', 'en']).optional().catch(undefined),
 })
+
+export const followInput = z.object({ locale: mailLocale })
 
 export const forgotInput = z.object({ email, locale: mailLocale })
 
@@ -46,6 +51,8 @@ export const profileInput = z.object({
   displayName: requiredText(60).optional(),
   anonymousDefault: z.boolean('invalid').optional(),
   currency: z.enum(PRICE_CURRENCIES, 'invalid').optional(),
+  holidayMail: z.boolean('invalid').optional(),
+  locale: z.enum(['nl', 'en'], 'invalid').optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
 const currentPassword = z.string('required').min(1, 'required').max(128, 'too_long')

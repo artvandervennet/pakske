@@ -46,6 +46,11 @@ export default defineNuxtConfig({
       apiKey: '',
       authEmulatorHost: '',
     },
+    mail: {
+      resendKey: '',
+      from: '',
+      siteUrl: '',
+    },
     bol: {
       clientId: '',
       clientSecret: '',

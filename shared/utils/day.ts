@@ -10,6 +10,10 @@ export function dayOf(moment: Date): string {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
+export function hourOf(moment: Date): number {
+  return Number(new Intl.DateTimeFormat('en', { timeZone: DAY_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(moment))
+}
+
 const at = (day: string) => new Date(`${day}T00:00:00Z`)
 
 export function isDay(text: string): boolean {

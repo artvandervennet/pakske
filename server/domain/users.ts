@@ -13,6 +13,8 @@ export interface NewUser {
   passwordHash: string | null
   firebaseUid?: string | null
   googleSub?: string | null
+  emailConfirmedAt?: Date | null
+  holidayMail?: 'off' | 'on'
 }
 
 export type AccountLocale = 'nl' | 'en'
@@ -30,7 +32,7 @@ export function createUser(db: Db, input: NewUser, options: { maxUsers?: number,
       if (total >= options.maxUsers) throw new DomainError('registration_closed')
     }
     if (tx.select({ id: users.id }).from(users).where(eq(users.email, input.email)).get()) throw new DomainError('email_taken')
-    const user = tx.insert(users).values(input).returning().get()
+    const user = tx.insert(users).values({ ...input, locale: options.locale }).returning().get()
     insertList(tx, user.id, FIRST_LIST_TITLE[options.locale ?? 'nl'])
     return user
   }, { behavior: 'immediate' })
@@ -58,11 +60,16 @@ export function updateDisplayName(db: Db, userId: number, displayName: string): 
   updateProfile(db, userId, { displayName })
 }
 
-export function updateProfile(db: Db, userId: number, change: { displayName?: string, anonymousDefault?: boolean, currency?: string }) {
-  const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
+export function updateProfile(db: Db, userId: number, change: { displayName?: string, anonymousDefault?: boolean, currency?: string, holidayMail?: boolean, locale?: AccountLocale }) {
+  const { holidayMail, ...rest } = change
+  const given = Object.fromEntries(Object.entries({ ...rest, holidayMail: holidayMail === undefined ? undefined : holidayMail ? 'on' : 'off' }).filter(([, value]) => value !== undefined))
   const user = db.update(users).set(given).where(eq(users.id, userId)).returning().get()
   if (!user) throw new DomainError('not_found')
   return user
+}
+
+export function setLocale(db: Db, userId: number, locale: AccountLocale): void {
+  db.update(users).set({ locale }).where(eq(users.id, userId)).run()
 }
 
 export function setPasswordHash(db: Db, userId: number, passwordHash: string) {

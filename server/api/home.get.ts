@@ -14,7 +14,10 @@ import { describeLists, listOthersLists } from '../domain/visits'
 export default defineEventHandler(async (event): Promise<HomeView> => {
   const userId = await sessionUserId(event)
   const db = useDb()
-  if (userId !== null) deliverGifts(db)
+  if (userId !== null) {
+    deliverGifts(db)
+    noticeConfirmation(event, userId)
+  }
   const owned = userId === null ? [] : listOwnedLists(db, userId)
   const opened = userId === null ? describeLists(db, readOpened(event)) : listOthersLists(db, userId)
   // The accounts each group is for stay here: the page gets the names.

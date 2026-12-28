@@ -14,6 +14,7 @@ interface Account {
 export function fakeIdentity() {
   const accounts: Account[] = []
   const sent: string[] = []
+  const confirmations: string[] = []
   const changes: { uid: string, email: string, locale?: string, continueUrl?: string }[] = []
   const tooOld = new Set<string>()
   const refusing = new Set<string>()
@@ -81,7 +82,10 @@ export function fakeIdentity() {
     },
     async account(idToken) {
       const account = byToken(idToken, 'id')!
-      return { email: account.email, providers: [...(account.password !== null ? ['password'] : []), ...(account.googleSub ? ['google.com'] : [])] }
+      return { email: account.email, emailVerified: account.emailVerified, providers: [...(account.password !== null ? ['password'] : []), ...(account.googleSub ? ['google.com'] : [])] }
+    },
+    async sendConfirmation(idToken) {
+      confirmations.push(byToken(idToken, 'id')!.email)
     },
     async requestEmailChange(idToken, newEmail, options = {}) {
       const account = byToken(idToken, 'id')
@@ -152,7 +156,7 @@ export function fakeIdentity() {
     account.ended = true
   }
 
-  return { identity, accounts, sent, changes, tooOld, refusing, confirm, mailLink }
+  return { identity, accounts, sent, confirmations, changes, tooOld, refusing, confirm, mailLink }
 }
 
 export const googleCredential = (sub: string, email: string): GoogleCredential =>

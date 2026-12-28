@@ -188,11 +188,26 @@ export function firebaseIdentity(apiKey: string, emulatorHost?: string): Identit
     },
 
     async account(idToken) {
-      const answer = await accounts<{ users?: { email?: string, providerUserInfo?: { providerId: string }[], passwordHash?: string }[] }>('accounts:lookup', { idToken })
+      const answer = await accounts<{ users?: { email?: string, emailVerified?: boolean, providerUserInfo?: { providerId: string }[], passwordHash?: string }[] }>('accounts:lookup', { idToken })
       const user = answer.users?.[0]
       return {
         email: (user?.email ?? '').toLowerCase(),
         providers: [...new Set([...(user?.providerUserInfo ?? []).map(info => info.providerId), ...(user?.passwordHash ? ['password'] : [])])],
+        emailVerified: user?.emailVerified === true,
+      }
+    },
+
+    async sendConfirmation(idToken, options = {}) {
+      const headers = options.locale ? { 'X-Firebase-Locale': options.locale } : undefined
+      const send = (continueUrl?: string) =>
+        accounts('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken, ...(continueUrl ? { continueUrl } : {}) }, headers)
+      try {
+        await tooMany(() => send(options.continueUrl))
+      }
+      catch (error) {
+        // As with a password mail: without the button back to the site.
+        if (error instanceof FirebaseError && ['UNAUTHORIZED_DOMAIN', 'INVALID_CONTINUE_URI'].includes(error.reason)) return void (await send())
+        throw error
       }
     },
 

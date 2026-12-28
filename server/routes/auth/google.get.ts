@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { linkGoogle, logInWithGoogle, type GoogleCredential } from '../../domain/accounts'
 import { DomainError } from '../../domain/errors'
-import { localeOfPath } from '../../domain/users'
+import { localeOfPath, setLocale } from '../../domain/users'
 
 const FLOW = 'google-flow'
 
@@ -34,6 +34,7 @@ const google = (event: H3Event) => defineOAuthGoogleEventHandler({
       }
       const { user, login } = await logInWithGoogle(db, identity, credential, { maxUsers: Number(useRuntimeConfig().maxUsers), locale: localeOfPath(flow.from) })
       await startSession(event, user, login)
+      setLocale(db, user.id, localeOfPath(flow.from))
       return sendRedirect(event, flow.next ?? '/')
     }
     catch (error) {

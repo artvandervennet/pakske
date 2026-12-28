@@ -15,6 +15,18 @@ export const users = sqliteTable('users', {
   anonymousDefault: integer('anonymous_default', { mode: 'boolean' }).notNull().default(false),
   currency: text('currency').notNull().default('EUR'),
   imageFile: text('image_file'),
+  // The language of the mails the site sends itself.
+  locale: text('locale', { enum: ['nl', 'en'] }).notNull().default('nl'),
+  // Registering checks no address, so this stays NULL until a link in a mail was followed.
+  emailConfirmedAt: integer('email_confirmed_at', { mode: 'timestamp_ms' }),
+  // The yearly reminder. 'before' is an account from before the site sent mails: it gets the
+  // reminder without having asked, and without a confirmed address.
+  holidayMail: text('holiday_mail', { enum: ['off', 'on', 'before'] }).notNull().default('off'),
+  // The day the last reminder went out (`2027-11-01`).
+  holidayMailedOn: text('holiday_mailed_on'),
+  // The newest version someone knows of who wants a mail about each. NULL: they don't.
+  changelogMailedTo: text('changelog_mailed_to'),
+  changelogMailedOn: text('changelog_mailed_on'),
   createdAt: createdAt(),
 })
 
@@ -228,6 +240,21 @@ export const listVisits = sqliteTable('list_visits', {
   openedAt: integer('opened_at', { mode: 'timestamp_ms' }).notNull().$defaultFn(() => new Date()),
 }, t => [
   primaryKey({ columns: [t.userId, t.listId] }),
+])
+
+// Who gets a mail about new wishes on someone else's list. Only ever read for `userId`: the
+// owners are never told that anyone does, or how many.
+export const listFollows = sqliteTable('list_follows', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  listId: integer('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
+  // Wishes that came onto the list up to here were mailed, or were there before.
+  mailedUntil: integer('mailed_until', { mode: 'timestamp_ms' }).notNull(),
+  // The day of the last mail to this person, also when it said nothing about this list.
+  mailedOn: text('mailed_on'),
+  createdAt: createdAt(),
+}, t => [
+  primaryKey({ columns: [t.userId, t.listId] }),
+  index('list_follows_list_idx').on(t.listId),
 ])
 
 export const invites = sqliteTable('invites', {

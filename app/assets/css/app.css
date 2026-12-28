@@ -1660,3 +1660,14 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 @media (forced-colors: active) {
   .wish-row.done:is(.got, .mine) .wish-title { text-decoration: line-through; }
 }
+
+.check-field { display: flex; align-items: flex-start; gap: var(--space-3); cursor: pointer; }
+.check-field input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin: 0.15em 0 0; accent-color: var(--accent); cursor: inherit; }
+
+.follow-waits { flex: 1 0 100%; display: flex; align-items: flex-start; gap: var(--space-3); max-inline-size: var(--measure); font-size: var(--step--1); }
+.follow-waits:empty { position: absolute; }
+.follow-waits > .icon { flex: none; margin-block-start: 0.15em; }
+.follow-again { all: unset; cursor: pointer; font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 0.2em; padding-block: var(--space-2); margin-block: calc(-1 * var(--space-2)); white-space: nowrap; }
+.follow-again:hover { text-decoration-thickness: 2px; }
+.follow-again:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.follow-again[aria-disabled="true"] { cursor: default; opacity: 0.6; }

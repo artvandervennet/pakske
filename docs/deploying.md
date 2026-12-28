@@ -22,6 +22,9 @@ The site listens on port 3000. Data lives in the Docker volume `pakske-data`.
 | `NUXT_OAUTH_GOOGLE_CLIENT_ID` | empty | With the two below: offers "Doorgaan met Google". Empty: email and password only. |
 | `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` | empty | The secret of that OAuth client. |
 | `NUXT_OAUTH_GOOGLE_REDIRECT_URL` | empty | The site's address followed by `/auth/google`, the same as the authorised redirect URI at Google. |
+| `NUXT_MAIL_RESEND_KEY` | empty | With the two below: the site mails people about new wishes on lists they follow, about new versions of Pakske if they ask for it, and once a year before the holidays. Empty: it sends no mail and offers none. See [The site's own mails](#the-sites-own-mails). |
+| `NUXT_MAIL_FROM` | empty | The sender of those mails, such as `Pakske <pakske@example.com>`, on a domain verified at Resend. |
+| `NUXT_MAIL_SITE_URL` | empty | The site's own address, which the links in the mails start with. |
 | `NUXT_BOL_CLIENT_ID` | empty | With the one below: a wish with a link to a product at bol.com gets its name, picture and price from bol.com's partner API. Empty: such a link gives a wish nothing, since bol.com turns the server away from its pages. |
 | `NUXT_BOL_CLIENT_SECRET` | empty | The secret of those keys, from the API access page of a bol.com partner account. |
 | `NUXT_PUBLIC_OPERATOR_NAME` | empty | Who runs the site: you. Shown on the privacy page, the terms and the accessibility statement. Empty: they say "the person who runs this site". |
@@ -54,7 +57,7 @@ Under Settings someone can ask for another email address. Firebase mails the new
 `/auth/action` is the page for the links in Firebase's mails, once step 6 points them there. Firebase adds to the address what the link is for (`mode`), a one-time code (`oobCode`) and the language the mail was asked in (`lang`); a mail asked for in English opens `/en/auth/action`. The page covers the four links Firebase mails:
 
 - **A new password** (`resetPassword`): a field for the password, at least 8 characters. Saving it logs the person in.
-- **Confirming an address** (`verifyEmail`). The site never sends this mail; the page is there for when Firebase does.
+- **Confirming an address** (`verifyEmail`): sent when someone asks for [the site's own mails](#the-sites-own-mails) and the address isn't confirmed yet.
 - **A new address** (`verifyAndChangeEmail`): the link mailed to the new address from Settings.
 - **The old address back** (`recoverEmail`): the link mailed to the old address after a change. Afterwards the page offers a mail for a new password, for when someone else made the change.
 
@@ -90,6 +93,19 @@ To reach the site from outside your home, put HTTPS in front of it: a Cloudflare
 The server expects exactly one proxy in front and takes the visitor's address from the last entry of `X-Forwarded-For`.
 
 With both settings on, a visitor the proxy says came over plain `http://` (its `X-Forwarded-Proto`) is sent to the same page over `https://`, and HTTPS answers carry `Strict-Transport-Security` for half a year. A Cloudflare Tunnel answers on both, and the login cookie only travels over HTTPS, so on the `http://` address a logged-in person would look logged out.
+
+## The site's own mails
+
+A mail a day at most about new wishes on the lists someone follows, one about a new version for who follows the changelog, and a yearly reminder in the first half of November. They go through [Resend](https://resend.com), whose free plan takes 100 mails a day and 3,000 a month (December 2026). The mails for a password or an address stay with Firebase.
+
+1. Make an account at Resend and add your domain, with Ireland as its region. Resend lists the DNS records to add: they sit under `send` and `resend._domainkey`, so they leave the domain's own mail records alone.
+2. Leave open and click tracking off for the domain. The privacy page says the site doesn't track them.
+3. Make an API key with sending access only, for that domain.
+4. Set `NUXT_MAIL_RESEND_KEY`, `NUXT_MAIL_FROM` and `NUXT_MAIL_SITE_URL`, and restart the site. The privacy page then says that Resend sends these mails.
+
+Replies go to `NUXT_PUBLIC_OPERATOR_EMAIL`. When the day's room at Resend is used up, the rest goes out later. A mail that failed is in the log by the name of the error, without the address. The unsubscribe links are signed with `NUXT_APP_SECRET`: a new secret ends the ones in mails already sent.
+
+Accounts from before the site could send mail have the yearly reminder on until they turn it off. New ones have it off until they ask for it.
 
 ## The privacy page and the terms
 

@@ -3,7 +3,7 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import { plainAmount } from '../../shared/utils/price'
 import type { Db } from '../db/client'
 import {
-  friendLinks, friendRequests, friendships, ideas, invites, inviteUses, listFriends, listMessages, listOwners, lists,
+  friendLinks, friendRequests, friendships, ideas, invites, inviteUses, listFollows, listFriends, listMessages, listOwners, lists,
   listSections, listThreads, listVisits, listWishes, notes, notices, ownGifts, purchases, received, santaGroups, santaMembers, toFindNames, toFindSkips, users, wishes,
 } from '../db/schema'
 import { DomainError } from './errors'
@@ -38,6 +38,13 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       googleLinked: me.googleSub !== null,
       givesAnonymouslyByDefault: me.anonymousDefault,
       currency: me.currency,
+      emailConfirmedAt: iso(me.emailConfirmedAt),
+      mailLanguage: me.locale,
+      yearlyReminder: me.holidayMail !== 'off',
+      lastReminderOn: me.holidayMailedOn,
+      mailsAboutNewVersions: me.changelogMailedTo !== null,
+      lastVersionMailed: me.changelogMailedTo,
+      lastVersionMailOn: me.changelogMailedOn,
       madeAt: iso(me.createdAt),
     },
     lists: mine.map(list => ({
@@ -124,6 +131,10 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       .from(listVisits).innerJoin(lists, eq(lists.id, listVisits.listId))
       .where(eq(listVisits.userId, userId)).orderBy(asc(listVisits.openedAt)).all()
       .map(row => ({ list: liveTitle(row.title, row.deletedAt), lastOpenedAt: iso(row.openedAt) })),
+    mailedAbout: db.select({ title: lists.title, deletedAt: lists.deletedAt, since: listFollows.createdAt, until: listFollows.mailedUntil, lastMailOn: listFollows.mailedOn })
+      .from(listFollows).innerJoin(lists, eq(lists.id, listFollows.listId))
+      .where(eq(listFollows.userId, userId)).orderBy(asc(listFollows.createdAt)).all()
+      .map(row => ({ list: liveTitle(row.title, row.deletedAt), since: iso(row.since), mailedUntil: iso(row.until), lastMailOn: row.lastMailOn })),
     friends: db.select({ low: friendships.userLow, high: friendships.userHigh, since: friendships.createdAt }).from(friendships)
       .where(or(eq(friendships.userLow, userId), eq(friendships.userHigh, userId))).all()
       .map(row => ({ name: nameOf(row.low === userId ? row.high : row.low), since: iso(row.since) })),

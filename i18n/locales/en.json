@@ -279,6 +279,16 @@
     "leaveRefused": "You haven’t left “{title}”. {reason}",
     "shareRefused": "Not shared with {name}. {reason}"
   },
+  "follow": {
+    "button": "Follow by email",
+    "started": "You follow this list",
+    "startedHint": "When wishes are added, you get an email that evening.",
+    "stopped": "You no longer follow this list",
+    "waits": "Confirm your email address.",
+    "waitsHint": "Click the link in the email we sent you. After that you hear about new wishes.",
+    "again": "Send it again",
+    "sentAgain": "The email is on its way again"
+  },
   "wish": {
     "yours": "Received | {n} received",
     "anonHint": "Log in to choose what you give.",
@@ -619,7 +629,8 @@
     "backToLogin": "Back to logging in",
     "agree": "By making an account you agree to the {terms}. The {privacy} says what the site keeps about you.",
     "agreeTerms": "terms",
-    "agreePrivacy": "privacy page"
+    "agreePrivacy": "privacy page",
+    "holidayMail": "Email me once a year, before the holidays, to remind me to update my list."
   },
   "mailLink": {
     "goneTitle": "This link no longer works",
@@ -645,6 +656,19 @@
     "recoverConfirm": "Put address back",
     "recoverDone": "You log in with {email} again. If someone else changed the address, choose a new password as well.",
     "recoverReset": "Choose a new password"
+  },
+  "mailStop": {
+    "title": "Stop emails",
+    "updates": "You will no longer get emails about new wishes, from any list.",
+    "holiday": "You will no longer get the yearly reminder for the holidays.",
+    "changelog": "You will no longer get emails about new versions of Pakske.",
+    "confirm": "Stop them",
+    "updatesDone": "You no longer get emails about new wishes.",
+    "holidayDone": "You no longer get the reminder for the holidays.",
+    "changelogDone": "You no longer get emails about new versions.",
+    "goneTitle": "This link doesn’t work",
+    "gone": "The account no longer exists, or the link is incomplete.",
+    "settings": "Go to your settings"
   },
   "friends": {
     "title": "Friends",
@@ -860,7 +884,26 @@
     "deleteNotes": "Your notes on other people’s lists, which read “Someone else” from then on, and what you wrote to the owners of a list. Both go when that wish or list does.",
     "deleteAgain": "If you make an account again later, even with the same email address, you start empty: you get none of this back.",
     "deleteConfirm": "Delete account",
-    "deleteCancel": "Cancel"
+    "deleteCancel": "Cancel",
+    "mailsTitle": "Emails",
+    "mailsIntro": "Which emails you get from Pakske. Emails about your password or your email address always come.",
+    "mailWaits": "First confirm that {email} is yours. Until then you don’t get the emails below.",
+    "confirmAgain": "Send me the link",
+    "confirmSent": "An email with a link is on its way to {email}.",
+    "mailConfirmed": "Your email address is confirmed.",
+    "holidayMail": "Reminder for the holidays",
+    "holidayMailHint": "One email a year, in early November.",
+    "holidayOn": "You get the reminder every year.",
+    "holidayOff": "You no longer get the reminder.",
+    "changelogMail": "New versions of Pakske",
+    "changelogMailHint": "One email on a day a version comes out, with what changed.",
+    "changelogOn": "You get an email when there is a new version.",
+    "changelogOff": "You no longer get emails about new versions.",
+    "followsTitle": "New wishes on other people’s lists",
+    "followsNone": "You don’t follow a list yet. Open one and choose “Follow by email”.",
+    "followOf": "From {names}",
+    "followOn": "You get emails about “{title}”.",
+    "followOff": "You no longer get emails about “{title}”."
   },
   "footer": {
     "label": "About this site",
@@ -878,9 +921,14 @@
     "lead": "Every release of Pakske, with what was added and what was fixed.",
     "features": "New",
     "fixes": "Fixed",
-    "follow": "To hear of a release in a feed reader, give it this page’s address or the {link}.",
     "feed": "RSS feed",
-    "empty": "No release has been written down yet."
+    "empty": "No release has been written down yet.",
+    "mailStarted": "You follow the new versions",
+    "mailStartedHint": "When a version comes out, you get an email that evening.",
+    "mailStopped": "You no longer follow the new versions",
+    "mailWaitsHint": "Click the link in the email we sent you. After that you hear about new versions.",
+    "mailLogin": "Want an email with every new version? {link}.",
+    "mailLoginLink": "Log in to follow them"
   },
   "about": {
     "title": "About Pakske",
@@ -951,7 +999,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "What this site keeps about you, who gets to see it, and how you take it away again.",
-    "updated": "Last changed on 27 December 2026.",
+    "updated": "Last changed on 28 December 2026.",
     "who": {
       "title": "Who keeps your data",
       "named": "{operator} runs this site, decides what happens with what you put on it, and is responsible for it.",
@@ -973,7 +1021,8 @@
       "santa": "The Secret Santa groups you are in, which list you put in, and whose name you drew.",
       "address": "To count wrong passwords and new accounts, the server holds your IP address and the email address you typed in its memory for an hour at most. Neither goes into the database.",
       "errors": "When something goes wrong on the server, it writes down the error and the address of the page that failed. That address can hold the link of a list.",
-      "nothing": "Pakske has no statistics, no advertising and no trackers, and keeps no log of the pages you open."
+      "nothing": "Pakske has no statistics, no advertising and no trackers, and keeps no log of the pages you open.",
+      "mails": "Which emails you want: the lists of other people whose new wishes you get by email, up to when that was done, whether you get the yearly reminder and when the last one went out, whether you get emails about new versions and which was the last, in which language, and whether your email address is confirmed."
     },
     "see": {
       "title": "Who sees what",
@@ -992,14 +1041,15 @@
     "where": {
       "title": "Where it is kept, and who else is involved",
       "server": "Everything in the list above is in one database and one folder of pictures, on the server this site runs on.",
-      "firebase": "Logging in goes through Firebase Authentication, a service of Google. Google gets your email address, your name and your password. It keeps the password, and it sends the mails for a forgotten password or a new email address. Google may process this in the United States.",
+      "firebase": "Logging in goes through Firebase Authentication, a service of Google. Google gets your email address, your name and your password. It keeps the password, and it sends the mails for a forgotten password and to confirm an email address. Google may process this in the United States.",
       "transfer": "Google takes part in the EU–US Data Privacy Framework, and its terms for Firebase include the European Commission’s standard contractual clauses. Those cover your data when it leaves the European Union.",
       "passwords": "This site keeps no passwords, except for an account from before it used Firebase. That account’s password stays here as a hash, from which the password can’t be read back, until the account next logs in.",
       "google": "If you choose “Continue with Google”, Google tells this site your name, your email address and the number of your Google account.",
       "network": "The connection to this site runs through {network}, which sees your IP address and passes on what you send and receive.",
       "backups": "Every night an encrypted copy of the database and the pictures goes to {backups}, which can’t read it.",
       "shops": "For a wish with a link, the server fetches the picture that shop shows for it. When you import wishes from a shop, the server also reads the links you paste there: the names of the products, or your wishlist. The shop sees the server, not you. Only when you follow a link yourself are you at the shop.",
-      "nobody": "Your data is not sold, and not passed on to anyone who wants it for purposes of their own."
+      "nobody": "Your data is not sold, and not passed on to anyone who wants it for purposes of their own.",
+      "mails": "The emails about new wishes and new versions and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, with the links to the lists, and keeps that for 30 days in the United States. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
     },
     "cookies": {
       "title": "Cookies and your browser",
@@ -1014,7 +1064,8 @@
       "title": "Why the site may use it",
       "service": "Almost all of it is needed to do what you ask of the site: keep an account, show your lists, and tell buyers what is already taken. Under the GDPR, the European privacy law, that counts as carrying out an agreement with you.",
       "needed": "A name and an email address are needed to have an account. Everything else you choose to put here.",
-      "safety": "Counting wrong passwords and new accounts per IP address protects the accounts and the server, and so do the backups and the server’s error log. The GDPR calls that a legitimate interest."
+      "safety": "Counting wrong passwords and new accounts per IP address protects the accounts and the server, and so do the backups and the server’s error log. The GDPR calls that a legitimate interest.",
+      "mails": "You get the emails about new wishes and about new versions because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
     },
     "keep": {
       "title": "How long it is kept",

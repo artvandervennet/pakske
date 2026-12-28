@@ -118,6 +118,8 @@ provideTickWarning((title, question) => warning.value?.ask(title, question) ?? P
 const pictureViewer = useTemplateRef<{ open: ViewPicture }>('pictureViewer')
 providePictureViewer((picture, from) => pictureViewer.value?.open(picture, from))
 provideGiverNames()
+const followWaits = ref(list.value.followingWaits ?? false)
+watch(() => list.value.followingWaits, waits => (followWaits.value = waits ?? false))
 const hasOwnWishes = computed(() => list.value.wishes.some(wish => wish.role === 'owner'))
 
 const goneNotice = ref('')
@@ -1084,12 +1086,14 @@ async function addSection() {
         <artui-button v-if="!list.deleted && !list.old">
           <button data-variant="secondary" type="button" @click="openListShare('share', $event)"><AppIcon name="share" />{{ t('share.open') }}</button>
         </artui-button>
+        <FollowList v-if="list.following !== undefined && !gone" v-model:waits="followWaits" :url="`/api/lists/${list.token}/follow`" :following="list.following" :words="{ started: t('follow.started'), startedHint: t('follow.startedHint'), stopped: t('follow.stopped') }" />
         <template v-if="canManage">
           <artui-button v-if="!editing">
             <button data-variant="secondary" ref="editButton" type="button" @click="startEditing()"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
           </artui-button>
           <p v-if="bandError" class="form-message" role="alert">{{ bandError }}</p>
         </template>
+        <FollowWaits v-if="list.following !== undefined && !gone" v-model="followWaits" :hint="t('follow.waitsHint')" />
       </template>
     </PageHead>
 
