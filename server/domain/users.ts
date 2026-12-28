@@ -60,7 +60,7 @@ export function updateDisplayName(db: Db, userId: number, displayName: string): 
   updateProfile(db, userId, { displayName })
 }
 
-export function updateProfile(db: Db, userId: number, change: { displayName?: string, anonymousDefault?: boolean, currency?: string, holidayMail?: boolean, locale?: AccountLocale }) {
+export function updateProfile(db: Db, userId: number, change: { displayName?: string, anonymousDefault?: boolean, currency?: string, holidayMail?: boolean, noticeMail?: boolean, locale?: AccountLocale }) {
   const { holidayMail, ...rest } = change
   const given = Object.fromEntries(Object.entries({ ...rest, holidayMail: holidayMail === undefined ? undefined : holidayMail ? 'on' : 'off' }).filter(([, value]) => value !== undefined))
   const user = db.update(users).set(given).where(eq(users.id, userId)).returning().get()

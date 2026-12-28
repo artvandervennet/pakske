@@ -1,10 +1,13 @@
 import { entryHtml, entryText, releaseAnchor } from '../../shared/utils/changelog'
+import type { NewWish, NoticeView } from '../../shared/schemas/list'
+import { noticeLine, noticePath } from '../../shared/utils/notice-line'
 import { formatPrice } from '../../shared/utils/price'
 import { SITE_LANGUAGES, pathIn } from '../../shared/utils/seo'
 import { xmlEscape } from '../../shared/utils/xml'
 import type { ChangelogNews } from './changelog-mail'
-import type { Digest } from './follows'
 import type { HolidayRecipient } from './holiday-mail'
+import { wordsOf } from './mail-words'
+import type { MailedRequest, NoticeNews } from './notice-mail'
 import type { AccountLocale } from './users'
 
 export interface MailText { subject: string, html: string, text: string }
@@ -17,15 +20,14 @@ const SHOWN_PER_LIST = 20
 const WORDS = {
   nl: {
     hello: (name: string) => `Dag ${name},`,
-    updatesSubject: (names: string) => `Nieuwe wensen van ${names}`,
-    updatesNobody: 'Nieuwe wensen',
-    updatesLead: 'Dit kwam erbij op de lijsten die je volgt.',
-    added: (names: string, n: number) => `${names} voegde${names.includes(' en ') ? 'n' : ''} ${n === 1 ? '1 wens' : `${n} wensen`} toe`,
-    addedNobody: (n: number) => n === 1 ? '1 nieuwe wens' : `${n} nieuwe wensen`,
-    on: 'Op',
+    wishesSubject: (names: string) => `Nieuwe wensen van ${names}`,
+    wishesNobody: 'Nieuwe wensen',
+    noticesSubject: (n: number) => `${n} nieuwe meldingen op Pakske`,
+    noticesLead: 'Dit staat bij je meldingen, en je las het nog niet.',
+    noticesOther: 'Ook nieuw',
     more: (n: number) => n === 1 ? 'en nog 1 wens' : `en nog ${n} wensen`,
-    updatesWhy: 'Je krijgt deze mail omdat je deze lijsten volgt op Pakske. Hij komt hoogstens één keer per dag.',
-    updatesStop: 'Geen mails meer over nieuwe wensen',
+    noticesWhy: 'Je krijgt deze mail op een dag dat er meldingen zijn die je nog niet las, hoogstens één keer per dag.',
+    noticesStop: 'Geen mails meer over meldingen',
     holidaySubject: 'Zet je je wensen weer op Pakske?',
     holidayLead: 'De feestdagen komen eraan. Zet op je lijst wat je graag krijgt, en deel de link met je familie en vrienden. Zij zien van elkaar wat al gekocht is, jij niet.',
     holidayTidy: 'Staat je lijst van vorig jaar er nog? Haal eraf wat je al hebt.',
@@ -42,15 +44,14 @@ const WORDS = {
   },
   en: {
     hello: (name: string) => `Hi ${name},`,
-    updatesSubject: (names: string) => `New wishes from ${names}`,
-    updatesNobody: 'New wishes',
-    updatesLead: 'This is new on the lists you follow.',
-    added: (names: string, n: number) => `${names} added ${n === 1 ? '1 wish' : `${n} wishes`}`,
-    addedNobody: (n: number) => n === 1 ? '1 new wish' : `${n} new wishes`,
-    on: 'On',
+    wishesSubject: (names: string) => `New wishes from ${names}`,
+    wishesNobody: 'New wishes',
+    noticesSubject: (n: number) => `${n} new notices on Pakske`,
+    noticesLead: 'These are your new notices that you haven’t read yet.',
+    noticesOther: 'Also new',
     more: (n: number) => n === 1 ? 'and 1 more wish' : `and ${n} more wishes`,
-    updatesWhy: 'You get this email because you follow these lists on Pakske. It comes once a day at most.',
-    updatesStop: 'No more emails about new wishes',
+    noticesWhy: 'You get this email on a day with notices you haven’t read, once a day at most.',
+    noticesStop: 'No more emails about notices',
     holidaySubject: 'Will you put your wishes on Pakske again?',
     holidayLead: 'The holidays are coming. Put what you would like on your list, and share the link with your family and friends. They see from each other what has been bought. You don’t.',
     holidayTidy: 'Is last year’s list still there? Take off what you already have.',
@@ -97,55 +98,61 @@ ${parts.body}
 </html>`
 }
 
-export function updatesMail(digest: Pick<Digest, 'user' | 'lists'>, links: MailLinks): MailText {
-  const { user, lists } = digest
-  const { locale } = user
+export function noticesMail(news: { user: Pick<NoticeNews['user'], 'displayName' | 'locale'>, notices: NoticeView[], requests: Pick<MailedRequest, 'from'>[] }, links: MailLinks): MailText {
+  const { user: { locale, displayName }, notices, requests } = news
   const words = WORDS[locale]
-  const listUrl = (token: string) => links.site + pathIn(prefixOf(locale), `/l/${token}`)
+  const t = wordsOf(locale)
+  const url = (path: string) => links.site + pathIn(prefixOf(locale), path)
+  const price = (wish: NewWish) => wish.price ? formatPrice(wish.price, locale) : ''
 
-  // By who the lists belong to, so someone with two lists is one heading.
-  const groups = new Map<string, { owners: string[], lists: typeof lists }>()
-  for (const list of lists) {
-    const key = JSON.stringify(list.owners)
-    const group = groups.get(key) ?? { owners: list.owners, lists: [] }
-    group.lists.push(list)
-    groups.set(key, group)
-  }
-  const blocks = [...groups.values()].map((group) => {
-    const n = group.lists.reduce((sum, list) => sum + list.wishes.length, 0)
-    return { heading: group.owners.length ? words.added(names(group.owners.map(oneLine), locale), n) : words.addedNobody(n), lists: group.lists }
-  })
-  const people = [...new Set(lists.flatMap(list => list.owners.map(oneLine)))]
-  const subject = people.length ? words.updatesSubject(names(people, locale)) : words.updatesNobody
-  const price = (wish: Digest['lists'][number]['wishes'][number]) => wish.price ? formatPrice(wish.price, locale) : ''
+  const added = notices.flatMap(notice => notice.wishes?.length && notice.token
+    ? [{ line: oneLine(noticeLine(notice, t)), list: url(`/l/${notice.token}`), owners: notice.owners ?? [], wishes: notice.wishes }]
+    : [])
+  const other = [
+    ...requests.map(request => ({ line: oneLine(t('friends.wants', { name: request.from })), href: url('/friends') })),
+    ...notices.filter(notice => !notice.wishes?.length).map((notice) => {
+      const path = noticePath(notice)
+      return { line: oneLine(noticeLine(notice, t)), href: path === null ? null : url(path) }
+    }),
+  ]
+  const people = [...new Set(added.flatMap(block => block.owners.map(oneLine)))]
+  const lines = [...added, ...other].map(one => one.line)
+  const subject = !other.length
+    ? people.length ? words.wishesSubject(names(people, locale)) : words.wishesNobody
+    : lines.length === 1 ? lines[0]! : words.noticesSubject(lines.length)
+  const hello = words.hello(oneLine(displayName))
 
-  const html = blocks.map(block => `<h2 style="margin:28px 0 4px;font-size:20px;line-height:1.3">${xmlEscape(block.heading)}</h2>
-${block.lists.map(list => `<p style="margin:0 0 8px;font-size:15px;color:${MUTED}">${words.on} ${link(listUrl(list.token), list.title)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px">
-${list.wishes.slice(0, SHOWN_PER_LIST).map(wish => `<tr><td style="padding:10px 0;border-top:1px solid #e6cdcd">${link(`${listUrl(list.token)}#wish-${wish.id}`, wish.title, 'font-weight:bold')}</td><td align="right" style="padding:10px 0 10px 12px;border-top:1px solid #e6cdcd;white-space:nowrap;color:${MUTED}">${xmlEscape(price(wish))}</td></tr>`).join('\n')}
-${list.wishes.length > SHOWN_PER_LIST ? `<tr><td colspan="2" style="padding:10px 0;border-top:1px solid #e6cdcd">${link(listUrl(list.token), words.more(list.wishes.length - SHOWN_PER_LIST))}</td></tr>` : ''}
-</table>`).join('\n')}`).join('\n')
+  const row = 'padding:10px 0;border-top:1px solid #e6cdcd'
+  const table = (rows: string[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px">\n${rows.join('\n')}\n</table>`
+  const heading = (inner: string) => `<h2 style="margin:28px 0 12px;font-size:20px;line-height:1.3">${inner}</h2>`
+  const html = [
+    ...added.map(block => heading(link(block.list, block.line, 'text-decoration:none')) + table([
+      ...block.wishes.slice(0, SHOWN_PER_LIST).map(wish => `<tr><td style="${row}">${link(`${block.list}#wish-${wish.id}`, wish.title, 'font-weight:bold')}</td><td align="right" style="${row};padding-left:12px;white-space:nowrap;color:${MUTED}">${xmlEscape(price(wish))}</td></tr>`),
+      ...(block.wishes.length > SHOWN_PER_LIST ? [`<tr><td colspan="2" style="${row}">${link(block.list, words.more(block.wishes.length - SHOWN_PER_LIST))}</td></tr>`] : []),
+    ])),
+    ...(other.length ? [(added.length ? heading(words.noticesOther) : '<div style="height:16px"></div>') + table(other.map(one => `<tr><td style="${row}">${one.href ? link(one.href, one.line) : xmlEscape(one.line)}</td></tr>`))] : []),
+  ].join('\n')
 
-  const text = blocks.map(block => [
-    block.heading,
-    ...block.lists.flatMap(list => [
-      `${words.on} ${oneLine(list.title)}: ${listUrl(list.token)}`,
-      ...list.wishes.slice(0, SHOWN_PER_LIST).map(wish => `- ${oneLine(wish.title)}${price(wish) ? ` (${price(wish)})` : ''}\n  ${listUrl(list.token)}#wish-${wish.id}`),
-      ...(list.wishes.length > SHOWN_PER_LIST ? [`- ${words.more(list.wishes.length - SHOWN_PER_LIST)}`] : []),
-    ]),
-  ].join('\n')).join('\n\n')
+  const text = [
+    ...added.map(block => [
+      `${block.line}\n${block.list}`,
+      ...block.wishes.slice(0, SHOWN_PER_LIST).map(wish => `- ${oneLine(wish.title)}${price(wish) ? ` (${price(wish)})` : ''}\n  ${block.list}#wish-${wish.id}`),
+      ...(block.wishes.length > SHOWN_PER_LIST ? [`- ${words.more(block.wishes.length - SHOWN_PER_LIST)}`] : []),
+    ].join('\n')),
+    ...(other.length ? [[...(added.length ? [words.noticesOther] : []), ...other.map(one => `- ${one.line}${one.href ? `\n  ${one.href}` : ''}`)].join('\n')] : []),
+  ].join('\n\n')
 
   return {
     subject,
     html: frame(locale, {
       subject,
-      preview: blocks.map(block => block.heading).join(', '),
-      body: `<p style="margin:0 0 8px">${xmlEscape(words.hello(oneLine(user.displayName)))}</p>\n<p style="margin:0">${words.updatesLead}</p>\n${html}`,
-      why: words.updatesWhy,
-      stop: words.updatesStop,
+      preview: lines.join(' '),
+      body: `<p style="margin:0 0 8px">${xmlEscape(hello)}</p>\n<p style="margin:0">${words.noticesLead}</p>\n${html}`,
+      why: words.noticesWhy,
+      stop: words.noticesStop,
       unsubscribe: links.unsubscribe,
     }),
-    text: `${words.hello(oneLine(user.displayName))}\n\n${words.updatesLead}\n\n${text}\n\n--\n${words.updatesWhy}\n${words.updatesStop}: ${links.unsubscribe}\n`,
+    text: `${hello}\n\n${words.noticesLead}\n\n${text}\n\n--\n${words.noticesWhy}\n${words.noticesStop}: ${links.unsubscribe}\n`,
   }
 }
 

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import type { Release } from '../../shared/utils/changelog'
 import type { Db } from '../db/client'
 import { changelogMailSent, dueChangelogMails } from '../domain/changelog-mail'
-import { digestSent, dueDigests } from '../domain/follows'
 import { dueHolidayMails, holidayMailSent } from '../domain/holiday-mail'
-import { changelogMail, holidayMail, updatesMail, type MailLinks, type MailText } from '../domain/mails'
+import { changelogMail, holidayMail, noticesMail, type MailLinks, type MailText } from '../domain/mails'
+import { dueNoticeMails, noticeMailSent } from '../domain/notice-mail'
 import { mailToken, type MailKind } from './mail-token'
 import type { Mailer } from './mailer'
 
@@ -32,7 +32,7 @@ export async function sendDueMails(
   async function send(user: Recipient, kind: MailKind, write: (links: MailLinks) => MailText, done: () => void): Promise<boolean> {
     const token = mailToken({ userId: user.id, createdAt: user.createdAt.getTime(), kind }, settings.secret)
     const text = write({ site: settings.site, unsubscribe: `${settings.site}${user.locale === 'en' ? '/en' : ''}/mail/${token}` })
-    // Of the words themselves: a try whose answer got lost is the same mail, one with a newer wish is not.
+    // Of the words themselves: a try whose answer got lost is the same mail, one with a newer notice is not.
     const key = createHash('sha256').update(JSON.stringify([user.id, user.email, kind, text])).digest('hex')
     if (refused.has(key)) return true
     const result = await mailer({ ...text, to: user.email, unsubscribe: `${settings.site}/mail/${token}`, key })
@@ -46,8 +46,8 @@ export async function sendDueMails(
     return true
   }
 
-  for (const digest of dueDigests(db, now)) {
-    if (!await send(digest.user, 'updates', links => updatesMail(digest, links), () => digestSent(db, digest, now))) return sent
+  for (const news of dueNoticeMails(db, now)) {
+    if (!await send(news.user, 'notices', links => noticesMail(news, links), () => noticeMailSent(db, news, now))) return sent
   }
   for (const user of dueHolidayMails(db, now)) {
     if (!await send(user, 'holiday', links => holidayMail(user, links), () => holidayMailSent(db, user.id, now))) return sent

@@ -1,7 +1,8 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { friendships, listFriends, listOwners, lists, listVisits, listWishes, notices, santaGroups, santaMembers, users, wishes, wishLinks } from '../db/schema'
 import type { NoticeKind, NoticeView } from '../../shared/schemas/list'
+import { addedWishes } from './follows'
 import { waitingSend } from './invites'
 import { onListNow } from './placement'
 
@@ -35,7 +36,9 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
   return rows.flatMap(({ notice, actor, imageFile, friend }) => {
     const invite = notice.inviteId === null ? null : waitingSend(db, notice.inviteId, userId)
     if (notice.inviteId !== null && invite === null) return []
-    const token = notice.kind === 'list_shown'
+    const news = notice.kind === 'wishes_added' ? addedWishes(db, userId, notice) : null
+    if (notice.kind === 'wishes_added' && news === null) return []
+    const token = news ? news.token : notice.kind === 'list_shown'
       ? shownToken(db, userId, notice.listId)
       : notice.kind === 'message_answered'
         ? shownToken(db, userId, notice.listId) ?? openedToken(db, userId, notice.listId)
@@ -52,10 +55,11 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
       actor: nameless ? '' : actor,
       actorId: nameless ? 0 : notice.actorId,
       picture: !nameless && friend !== null && imageFile ? `/uploads/${imageFile}` : null,
-      title: notice.title,
-      more: notice.more,
+      title: news?.title ?? notice.title,
+      more: news ? news.wishes.length : notice.more,
       token,
-      wishId: notice.wishId,
+      wishId: news ? news.wishes.length === 1 ? news.wishes[0]!.id : null : notice.wishId,
+      ...(news && { owners: news.owners, wishes: news.wishes }),
       invite,
       santa: notice.santaGroupId === null ? null : santaToken(db, userId, notice.santaGroupId),
       canUndo: undoable,
@@ -115,10 +119,12 @@ function santaToken(db: Db, userId: number, groupId: number): string | null {
 
 export function countUnseen(db: Db, userId: number): number {
   const plain = db.select({ unseen: count() }).from(notices)
-    .where(and(eq(notices.userId, userId), isNull(notices.seenAt), isNull(notices.inviteId))).get()!.unseen
+    .where(and(eq(notices.userId, userId), isNull(notices.seenAt), isNull(notices.inviteId), ne(notices.kind, 'wishes_added'))).get()!.unseen
+  const news = db.select({ id: notices.id, listId: notices.listId }).from(notices)
+    .where(and(eq(notices.userId, userId), isNull(notices.seenAt), eq(notices.kind, 'wishes_added'))).all()
   const sent = db.select({ inviteId: notices.inviteId }).from(notices)
     .where(and(eq(notices.userId, userId), isNull(notices.seenAt), isNotNull(notices.inviteId))).all()
-  return plain + sent.filter(row => waitingSend(db, row.inviteId!, userId) !== null).length
+  return plain + sent.filter(row => waitingSend(db, row.inviteId!, userId) !== null).length + news.filter(row => addedWishes(db, userId, row) !== null).length
 }
 
 export function markNoticesSeen(db: Db, userId: number): void {

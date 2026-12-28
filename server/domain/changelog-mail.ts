@@ -3,7 +3,9 @@ import { releasesAfter, type Release } from '../../shared/utils/changelog'
 import { dayOf, hourOf } from '../../shared/utils/day'
 import type { Db } from '../db/client'
 import { users } from '../db/schema'
-import { UPDATE_HOURS } from './follows'
+
+/** Between these hours in Brussels, so a server that was down doesn't mail at night. */
+const HOURS = { from: 17, to: 21 }
 
 export interface ChangelogRecipient { id: number, email: string, displayName: string, locale: 'nl' | 'en', createdAt: Date }
 
@@ -22,7 +24,7 @@ export function unfollowChangelog(db: Db, userId: number): void {
 /** One mail on a day, with every version since the last one. */
 export function dueChangelogMails(db: Db, releases: Release[], now = new Date()): ChangelogNews[] {
   const hour = hourOf(now)
-  if (hour < UPDATE_HOURS.from || hour >= UPDATE_HOURS.to) return []
+  if (hour < HOURS.from || hour >= HOURS.to) return []
   return db.select({ id: users.id, email: users.email, displayName: users.displayName, locale: users.locale, createdAt: users.createdAt, mailedTo: users.changelogMailedTo }).from(users)
     .where(and(
       isNotNull(users.changelogMailedTo),

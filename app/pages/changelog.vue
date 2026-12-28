@@ -33,7 +33,7 @@ usePreview(() => ({ title: t('changelog.title'), description: t('changelog.lead'
   <div>
     <PageHead :title="t('changelog.title')" :lead="t('changelog.lead')">
       <template #actions>
-        <FollowList v-if="data?.following !== undefined" v-model:waits="waits" url="/api/changelog/follow" :following="data.following" :words="{ started: t('changelog.mailStarted'), startedHint: t('changelog.mailStartedHint'), stopped: t('changelog.mailStopped') }" />
+        <FollowList v-if="data?.following !== undefined" v-model:waits="waits" url="/api/changelog/follow" icon="mail" :label="t('follow.button')" :following="data.following" :words="{ started: t('changelog.mailStarted'), startedHint: t('changelog.mailStartedHint'), stopped: t('changelog.mailStopped') }" />
         <!-- It copies the address, which is what a feed reader asks for: a browser shows the feed as code. -->
         <artui-share copy-only :url="feed" :copied-label="t('share.feedCopied')" :manual-label="t('share.feedManual')">
           <artui-button>

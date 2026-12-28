@@ -1,6 +1,5 @@
 import type { H3Event } from 'h3'
 import { confirmAddress } from '../domain/accounts'
-import { followedLists } from '../domain/follows'
 import { findUserById } from '../domain/users'
 
 const HOUR = 60 * 60 * 1000
@@ -19,7 +18,7 @@ export function noticeConfirmation(event: H3Event, userId: number): void {
   if (!mailSettings()) return
   const user = findUserById(useDb(), userId)
   if (!user || user.emailConfirmedAt !== null) return
-  if (user.holidayMail !== 'on' && user.changelogMailedTo === null && !followedLists(useDb(), userId).length) return
+  if (user.holidayMail !== 'on' && user.changelogMailedTo === null && !user.noticeMail) return
   const key = `confirm-seen:${userId}`
   if (isLimited(key, 1)) return
   countHit(key, HOUR / 6)

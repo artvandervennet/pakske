@@ -171,6 +171,8 @@
     "santa_removed": "{actor} haalde je uit de Secret Santa-groep “{title}”.",
     "list_message": "Iemand schreef je over “{title}”, zonder naam.",
     "message_answered": "{actor} antwoordde op wat je schreef bij “{title}”.",
+    "wishes_added": "Nieuw op “{title}” van {actor}: “{wish}”. | {n} nieuwe wensen op “{title}” van {actor}.",
+    "moreWishes": "en nog {n}",
     "undo": "Ongedaan maken",
     "dismiss": "Wissen",
     "view": "Bekijken",
@@ -281,11 +283,11 @@
   },
   "follow": {
     "button": "Volg via mail",
+    "list": "Volgen",
     "started": "Je volgt deze lijst",
-    "startedHint": "Komen er wensen bij, dan krijg je die avond een mail.",
+    "startedHint": "Komen er wensen bij, dan krijg je een melding.",
     "stopped": "Je volgt deze lijst niet meer",
     "waits": "Bevestig nog je e-mailadres.",
-    "waitsHint": "Klik op de link in de mail die we je stuurden. Daarna krijg je bericht van nieuwe wensen.",
     "again": "Stuur opnieuw",
     "sentAgain": "De mail is opnieuw onderweg"
   },
@@ -669,11 +671,11 @@
   },
   "mailStop": {
     "title": "Mails stopzetten",
-    "updates": "Je krijgt dan geen mails meer over nieuwe wensen, van geen enkele lijst.",
+    "notices": "Je krijgt dan ’s avonds geen mail meer over meldingen die je nog niet las. Onder de bel op de site blijven ze staan.",
     "holiday": "Je krijgt dan de jaarlijkse herinnering voor de feestdagen niet meer.",
     "changelog": "Je krijgt dan geen mails meer over nieuwe versies van Pakske.",
     "confirm": "Zet stop",
-    "updatesDone": "Je krijgt geen mails meer over nieuwe wensen.",
+    "noticesDone": "Je krijgt geen mails meer over je meldingen.",
     "holidayDone": "Je krijgt de herinnering voor de feestdagen niet meer.",
     "changelogDone": "Je krijgt geen mails meer over nieuwe versies.",
     "goneTitle": "Deze link werkt niet",
@@ -900,6 +902,10 @@
     "mailWaits": "Bevestig eerst dat {email} van jou is. Tot dan krijg je de mails hieronder niet.",
     "confirmAgain": "Stuur me de link",
     "confirmSent": "Er is een mail met een link onderweg naar {email}.",
+    "noticeMail": "Ongelezen meldingen",
+    "noticeMailHint": "Eén mail op het einde van de dag, met wat je nog niet las.",
+    "noticeMailOn": "Je krijgt ’s avonds een mail als er iets nieuws is.",
+    "noticeMailOff": "Je krijgt geen mails meer over je meldingen.",
     "mailConfirmed": "Je e-mailadres is bevestigd.",
     "holidayMail": "Herinnering voor de feestdagen",
     "holidayMailHint": "Eén mail per jaar, begin november.",
@@ -909,11 +915,11 @@
     "changelogMailHint": "Eén mail op een dag dat er een versie bij komt, met wat er veranderd is.",
     "changelogOn": "Je krijgt een mail bij een nieuwe versie.",
     "changelogOff": "Je krijgt geen mails meer over nieuwe versies.",
-    "followsTitle": "Nieuwe wensen op andermans lijsten",
-    "followsNone": "Je volgt nog geen lijst. Open er een en kies “Volg via mail”.",
+    "followsTitle": "Lijsten die je volgt",
+    "followsNone": "Je volgt nog geen lijst. Open er een van iemand anders en kies “Volgen”.",
     "followOf": "Van {names}",
-    "followOn": "Je krijgt mails over “{title}”.",
-    "followOff": "Je krijgt geen mails meer over “{title}”."
+    "followOn": "Je krijgt een melding bij nieuwe wensen op “{title}”.",
+    "followOff": "Je krijgt geen meldingen meer over “{title}”."
   },
   "footer": {
     "label": "Over deze site",
@@ -1026,13 +1032,14 @@
       "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
+      "followed": "Welke lijsten van anderen je volgt, en over welke nieuwe wensen je daarvan al een melding kreeg. De eigenaars zien niet dat je volgt.",
       "sharing": "De links die je maakte om wensen of een lijst te delen, de links die je gebruikte, en de meldingen over wie een wens of een lijst met je deelt.",
       "friends": "Wie je vrienden zijn, de verzoeken en vriendenlinks die je verstuurde of kreeg, welke van je lijsten je aan welke vriend laat zien, en wat je een vriend stuurde: wensen tot die erop antwoordt, een uitnodiging voor een lijst hoogstens 30 dagen.",
       "santa": "De Secret Santa-groepen waar je aan meedoet, welke lijst je erin zette, en wiens naam je trok.",
       "address": "Om foute wachtwoorden en nieuwe accounts te tellen, houdt de server je IP-adres en het e-mailadres dat je intypte hoogstens een uur in zijn geheugen. Geen van beide komt in de database.",
       "errors": "Loopt er iets mis op de server, dan schrijft die de fout op en het adres van de pagina waar het misging. In dat adres kan de link van een lijst staan.",
       "nothing": "Pakske heeft geen statistieken, geen reclame en geen trackers, en houdt niet bij welke pagina’s je opent.",
-      "mails": "Welke mails je wilt: de lijsten van anderen waarvan je nieuwe wensen gemaild krijgt, tot wanneer dat gebeurde, of je de jaarlijkse herinnering krijgt en wanneer de laatste vertrok, of je mails over nieuwe versies krijgt en welke de laatste was, in welke taal, en of je e-mailadres bevestigd is."
+      "mails": "Welke mails je wilt: of je ’s avonds een mail krijgt over ongelezen meldingen en wanneer de laatste vertrok, of je de jaarlijkse herinnering krijgt en wanneer de laatste vertrok, of je mails over nieuwe versies krijgt en welke de laatste was, in welke taal, en of je e-mailadres bevestigd is."
     },
     "see": {
       "title": "Wie wat ziet",
@@ -1059,7 +1066,7 @@
       "backups": "Elke nacht gaat een versleutelde kopie van de database en de foto’s naar {backups}, dat die niet kan lezen.",
       "shops": "Bij een wens met een link haalt de server de foto op die de winkel erbij toont. Importeer je wensen uit een winkel, dan leest de server daar ook de links die je plakt: de namen van de producten, of je verlanglijstje. De winkel ziet dan de server, niet jou. Pas als je zelf op een link klikt, ben je bij de winkel.",
       "nobody": "Je gegevens worden niet verkocht, en niet doorgegeven aan iemand die er zelf iets mee wil doen.",
-      "mails": "De mails over nieuwe wensen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, met de links naar de lijsten, en houdt dat 30 dagen bij in de Verenigde Staten. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
+      "mails": "De mails over ongelezen meldingen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, en houdt dat 30 dagen bij in de Verenigde Staten. In een mail over meldingen staat wat je onder de bel leest: namen van anderen, namen van lijsten, wensen en Secret Santa-groepen, en de links ernaartoe. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
     },
     "cookies": {
       "title": "Cookies en je browser",
@@ -1075,7 +1082,7 @@
       "service": "Bijna alles is nodig om te doen wat je van de site vraagt: een account bijhouden, je lijsten tonen en kopers laten zien wat al genomen is. Volgens de AVG, de Europese privacywet, is dat het uitvoeren van een overeenkomst met jou.",
       "needed": "Voor een account zijn een naam en een e-mailadres nodig. Al het andere zet je er zelf op, als je dat wilt.",
       "safety": "Foute wachtwoorden en nieuwe accounts tellen per IP-adres beschermt de accounts en de server, net als de back-ups en het foutenlogboek van de server. De AVG noemt dat een gerechtvaardigd belang.",
-      "mails": "De mails over nieuwe wensen en over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
+      "mails": "De mail over ongelezen meldingen hoort bij je account en staat aan tot je ze uitzet, op grond van een gerechtvaardigd belang: je laten weten dat iemand iets met je deelde of je iets vroeg. Ze gaat alleen naar een bevestigd adres. De mails over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
     },
     "keep": {
       "title": "Hoe lang het bewaard blijft",

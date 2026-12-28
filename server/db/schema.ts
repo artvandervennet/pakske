@@ -27,6 +27,9 @@ export const users = sqliteTable('users', {
   // The newest version someone knows of who wants a mail about each. NULL: they don't.
   changelogMailedTo: text('changelog_mailed_to'),
   changelogMailedOn: text('changelog_mailed_on'),
+  // One mail in the evening with the notices nobody read yet.
+  noticeMail: integer('notice_mail', { mode: 'boolean' }).notNull().default(true),
+  noticesMailedOn: text('notices_mailed_on'),
   createdAt: createdAt(),
 })
 
@@ -247,10 +250,8 @@ export const listVisits = sqliteTable('list_visits', {
 export const listFollows = sqliteTable('list_follows', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   listId: integer('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
-  // Wishes that came onto the list up to here were mailed, or were there before.
-  mailedUntil: integer('mailed_until', { mode: 'timestamp_ms' }).notNull(),
-  // The day of the last mail to this person, also when it said nothing about this list.
-  mailedOn: text('mailed_on'),
+  // Wishes that came onto the list up to here are in a notice, or were there before.
+  toldUntil: integer('mailed_until', { mode: 'timestamp_ms' }).notNull(),
   createdAt: createdAt(),
 }, t => [
   primaryKey({ columns: [t.userId, t.listId] }),
@@ -328,6 +329,7 @@ export const friendRequests = sqliteTable('friend_requests', {
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
   seenAt: integer('seen_at', { mode: 'timestamp_ms' }),
+  mailedAt: integer('mailed_at', { mode: 'timestamp_ms' }),
 }, t => [
   uniqueIndex('friend_requests_pair_idx').on(t.fromUser, t.toUser),
   index('friend_requests_to_idx').on(t.toUser),
@@ -413,6 +415,16 @@ export const notices = sqliteTable('notices', {
   santaGroupId: integer('santa_group_id').references(() => santaGroups.id, { onDelete: 'cascade' }),
   createdAt: createdAt(),
   seenAt: integer('seen_at', { mode: 'timestamp_ms' }),
+  mailedAt: integer('mailed_at', { mode: 'timestamp_ms' }),
 }, t => [
   index('notices_user_idx').on(t.userId),
+])
+
+/** The new wishes a `wishes_added` notice is about. Which of them it shows is decided when it is read. */
+export const noticeWishes = sqliteTable('notice_wishes', {
+  noticeId: text('notice_id').notNull().references(() => notices.id, { onDelete: 'cascade' }),
+  wishId: integer('wish_id').notNull().references(() => wishes.id, { onDelete: 'cascade' }),
+}, t => [
+  primaryKey({ columns: [t.noticeId, t.wishId] }),
+  index('notice_wishes_wish_idx').on(t.wishId),
 ])

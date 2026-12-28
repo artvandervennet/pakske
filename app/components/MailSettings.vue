@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ me: { email: string, confirmed: boolean, holidayMail: boolean, holidayMailWaits: boolean, changelogMail: boolean, follows: { token: string, title: string, owners: string[] }[] } }>()
+const props = defineProps<{ mails: boolean, me: { email: string, confirmed: boolean, holidayMail: boolean, holidayMailWaits: boolean, changelogMail: boolean, noticeMail: boolean, follows: { token: string, title: string, owners: string[] }[] } }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const { t, locale } = useI18n()
@@ -8,9 +8,10 @@ const names = useNames()
 
 const holiday = ref(props.me.holidayMail)
 const changelog = ref(props.me.changelogMail)
+const unread = ref(props.me.noticeMail)
 // As they were when the page opened: a list switched off stays, so it can go back on.
 const follows = ref(props.me.follows.map(list => ({ ...list, on: true })))
-const waits = computed(() => !props.me.confirmed && (props.me.holidayMailWaits || changelog.value || follows.value.some(list => list.on)))
+const waits = computed(() => !props.me.confirmed && (props.me.holidayMailWaits || changelog.value || unread.value))
 const busy = ref(false)
 const said = ref('')
 const problem = ref('')
@@ -40,6 +41,16 @@ function onHoliday(event: Event) {
     await $fetch('/api/me', { method: 'PATCH', body: { holidayMail: on, locale: locale.value } })
     holiday.value = on
     return t(on ? 'settings.holidayOn' : 'settings.holidayOff')
+  }, () => (input.checked = !on))
+}
+
+function onUnread(event: Event) {
+  const input = event.target as HTMLInputElement
+  const on = input.checked
+  return change(async () => {
+    await $fetch('/api/me', { method: 'PATCH', body: { noticeMail: on, locale: locale.value } })
+    unread.value = on
+    return t(on ? 'settings.noticeMailOn' : 'settings.noticeMailOff')
   }, () => (input.checked = !on))
 }
 

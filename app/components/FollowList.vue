@@ -2,8 +2,9 @@
 import { toast } from '~/components/ui/toast-element'
 import type { ToastHandle, ToastOptions } from '~/components/ui/toast-element'
 
-const props = defineProps<{ url: string, following: boolean, words: { started: string, startedHint: string, stopped: string } }>()
-const waits = defineModel<boolean>('waits', { required: true })
+const props = defineProps<{ url: string, following: boolean, label: string, icon: 'mail' | 'bell', words: { started: string, startedHint: string, stopped: string } }>()
+/** Only for what comes by mail alone: that waits for a confirmed address. */
+const waits = defineModel<boolean>('waits', { default: false })
 
 const { t, locale } = useI18n()
 const { parse } = useApiError()
@@ -29,7 +30,8 @@ async function onPress(event: Event) {
   said?.dismiss()
   try {
     if (wanted) {
-      const { confirmed } = await $fetch<{ confirmed: boolean }>(props.url, { method: 'PUT', body: { locale: locale.value } })
+      const answer = await $fetch<{ confirmed: boolean } | undefined>(props.url, { method: 'PUT', body: { locale: locale.value } })
+      const confirmed = answer?.confirmed !== false
       waits.value = !confirmed
       // Whoever has to confirm first reads that under the button, where it stays.
       if (confirmed) say({ type: 'success', title: props.words.started, description: props.words.startedHint })
@@ -52,6 +54,6 @@ async function onPress(event: Event) {
 
 <template>
   <artui-button :pressed="on || undefined" :pending="busy || undefined" @artui-pressed-change="onPress">
-    <button type="button" :aria-pressed="on ? 'true' : 'false'"><AppIcon name="mail" data-artui-icon="unpressed" /><AppIcon name="check" data-artui-icon="pressed" />{{ t('follow.button') }}</button>
+    <button type="button" :aria-pressed="on ? 'true' : 'false'"><AppIcon :name="icon" data-artui-icon="unpressed" /><AppIcon name="check" data-artui-icon="pressed" />{{ label }}</button>
   </artui-button>
 </template>

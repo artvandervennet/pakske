@@ -323,7 +323,7 @@ function openDelete() {
             <p class="form-message" role="status">{{ givingSaved }}</p>
           </section>
 
-          <MailSettings v-if="options?.mails && me" :me="me" @changed="refreshMe()" />
+          <MailSettings v-if="me" :mails="options?.mails ?? false" :me="me" @changed="refreshMe()" />
 
           <section class="settings-section" aria-labelledby="currency-title">
             <div class="settings-head">
