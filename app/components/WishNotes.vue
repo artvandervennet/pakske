@@ -79,7 +79,8 @@ async function remove(id: string, from: HTMLElement) {
 
 <template>
   <div ref="root" class="wish-notes">
-    <div class="wish-notes-head">
+    <!-- Without notes the button says it all, so the heading is only there to be heard. -->
+    <div class="wish-notes-head" :class="{ 'visually-hidden': !wish.notes.length && !writing }">
       <h4 :id="`${fieldId}-title`" class="wish-label">{{ t('notes.titleOthers') }}</h4>
       <p v-if="hint" :id="`${fieldId}-seen`" class="give-row-hint">{{ hint }}</p>
     </div>
@@ -128,9 +129,13 @@ async function remove(id: string, from: HTMLElement) {
       </li>
     </ul>
 
-    <button v-if="!writing" ref="writeButton" type="button" class="word-button" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write">
-      <AppIcon name="plus" />{{ t('notes.write') }}
-    </button>
+    <!-- It looks like the field it opens, so that it reads as a place to write. -->
+    <template v-if="!writing">
+      <button ref="writeButton" type="button" class="wish-notes-write" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write">
+        <AppIcon name="message" />{{ t(wish.notes.length ? 'notes.write' : 'notes.writeFirst') }}
+      </button>
+      <p v-if="hint && !wish.notes.length" class="give-row-hint" aria-hidden="true">{{ hint }}</p>
+    </template>
     <form v-else ref="form" class="form" method="post" novalidate @submit.prevent="run">
       <p v-if="message" class="form-message" role="alert">{{ message }}</p>
       <FormField :id="fieldId" v-slot="field" :label="t('notes.editLabel')" :error="errors.body">

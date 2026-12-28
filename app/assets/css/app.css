@@ -884,9 +884,10 @@ button.wish-toggle > .wish-title {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  max-block-size: 20rem;
+  /* As wide as the card, up to a square on a phone. A taller one keeps its shape, and what is
+     left beside it is the card itself: a ground there drew two bars next to the picture. */
+  max-block-size: 26rem;
   object-fit: contain;
-  background: var(--surface-sunken);
   border-radius: var(--radius-chip);
 }
 .wish-picture-zoom {
@@ -954,25 +955,28 @@ button.wish-toggle > .wish-title {
 .wish-links > li { max-inline-size: 100%; }
 .wish-links a { overflow-wrap: anywhere; }
 
-/* Everything about giving, in one frame: what you give on top, how you give it in rows below,
-   then who else does. */
-.give-panel { box-sizing: border-box; display: grid; min-inline-size: 0; border: 1px solid var(--rule); border-radius: var(--radius-chip); }
+/* Everything about giving, without a frame of its own, since the card is one: who else gives,
+   then what you give, then how you give it, in rows. */
+.give-panel { box-sizing: border-box; display: grid; gap: var(--space-3); align-content: start; min-inline-size: 0; }
 .give-panel > * { max-inline-size: none; margin: 0; }
-.give-panel > .wish-give { padding: var(--space-3); }
-.give-panel > :is(.give-row, .give-others) { padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--rule); }
+.give-panel > .give-row + .give-row { padding-block-start: var(--space-3); border-block-start: 1px solid var(--rule); }
 .give-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-4); }
 .give-row > label { font-weight: var(--weight-bold); cursor: pointer; }
 .give-row-hint { max-inline-size: none; margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
 .give-row > .give-row-hint { grid-column: 1 / -1; }
+/* A switch or a button stands beside both lines, and all of a switch's row is its label. */
+.give-row:has(> .switch) { position: relative; }
+.give-row:has(> .switch) > label::after { content: ""; position: absolute; inset: 0; }
+.give-row > :is(.switch, .word-button) { grid-row: 1 / span 2; grid-column: 2; }
+.give-row > :is(.switch, .word-button) ~ .give-row-hint { grid-column: 1; }
 .give-row > .error { color: var(--danger); }
 .give-row > .day-picker { margin-block-end: var(--space-1); }
 .give-row artui-datepicker { inline-size: 10.5rem; }
 .give-others { display: grid; gap: var(--space-1); }
-p.give-others { font-size: var(--step--1); }
 .wish-give { display: grid; gap: var(--space-2); justify-items: start; min-inline-size: 0; }
 .wish-give > artui-button { display: block; inline-size: 100%; }
 .wish-give > .button { display: flex; inline-size: 100%; }
-.wish-give > artui-button > button { inline-size: 100%; min-block-size: 3rem; gap: var(--space-3); }
+.wish-give > artui-button > button { inline-size: 100%; min-block-size: 3.25rem; gap: var(--space-3); }
 .give-box {
   flex: none;
   display: grid;
@@ -984,7 +988,6 @@ p.give-others { font-size: var(--step--1); }
 }
 .wish-give > artui-button > button[aria-pressed="false"] { background: var(--accent); color: var(--on-accent); --button-ring: transparent; }
 .wish-give > artui-button > button[aria-disabled="true"] { background: var(--surface-sunken); color: var(--ink-muted); opacity: 1; }
-.give-panel .wish-give-hint { padding-inline: var(--space-1); }
 /* Pressed, it says what is so and no longer asks for a press: a wash, with the way back at its end. */
 .wish-give > artui-button > button[aria-pressed="true"] { justify-content: start; background: var(--accent-wash); color: var(--accent); border-color: transparent; }
 .wish-give > artui-button:has(> [aria-pressed="true"]) { --button-fill: var(--accent-wash); --button-ink-fill: var(--accent); }
@@ -1032,6 +1035,33 @@ p.give-others { font-size: var(--step--1); }
 .wish-notes > * { max-inline-size: 100%; }
 .wish-notes > :is(.wish-notes-list, .form) { inline-size: 100%; }
 .wish-notes-head { display: grid; gap: var(--space-1); }
+.wish-notes-write {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-chip);
+  color: var(--ink-muted);
+  cursor: text;
+}
+.wish-notes-write > .icon { flex: none; color: var(--accent); }
+@media (hover: hover) {
+  .wish-notes-write:hover { border-color: var(--accent); color: var(--ink); }
+}
+.wish-notes-write:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wish-notes-write + .give-row-hint { margin-block-start: calc(-1 * var(--space-1)); }
+/* A line between the wish, the giving and the notes, wherever they stand under each other. */
+@container (inline-size < 40rem) {
+  .buyer > :is(.wish-about + .give-panel, .wish-notes) { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+}
+@container (40rem <= inline-size < 56rem) {
+  .buyer.pictured > :is(.wish-about + .give-panel, .wish-notes) { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+}
 .wish-notes-list { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .wish-notes-list > li { max-inline-size: none; }
 .wish-notes .form { gap: var(--space-3); max-inline-size: none; }

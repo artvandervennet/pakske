@@ -476,7 +476,6 @@
   "purchase": {
     "title": "Wie geeft dit?",
     "titleOthers": "Wie geeft er nog?",
-    "nobody": "Nog niemand geeft dit.",
     "you": "Jij",
     "gives": "{name} geeft er {n}",
     "givesThis": "{name} geeft dit",
@@ -534,6 +533,7 @@
   },
   "notes": {
     "titleOthers": "Notities voor de andere gevers",
+    "writeFirst": "Notitie voor de andere gevers",
     "write": "Notitie schrijven",
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",
