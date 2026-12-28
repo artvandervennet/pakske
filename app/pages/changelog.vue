@@ -4,8 +4,12 @@ import { inline, releaseAnchor, type Release } from '#shared/utils/changelog'
 const { t, locale, locales } = useI18n()
 const localePath = useLocalePath()
 
-const { data } = await useFetch<{ releases: Release[] }>('/api/changelog')
+const { data } = await useFetch<{ releases: Release[], mails: boolean, following?: boolean, followingWaits?: boolean }>('/api/changelog')
 const releases = computed(() => data.value?.releases ?? [])
+
+// Only an account can follow by mail: an address typed here could be anyone's.
+const waits = ref(false)
+watch(data, now => (waits.value = now?.followingWaits === true), { immediate: true })
 
 const feed = computed(() => `${localePath('/changelog')}/feed.xml`)
 const language = computed(() => locales.value.find(one => one.code === locale.value)?.language ?? locale.value)
@@ -27,13 +31,23 @@ usePreview(() => ({ title: t('changelog.title'), description: t('changelog.lead'
 
 <template>
   <div>
-    <PageHead :title="t('changelog.title')" :lead="t('changelog.lead')" />
+    <PageHead :title="t('changelog.title')" :lead="t('changelog.lead')">
+      <template v-if="data?.following !== undefined" #actions>
+        <FollowList v-model:waits="waits" url="/api/changelog/follow" :following="data.following" :words="{ started: t('changelog.mailStarted'), startedHint: t('changelog.mailStartedHint'), stopped: t('changelog.mailStopped') }" />
+        <FollowWaits v-model="waits" :hint="t('changelog.mailWaitsHint')" />
+      </template>
+    </PageHead>
     <div class="band wide" data-paint="1">
       <div class="inner">
         <article class="legal changelog">
           <i18n-t keypath="changelog.follow" tag="p" class="legal-updated" scope="global">
             <template #link>
               <a :href="feed">{{ t('changelog.feed') }}</a>
+            </template>
+          </i18n-t>
+          <i18n-t v-if="data?.mails && data.following === undefined" keypath="changelog.mailLogin" tag="p" class="legal-updated" scope="global">
+            <template #link>
+              <NuxtLink :to="{ path: localePath('/login'), query: { next: localePath('/changelog') } }">{{ t('changelog.mailLoginLink') }}</NuxtLink>
             </template>
           </i18n-t>
           <p v-if="!releases.length">{{ t('changelog.empty') }}</p>

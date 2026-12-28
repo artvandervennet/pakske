@@ -11,7 +11,7 @@ export default defineNitroPlugin((nitro) => {
     if (busy) return
     busy = true
     try {
-      await sendDueMails(useDb(), mailer, { site: settings.site, secret: String(appSecret) }, refused)
+      await sendDueMails(useDb(), mailer, { site: settings.site, secret: String(appSecret), releases: await useChangelog() }, refused)
     }
     catch (error) {
       console.error('[pakske] mails failed:', error instanceof Error ? error.message : 'unknown error')

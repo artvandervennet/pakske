@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest'
 import type { Db } from '../server/db/client'
 import { friendships, listFollows, listWishes, users } from '../server/db/schema'
 import { confirmAddress, followMailLink, register, signInMethods } from '../server/domain/accounts'
+import { dueChangelogMails, followChangelog } from '../server/domain/changelog-mail'
 import { digestSent, dueDigests, followedLists, followList, isFollowing, unfollowList } from '../server/domain/follows'
 import { setShownTo } from '../server/domain/friends'
 import { dueHolidayMails, HOLIDAY_MAILS_A_DAY } from '../server/domain/holiday-mail'
 import { getListView } from '../server/domain/list-view'
 import { deleteList, relinkList } from '../server/domain/lists'
 import { stopMails } from '../server/domain/mail-stop'
-import { holidayMail, updatesMail } from '../server/domain/mails'
+import { changelogMail, holidayMail, updatesMail } from '../server/domain/mails'
 import { addNote } from '../server/domain/notes'
 import { listNotices } from '../server/domain/notices'
 import { setPurchase } from '../server/domain/purchases'
@@ -21,6 +22,7 @@ import { mailToken, readMailToken } from '../server/utils/mail-token'
 import { resendMailer, type Mail, type MailResult } from '../server/utils/mailer'
 import { sendDueMails } from '../server/utils/send-mails'
 import { registerInput } from '../shared/schemas/input'
+import { entryHtml, entryText, parseChangelog, releasesAfter, type Release } from '../shared/utils/changelog'
 import { fakeIdentity } from './fake-identity'
 import { addList, addOwner, addUser, addWishTo, codeOf, makeDb } from './helpers'
 
@@ -42,7 +44,7 @@ function wishAt(db: Db, userId: number, token: string, title: string, moment: Da
   return wish
 }
 
-function outbox(answer: (mail: Mail, n: number) => MailResult = () => 'sent') {
+function outbox(answer: (mail: Mail, n: number) => MailResult = () => 'sent', releases: Release[] = []) {
   const mails: Mail[] = []
   const tried: Mail[] = []
   const refused = new Set<string>()
@@ -51,7 +53,7 @@ function outbox(answer: (mail: Mail, n: number) => MailResult = () => 'sent') {
     const result = answer(mail, tried.length)
     if (result === 'sent') mails.push(mail)
     return result
-  }, { site, secret, pause: 0 }, refused, now)
+  }, { site, secret, releases, pause: 0 }, refused, now)
   return { mails, tried, run }
 }
 
@@ -338,6 +340,72 @@ describe('an unsubscribe link', () => {
     expect(readMailToken(token, secret)).toEqual({ userId: 12, createdAt: 34, kind: 'updates' })
     for (const bad of [token.replace('12-', '13-'), token.replace('updates', 'holiday'), `${token.slice(0, -2)}xx`, '', 'x.y']) expect(readMailToken(bad, secret), bad).toBeNull()
     expect(readMailToken(token, 'another secret')).toBeNull()
+  })
+})
+
+describe('the mail about new versions', () => {
+  const versions = (...list: string[]) => parseChangelog(list.map(version => `## ${version}\n\n### Minor Changes\n\n- abcdef1: Adds \`<${version}>\`. See https://example.com/${version}\n`).join('\n'))
+  const old = versions('1.9.0', '1.8.0')
+
+  function follower(confirmed = true) {
+    const db = makeDb()
+    const mom = addUser(db, 'mom')
+    followChangelog(db, mom.id, old)
+    if (confirmed) confirm(db, mom.id)
+    return { db, mom }
+  }
+
+  it('reads a link with words of its own', () => {
+    const entry = 'Uses [artui](https://github.com/x/artui), see https://example.com/a.'
+    expect(entryText(entry)).toBe('Uses artui (https://github.com/x/artui), see https://example.com/a.')
+    expect(entryHtml(entry)).toBe('Uses <a href="https://github.com/x/artui">artui</a>, see <a href="https://example.com/a">https://example.com/a</a>.')
+  })
+
+  it('compares versions by number', () => {
+    expect(releasesAfter(versions('2.0.0', '1.10.0', '1.9.1', '1.9.0', '1.8.5'), '1.9.0').map(one => one.version)).toEqual(['2.0.0', '1.10.0', '1.9.1'])
+  })
+
+  it('says nothing about the versions that were already out', async () => {
+    const { db } = follower()
+    expect(await outbox(undefined, old).run(db, evening)).toBe(0)
+  })
+
+  it('is one a day, in the evening, with every version since the last', async () => {
+    const { db } = follower()
+    const now = versions('1.10.0', '1.9.1', '1.9.0', '1.8.0')
+    const first = outbox(undefined, now)
+    expect(await first.run(db, noon)).toBe(0)
+    expect(await first.run(db, evening)).toBe(1)
+    expect(await first.run(db, at('2027-12-02', '18:00'))).toBe(0)
+    expect(first.mails[0]!.subject).toBe('Nieuw op Pakske: versies 1.10.0 en 1.9.1')
+    expect(first.mails[0]!.text).toContain(`${site}/changelog#v1.10.0`)
+    expect(first.mails[0]!.html).toContain('&lt;1.10.0&gt;')
+    expect(first.mails[0]!.html).not.toContain('1.8.0')
+    const next = outbox(undefined, versions('1.11.0', '1.10.0'))
+    expect(await next.run(db, at('2027-12-02', '18:15'))).toBe(1)
+    const later = outbox(undefined, versions('1.12.0', '1.11.0'))
+    expect(await later.run(db, at('2027-12-02', '20:00'))).toBe(0)
+    expect(await later.run(db, at('2027-12-03', '18:00'))).toBe(1)
+  })
+
+  it('goes out again when Resend had no room, and not to an address nobody confirmed', async () => {
+    const { db } = follower()
+    const now = versions('1.10.0', '1.9.0')
+    expect(await outbox(() => 'stop', now).run(db, evening)).toBe(0)
+    expect(await outbox(undefined, now).run(db, at('2027-12-02', '18:00'))).toBe(1)
+    expect(dueChangelogMails(follower(false).db, now, evening)).toEqual([])
+  })
+
+  it('stops with its own link, which leaves the other mails alone', () => {
+    const { db, mom } = follower()
+    updateProfile(db, mom.id, { holidayMail: true })
+    expect(stopMails(db, readMailToken(mailToken({ userId: mom.id, createdAt: mom.createdAt.getTime(), kind: 'changelog' }, secret), secret)!)).toBe(true)
+    expect(db.select().from(users).where(eq(users.id, mom.id)).get()).toMatchObject({ changelogMailedTo: null, holidayMail: 'on' })
+    expect(dueChangelogMails(db, versions('1.10.0'), evening)).toEqual([])
+  })
+
+  it('leads an English reader to the English page', () => {
+    expect(changelogMail({ user: { displayName: 'Mom', locale: 'en' }, releases: versions('1.10.0') }, { site, unsubscribe: 'x' }).html).toContain(`${site}/en/changelog#v1.10.0`)
   })
 })
 

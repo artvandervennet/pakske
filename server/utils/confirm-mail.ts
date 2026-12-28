@@ -19,7 +19,7 @@ export function noticeConfirmation(event: H3Event, userId: number): void {
   if (!mailSettings()) return
   const user = findUserById(useDb(), userId)
   if (!user || user.emailConfirmedAt !== null) return
-  if (user.holidayMail !== 'on' && !followedLists(useDb(), userId).length) return
+  if (user.holidayMail !== 'on' && user.changelogMailedTo === null && !followedLists(useDb(), userId).length) return
   const key = `confirm-seen:${userId}`
   if (isLimited(key, 1)) return
   countHit(key, HOUR / 6)

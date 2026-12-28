@@ -5,7 +5,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 const stop = encodeURIComponent(String(route.params.stop))
-const { data } = await useAsyncData('mail-stop', () => $fetch<{ kind: 'updates' | 'holiday' }>(`/api/mail/${stop}`).catch((error) => {
+const { data } = await useAsyncData('mail-stop', () => $fetch<{ kind: 'updates' | 'holiday' | 'changelog' }>(`/api/mail/${stop}`).catch((error) => {
   if (error?.statusCode === 404) return null
   throw error
 }))

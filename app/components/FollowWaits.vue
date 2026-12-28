@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toast } from '~/components/ui/toast-element'
 
+defineProps<{ hint: string }>()
 const waits = defineModel<boolean>({ required: true })
 
 const { t, locale } = useI18n()
@@ -31,7 +32,7 @@ async function again() {
       <AppIcon name="mail" />
       <p>
         <strong>{{ t('follow.waits') }}</strong>
-        {{ t('follow.waitsHint') }}
+        {{ hint }}
         <button type="button" class="follow-again" :aria-disabled="busy || undefined" @click="again">{{ t('follow.again') }}</button>
       </p>
     </template>

@@ -42,6 +42,9 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       mailLanguage: me.locale,
       yearlyReminder: me.holidayMail !== 'off',
       lastReminderOn: me.holidayMailedOn,
+      mailsAboutNewVersions: me.changelogMailedTo !== null,
+      lastVersionMailed: me.changelogMailedTo,
+      lastVersionMailOn: me.changelogMailedOn,
       madeAt: iso(me.createdAt),
     },
     lists: mine.map(list => ({

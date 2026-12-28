@@ -661,9 +661,11 @@
     "title": "Mails stopzetten",
     "updates": "Je krijgt dan geen mails meer over nieuwe wensen, van geen enkele lijst.",
     "holiday": "Je krijgt dan de jaarlijkse herinnering voor de feestdagen niet meer.",
+    "changelog": "Je krijgt dan geen mails meer over nieuwe versies van Pakske.",
     "confirm": "Zet stop",
     "updatesDone": "Je krijgt geen mails meer over nieuwe wensen.",
     "holidayDone": "Je krijgt de herinnering voor de feestdagen niet meer.",
+    "changelogDone": "Je krijgt geen mails meer over nieuwe versies.",
     "goneTitle": "Deze link werkt niet",
     "gone": "Het account bestaat niet meer, of de link is niet volledig.",
     "settings": "Naar je instellingen"
@@ -893,6 +895,10 @@
     "holidayMailHint": "Eén mail per jaar, begin november.",
     "holidayOn": "Je krijgt de herinnering elk jaar.",
     "holidayOff": "Je krijgt de herinnering niet meer.",
+    "changelogMail": "Nieuwe versies van Pakske",
+    "changelogMailHint": "Eén mail op een dag dat er een versie bij komt, met wat er veranderd is.",
+    "changelogOn": "Je krijgt een mail bij een nieuwe versie.",
+    "changelogOff": "Je krijgt geen mails meer over nieuwe versies.",
     "followsTitle": "Nieuwe wensen op andermans lijsten",
     "followsNone": "Je volgt nog geen lijst. Open er een en kies “Volg via mail”.",
     "followOf": "Van {names}",
@@ -917,7 +923,13 @@
     "fixes": "Hersteld",
     "follow": "Wil je een nieuwe versie in een feedlezer zien, geef die dan het adres van deze pagina of de {link}.",
     "feed": "RSS-feed",
-    "empty": "Er is nog geen versie opgeschreven."
+    "empty": "Er is nog geen versie opgeschreven.",
+    "mailStarted": "Je volgt de nieuwe versies",
+    "mailStartedHint": "Komt er een versie bij, dan krijg je die avond een mail.",
+    "mailStopped": "Je volgt de nieuwe versies niet meer",
+    "mailWaitsHint": "Klik op de link in de mail die we je stuurden. Daarna hoor je van nieuwe versies.",
+    "mailLogin": "Liever een mail bij elke nieuwe versie? {link}.",
+    "mailLoginLink": "Log in om ze te volgen"
   },
   "about": {
     "title": "Over Pakske",
@@ -1011,7 +1023,7 @@
       "address": "Om foute wachtwoorden en nieuwe accounts te tellen, houdt de server je IP-adres en het e-mailadres dat je intypte hoogstens een uur in zijn geheugen. Geen van beide komt in de database.",
       "errors": "Loopt er iets mis op de server, dan schrijft die de fout op en het adres van de pagina waar het misging. In dat adres kan de link van een lijst staan.",
       "nothing": "Pakske heeft geen statistieken, geen reclame en geen trackers, en houdt niet bij welke pagina’s je opent.",
-      "mails": "Welke mails je wilt: de lijsten van anderen waarvan je nieuwe wensen gemaild krijgt, tot wanneer dat gebeurde, of je de jaarlijkse herinnering krijgt en wanneer de laatste vertrok, in welke taal, en of je e-mailadres bevestigd is."
+      "mails": "Welke mails je wilt: de lijsten van anderen waarvan je nieuwe wensen gemaild krijgt, tot wanneer dat gebeurde, of je de jaarlijkse herinnering krijgt en wanneer de laatste vertrok, of je mails over nieuwe versies krijgt en welke de laatste was, in welke taal, en of je e-mailadres bevestigd is."
     },
     "see": {
       "title": "Wie wat ziet",
@@ -1038,7 +1050,7 @@
       "backups": "Elke nacht gaat een versleutelde kopie van de database en de foto’s naar {backups}, dat die niet kan lezen.",
       "shops": "Bij een wens met een link haalt de server de foto op die de winkel erbij toont. Importeer je wensen uit een winkel, dan leest de server daar ook de links die je plakt: de namen van de producten, of je verlanglijstje. De winkel ziet dan de server, niet jou. Pas als je zelf op een link klikt, ben je bij de winkel.",
       "nobody": "Je gegevens worden niet verkocht, en niet doorgegeven aan iemand die er zelf iets mee wil doen.",
-      "mails": "De mails over nieuwe wensen en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, met de links naar de lijsten, en houdt dat 30 dagen bij in de Verenigde Staten. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
+      "mails": "De mails over nieuwe wensen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, met de links naar de lijsten, en houdt dat 30 dagen bij in de Verenigde Staten. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
     },
     "cookies": {
       "title": "Cookies en je browser",
@@ -1054,7 +1066,7 @@
       "service": "Bijna alles is nodig om te doen wat je van de site vraagt: een account bijhouden, je lijsten tonen en kopers laten zien wat al genomen is. Volgens de AVG, de Europese privacywet, is dat het uitvoeren van een overeenkomst met jou.",
       "needed": "Voor een account zijn een naam en een e-mailadres nodig. Al het andere zet je er zelf op, als je dat wilt.",
       "safety": "Foute wachtwoorden en nieuwe accounts tellen per IP-adres beschermt de accounts en de server, net als de back-ups en het foutenlogboek van de server. De AVG noemt dat een gerechtvaardigd belang.",
-      "mails": "De mails over nieuwe wensen krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
+      "mails": "De mails over nieuwe wensen en over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
     },
     "keep": {
       "title": "Hoe lang het bewaard blijft",

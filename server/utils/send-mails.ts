@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
+import type { Release } from '../../shared/utils/changelog'
 import type { Db } from '../db/client'
+import { changelogMailSent, dueChangelogMails } from '../domain/changelog-mail'
 import { digestSent, dueDigests } from '../domain/follows'
 import { dueHolidayMails, holidayMailSent } from '../domain/holiday-mail'
-import { holidayMail, updatesMail, type MailLinks, type MailText } from '../domain/mails'
+import { changelogMail, holidayMail, updatesMail, type MailLinks, type MailText } from '../domain/mails'
 import { mailToken, type MailKind } from './mail-token'
 import type { Mailer } from './mailer'
 
@@ -19,7 +21,7 @@ const PAUSE_MS = 150
 export async function sendDueMails(
   db: Db,
   mailer: Mailer,
-  settings: { site: string, secret: string, pause?: number },
+  settings: { site: string, secret: string, releases: Release[], pause?: number },
   refused: Set<string>,
   now = new Date(),
 ): Promise<number> {
@@ -49,6 +51,10 @@ export async function sendDueMails(
   }
   for (const user of dueHolidayMails(db, now)) {
     if (!await send(user, 'holiday', links => holidayMail(user, links), () => holidayMailSent(db, user.id, now))) return sent
+  }
+  // Last: when the day's mails run out, these can best wait.
+  for (const news of dueChangelogMails(db, settings.releases, now)) {
+    if (!await send(news.user, 'changelog', links => changelogMail(news, links), () => changelogMailSent(db, news, now))) return sent
   }
   return sent
 }

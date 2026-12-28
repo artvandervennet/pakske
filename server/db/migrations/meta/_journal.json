@@ -218,6 +218,13 @@
       "when": 1798444394988,
       "tag": "0030_mails",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1798450670293,
+      "tag": "0031_changelog_mail",
+      "breakpoints": true
     }
   ]
 }

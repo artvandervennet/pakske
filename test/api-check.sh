@@ -1132,6 +1132,18 @@ else
   lacks "a site without mail settings offers nothing" following
   req mom PUT "/api/lists/$FOLLOWED/follow" '{}'; check "… and refuses it" 404
 fi
+req anon PUT /api/changelog/follow '{}'; check "a visitor can't follow the changelog" 401
+req anon GET /api/changelog; check "… but reads it" 200; lacks "… without a word about following" following
+if [ "$MAILS" = true ]; then
+  req mom GET /api/changelog; same "mom doesn't follow it yet" .following false
+  req mom PUT /api/changelog/follow '{"locale":"nl"}'; check "mom follows the changelog" 200
+  req mom GET /api/changelog; same "… which its page then says" .following true
+  req mom GET /api/me; has "… and her settings" '"changelogMail":true'
+  req mom DELETE /api/changelog/follow; check "mom stops" 204
+  req mom GET /api/me; has "… and her settings say so" '"changelogMail":false'
+else
+  req mom PUT /api/changelog/follow '{}'; check "a site without mail settings refuses that too" 404
+fi
 req mom PATCH /api/me '{"holidayMail":true}'; check "mom asks for the yearly reminder" 200
 req mom GET /api/me; has "… and has it" '"holidayMail":true'
 req anon GET /api/mail/1-2-updates.x; check "an unsubscribe link that isn't signed is none" 404

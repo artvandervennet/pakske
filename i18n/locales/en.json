@@ -661,9 +661,11 @@
     "title": "Stop emails",
     "updates": "You will no longer get emails about new wishes, from any list.",
     "holiday": "You will no longer get the yearly reminder for the holidays.",
+    "changelog": "You will no longer get emails about new versions of Pakske.",
     "confirm": "Stop them",
     "updatesDone": "You no longer get emails about new wishes.",
     "holidayDone": "You no longer get the reminder for the holidays.",
+    "changelogDone": "You no longer get emails about new versions.",
     "goneTitle": "This link doesn’t work",
     "gone": "The account no longer exists, or the link is incomplete.",
     "settings": "Go to your settings"
@@ -893,6 +895,10 @@
     "holidayMailHint": "One email a year, in early November.",
     "holidayOn": "You get the reminder every year.",
     "holidayOff": "You no longer get the reminder.",
+    "changelogMail": "New versions of Pakske",
+    "changelogMailHint": "One email on a day a version comes out, with what changed.",
+    "changelogOn": "You get an email when there is a new version.",
+    "changelogOff": "You no longer get emails about new versions.",
     "followsTitle": "New wishes on other people’s lists",
     "followsNone": "You don’t follow a list yet. Open one and choose “Follow by email”.",
     "followOf": "From {names}",
@@ -917,7 +923,13 @@
     "fixes": "Fixed",
     "follow": "To hear of a release in a feed reader, give it this page’s address or the {link}.",
     "feed": "RSS feed",
-    "empty": "No release has been written down yet."
+    "empty": "No release has been written down yet.",
+    "mailStarted": "You follow the new versions",
+    "mailStartedHint": "When a version comes out, you get an email that evening.",
+    "mailStopped": "You no longer follow the new versions",
+    "mailWaitsHint": "Click the link in the email we sent you. After that you hear about new versions.",
+    "mailLogin": "Rather get an email with every new version? {link}.",
+    "mailLoginLink": "Log in to follow them"
   },
   "about": {
     "title": "About Pakske",
@@ -1011,7 +1023,7 @@
       "address": "To count wrong passwords and new accounts, the server holds your IP address and the email address you typed in its memory for an hour at most. Neither goes into the database.",
       "errors": "When something goes wrong on the server, it writes down the error and the address of the page that failed. That address can hold the link of a list.",
       "nothing": "Pakske has no statistics, no advertising and no trackers, and keeps no log of the pages you open.",
-      "mails": "Which emails you want: the lists of other people whose new wishes you get by email, up to when that was done, whether you get the yearly reminder and when the last one went out, in which language, and whether your email address is confirmed."
+      "mails": "Which emails you want: the lists of other people whose new wishes you get by email, up to when that was done, whether you get the yearly reminder and when the last one went out, whether you get emails about new versions and which was the last, in which language, and whether your email address is confirmed."
     },
     "see": {
       "title": "Who sees what",
@@ -1038,7 +1050,7 @@
       "backups": "Every night an encrypted copy of the database and the pictures goes to {backups}, which can’t read it.",
       "shops": "For a wish with a link, the server fetches the picture that shop shows for it. When you import wishes from a shop, the server also reads the links you paste there: the names of the products, or your wishlist. The shop sees the server, not you. Only when you follow a link yourself are you at the shop.",
       "nobody": "Your data is not sold, and not passed on to anyone who wants it for purposes of their own.",
-      "mails": "The emails about new wishes and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, with the links to the lists, and keeps that for 30 days in the United States. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
+      "mails": "The emails about new wishes and new versions and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, with the links to the lists, and keeps that for 30 days in the United States. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
     },
     "cookies": {
       "title": "Cookies and your browser",
@@ -1054,7 +1066,7 @@
       "service": "Almost all of it is needed to do what you ask of the site: keep an account, show your lists, and tell buyers what is already taken. Under the GDPR, the European privacy law, that counts as carrying out an agreement with you.",
       "needed": "A name and an email address are needed to have an account. Everything else you choose to put here.",
       "safety": "Counting wrong passwords and new accounts per IP address protects the accounts and the server, and so do the backups and the server’s error log. The GDPR calls that a legitimate interest.",
-      "mails": "You get the emails about new wishes because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
+      "mails": "You get the emails about new wishes and about new versions because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
     },
     "keep": {
       "title": "How long it is kept",

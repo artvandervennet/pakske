@@ -22,7 +22,7 @@ The site listens on port 3000. Data lives in the Docker volume `pakske-data`.
 | `NUXT_OAUTH_GOOGLE_CLIENT_ID` | empty | With the two below: offers "Doorgaan met Google". Empty: email and password only. |
 | `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` | empty | The secret of that OAuth client. |
 | `NUXT_OAUTH_GOOGLE_REDIRECT_URL` | empty | The site's address followed by `/auth/google`, the same as the authorised redirect URI at Google. |
-| `NUXT_MAIL_RESEND_KEY` | empty | With the two below: the site mails people about new wishes on lists they follow, and once a year before the holidays. Empty: it sends no mail and offers none. See [The site's own mails](#the-sites-own-mails). |
+| `NUXT_MAIL_RESEND_KEY` | empty | With the two below: the site mails people about new wishes on lists they follow, about new versions of Pakske if they ask for it, and once a year before the holidays. Empty: it sends no mail and offers none. See [The site's own mails](#the-sites-own-mails). |
 | `NUXT_MAIL_FROM` | empty | The sender of those mails, such as `Pakske <pakske@example.com>`, on a domain verified at Resend. |
 | `NUXT_MAIL_SITE_URL` | empty | The site's own address, which the links in the mails start with. |
 | `NUXT_BOL_CLIENT_ID` | empty | With the one below: a wish with a link to a product at bol.com gets its name, picture and price from bol.com's partner API. Empty: such a link gives a wish nothing, since bol.com turns the server away from its pages. |
@@ -96,7 +96,7 @@ With both settings on, a visitor the proxy says came over plain `http://` (its `
 
 ## The site's own mails
 
-A mail a day at most about new wishes on the lists someone follows, and a yearly reminder in the first half of November. They go through [Resend](https://resend.com), whose free plan takes 100 mails a day and 3,000 a month (December 2026). The mails for a password or an address stay with Firebase.
+A mail a day at most about new wishes on the lists someone follows, one about a new version for who follows the changelog, and a yearly reminder in the first half of November. They go through [Resend](https://resend.com), whose free plan takes 100 mails a day and 3,000 a month (December 2026). The mails for a password or an address stay with Firebase.
 
 1. Make an account at Resend and add your domain, with Ireland as its region. Resend lists the DNS records to add: they sit under `send` and `resend._domainkey`, so they leave the domain's own mail records alone.
 2. Leave open and click tracking off for the domain. The privacy page says the site doesn't track them.

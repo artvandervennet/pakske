@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ me: { email: string, confirmed: boolean, holidayMail: boolean, holidayMailWaits: boolean, follows: { token: string, title: string, owners: string[] }[] } }>()
+const props = defineProps<{ me: { email: string, confirmed: boolean, holidayMail: boolean, holidayMailWaits: boolean, changelogMail: boolean, follows: { token: string, title: string, owners: string[] }[] } }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const { t, locale } = useI18n()
@@ -7,9 +7,10 @@ const { parse } = useApiError()
 const names = useNames()
 
 const holiday = ref(props.me.holidayMail)
+const changelog = ref(props.me.changelogMail)
 // As they were when the page opened: a list switched off stays, so it can go back on.
 const follows = ref(props.me.follows.map(list => ({ ...list, on: true })))
-const waits = computed(() => !props.me.confirmed && (props.me.holidayMailWaits || follows.value.some(list => list.on)))
+const waits = computed(() => !props.me.confirmed && (props.me.holidayMailWaits || changelog.value || follows.value.some(list => list.on)))
 const busy = ref(false)
 const said = ref('')
 const problem = ref('')
@@ -39,6 +40,17 @@ function onHoliday(event: Event) {
     await $fetch('/api/me', { method: 'PATCH', body: { holidayMail: on, locale: locale.value } })
     holiday.value = on
     return t(on ? 'settings.holidayOn' : 'settings.holidayOff')
+  }, () => (input.checked = !on))
+}
+
+function onChangelog(event: Event) {
+  const input = event.target as HTMLInputElement
+  const on = input.checked
+  return change(async () => {
+    if (on) await $fetch('/api/changelog/follow', { method: 'PUT', body: { locale: locale.value } })
+    else await $fetch('/api/changelog/follow', { method: 'DELETE' })
+    changelog.value = on
+    return t(on ? 'settings.changelogOn' : 'settings.changelogOff')
   }, () => (input.checked = !on))
 }
 
@@ -78,6 +90,13 @@ const confirmAgain = () => change(async () => {
         {{ t('settings.holidayMail') }}
       </label>
       <p id="holiday-hint" class="switch-hint">{{ t('settings.holidayMailHint') }}</p>
+    </div>
+    <div class="switch-field">
+      <label class="switch">
+        <input type="checkbox" role="switch" :checked="changelog" :aria-busy="busy || undefined" aria-describedby="changelog-hint" @change="onChangelog">
+        {{ t('settings.changelogMail') }}
+      </label>
+      <p id="changelog-hint" class="switch-hint">{{ t('settings.changelogMailHint') }}</p>
     </div>
     <div class="mail-follows" role="group" aria-labelledby="follows-title">
       <h3 id="follows-title">{{ t('settings.followsTitle') }}</h3>

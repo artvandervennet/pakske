@@ -24,6 +24,9 @@ export const users = sqliteTable('users', {
   holidayMail: text('holiday_mail', { enum: ['off', 'on', 'before'] }).notNull().default('off'),
   // The day the last reminder went out (`2027-11-01`).
   holidayMailedOn: text('holiday_mailed_on'),
+  // The newest version someone knows of who wants a mail about each. NULL: they don't.
+  changelogMailedTo: text('changelog_mailed_to'),
+  changelogMailedOn: text('changelog_mailed_on'),
   createdAt: createdAt(),
 })
 

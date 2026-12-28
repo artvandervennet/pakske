@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     ...account,
     holidayMail: user.holidayMail !== 'off',
     holidayMailWaits: user.holidayMail === 'on' && !account.confirmed,
+    changelogMail: user.changelogMailedTo !== null,
     follows: followedLists(useDb(), user.id).map(({ token, title, owners }) => ({ token, title, owners })),
   }
 })

@@ -1,6 +1,8 @@
+import { entryHtml, entryText, releaseAnchor } from '../../shared/utils/changelog'
 import { formatPrice } from '../../shared/utils/price'
 import { SITE_LANGUAGES, pathIn } from '../../shared/utils/seo'
 import { xmlEscape } from '../../shared/utils/xml'
+import type { ChangelogNews } from './changelog-mail'
 import type { Digest } from './follows'
 import type { HolidayRecipient } from './holiday-mail'
 import type { AccountLocale } from './users'
@@ -30,6 +32,13 @@ const WORDS = {
     holidayButton: 'Naar mijn lijsten',
     holidayWhy: 'Je krijgt deze mail één keer per jaar omdat je een account hebt op Pakske.',
     holidayStop: 'Deze herinnering niet meer krijgen',
+    changelogSubject: (versions: string, n: number) => `Nieuw op Pakske: ${n === 1 ? 'versie' : 'versies'} ${versions}`,
+    changelogLead: 'Dit is er veranderd. De regels zelf zijn in het Engels.',
+    changelogFeatures: 'Nieuw',
+    changelogFixes: 'Hersteld',
+    changelogAll: 'Alle versies bekijken',
+    changelogWhy: 'Je krijgt deze mail omdat je de nieuwe versies van Pakske volgt. Hij komt hoogstens één keer per dag.',
+    changelogStop: 'Geen mails meer over nieuwe versies',
   },
   en: {
     hello: (name: string) => `Hi ${name},`,
@@ -48,6 +57,13 @@ const WORDS = {
     holidayButton: 'Go to my lists',
     holidayWhy: 'You get this email once a year because you have an account on Pakske.',
     holidayStop: 'Stop getting this reminder',
+    changelogSubject: (versions: string, n: number) => `New on Pakske: ${n === 1 ? 'version' : 'versions'} ${versions}`,
+    changelogLead: 'This is what changed.',
+    changelogFeatures: 'New',
+    changelogFixes: 'Fixed',
+    changelogAll: 'See every version',
+    changelogWhy: 'You get this email because you follow the new versions of Pakske. It comes once a day at most.',
+    changelogStop: 'No more emails about new versions',
   },
 } satisfies Record<AccountLocale, object>
 
@@ -152,5 +168,43 @@ export function holidayMail(user: Pick<HolidayRecipient, 'displayName' | 'locale
       unsubscribe: links.unsubscribe,
     }),
     text: `${hello}\n\n${words.holidayLead}\n\n${words.holidayTidy}\n\n${words.holidayButton}: ${page}\n\n--\n${words.holidayWhy}\n${words.holidayStop}: ${links.unsubscribe}\n`,
+  }
+}
+
+export function changelogMail(news: { user: Pick<ChangelogNews['user'], 'displayName' | 'locale'>, releases: ChangelogNews['releases'] }, links: MailLinks): MailText {
+  const { user: { locale, displayName }, releases } = news
+  const words = WORDS[locale]
+  const page = links.site + pathIn(prefixOf(locale), '/changelog')
+  const hello = words.hello(oneLine(displayName))
+  const subject = words.changelogSubject(names(releases.map(release => release.version), locale), releases.length)
+  const blocks = releases.map(release => ({
+    title: `Pakske ${release.version}`,
+    url: `${page}#${releaseAnchor(release.version)}`,
+    groups: [
+      { title: words.changelogFeatures, entries: release.features },
+      { title: words.changelogFixes, entries: release.fixes },
+      { title: '', entries: release.other },
+    ].filter(group => group.entries.length),
+  }))
+  return {
+    subject,
+    html: frame(locale, {
+      subject,
+      preview: words.changelogLead,
+      body: `<p style="margin:0 0 8px">${xmlEscape(hello)}</p>
+<p style="margin:0">${words.changelogLead}</p>
+${blocks.map(block => `<h2 style="margin:28px 0 4px;font-size:20px;line-height:1.3">${link(block.url, block.title)}</h2>
+${block.groups.map(group => `${group.title ? `<h3 style="margin:16px 0 4px;font-size:15px;color:${MUTED}">${group.title}</h3>\n` : ''}<ul lang="en" style="margin:0;padding:0 0 0 20px">
+${group.entries.map(entry => `<li style="margin:0 0 10px">${entryHtml(entry, `color:${ACCENT}`)}</li>`).join('\n')}
+</ul>`).join('\n')}`).join('\n')}
+<p style="margin:24px 0 0">${link(page, words.changelogAll)}</p>`,
+      why: words.changelogWhy,
+      stop: words.changelogStop,
+      unsubscribe: links.unsubscribe,
+    }),
+    text: `${hello}\n\n${words.changelogLead}\n\n${blocks.map(block => [
+      `${block.title}: ${block.url}`,
+      ...block.groups.flatMap(group => [...(group.title ? [group.title] : []), ...group.entries.map(entry => `- ${entryText(entry)}`)]),
+    ].join('\n')).join('\n\n')}\n\n--\n${words.changelogWhy}\n${words.changelogStop}: ${links.unsubscribe}\n`,
   }
 }

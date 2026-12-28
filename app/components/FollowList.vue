@@ -2,7 +2,7 @@
 import { toast } from '~/components/ui/toast-element'
 import type { ToastHandle, ToastOptions } from '~/components/ui/toast-element'
 
-const props = defineProps<{ token: string, following: boolean }>()
+const props = defineProps<{ url: string, following: boolean, words: { started: string, startedHint: string, stopped: string } }>()
 const waits = defineModel<boolean>('waits', { required: true })
 
 const { t, locale } = useI18n()
@@ -27,18 +27,17 @@ async function onPress(event: Event) {
   on.value = wanted
   busy.value = true
   said?.dismiss()
-  const url = `/api/lists/${props.token}/follow`
   try {
     if (wanted) {
-      const { confirmed } = await $fetch<{ confirmed: boolean }>(url, { method: 'PUT', body: { locale: locale.value } })
+      const { confirmed } = await $fetch<{ confirmed: boolean }>(props.url, { method: 'PUT', body: { locale: locale.value } })
       waits.value = !confirmed
       // Whoever has to confirm first reads that under the button, where it stays.
-      if (confirmed) say({ type: 'success', title: t('follow.started'), description: t('follow.startedHint') })
+      if (confirmed) say({ type: 'success', title: props.words.started, description: props.words.startedHint })
     }
     else {
-      await $fetch(url, { method: 'DELETE' })
+      await $fetch(props.url, { method: 'DELETE' })
       waits.value = false
-      say({ title: t('follow.stopped') })
+      say({ title: props.words.stopped })
     }
   }
   catch (error) {

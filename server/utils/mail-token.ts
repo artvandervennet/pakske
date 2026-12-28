@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-/** What an unsubscribe link stops: every mail about new wishes, or the yearly reminder. */
-export type MailKind = 'updates' | 'holiday'
+/** What an unsubscribe link stops: every mail about new wishes, the yearly reminder, or the mails about new versions. */
+export type MailKind = 'updates' | 'holiday' | 'changelog'
 
 export interface MailStop { userId: number, createdAt: number, kind: MailKind }
 
@@ -14,7 +14,7 @@ export function mailToken(stop: MailStop, secret: string): string {
 }
 
 export function readMailToken(token: string, secret: string): MailStop | null {
-  const found = /^((\d{1,15})-(\d{1,15})-(updates|holiday))\.([\w-]{43})$/.exec(token)
+  const found = /^((\d{1,15})-(\d{1,15})-(updates|holiday|changelog))\.([\w-]{43})$/.exec(token)
   if (!found) return null
   if (!timingSafeEqual(Buffer.from(found[5]!), Buffer.from(sign(found[1]!, secret)))) return null
   return { userId: Number(found[2]), createdAt: Number(found[3]), kind: found[4] as MailKind }

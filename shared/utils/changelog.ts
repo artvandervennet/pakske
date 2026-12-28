@@ -61,21 +61,35 @@ export type Inline = { kind: 'text' | 'code', text: string } | { kind: 'link', t
 
 export function inline(entry: string): Inline[] {
   const parts: Inline[] = []
-  const pattern = /`([^`]+)`|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)])/g
+  const pattern = /`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s<>"()]+)\)|(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)])/g
   let from = 0
   for (const match of entry.matchAll(pattern)) {
     if (match.index > from) parts.push({ kind: 'text', text: entry.slice(from, match.index) })
     if (match[1] !== undefined) parts.push({ kind: 'code', text: match[1] })
-    else parts.push({ kind: 'link', text: match[2]!, href: match[2]! })
+    else if (match[2] !== undefined) parts.push({ kind: 'link', text: match[2], href: match[3]! })
+    else parts.push({ kind: 'link', text: match[4]!, href: match[4]! })
     from = match.index + match[0].length
   }
   if (from < entry.length) parts.push({ kind: 'text', text: entry.slice(from) })
   return parts
 }
 
-const html = (entry: string) => inline(entry).map((part) => {
+/** By number and not by place in the file, so a site set back to an older version finds nothing new. */
+export function releasesAfter(releases: Release[], version: string): Release[] {
+  const parts = (of: string) => of.split('.').map(Number)
+  const from = parts(version)
+  return releases.filter((release) => {
+    const own = parts(release.version)
+    const at = own.findIndex((part, index) => part !== from[index])
+    return at !== -1 && own[at]! > from[at]!
+  })
+}
+
+export const entryText = (entry: string) => inline(entry).map(part => part.kind === 'link' && part.text !== part.href ? `${part.text} (${part.href})` : part.text).join('')
+
+export const entryHtml = (entry: string, linkStyle = '') => inline(entry).map((part) => {
   if (part.kind === 'code') return `<code>${xmlEscape(part.text)}</code>`
-  if (part.kind === 'link') return `<a href="${xmlEscape(part.href)}">${xmlEscape(part.text)}</a>`
+  if (part.kind === 'link') return `<a href="${xmlEscape(part.href)}"${linkStyle && ` style="${linkStyle}"`}>${xmlEscape(part.text)}</a>`
   return xmlEscape(part.text)
 }).join('')
 
@@ -93,7 +107,7 @@ export function changelogFeedXml(releases: Release[], origin: string, locale: Lo
   const words = WORDS[locale]
   const page = origin + pathIn(language.prefix, '/changelog')
   const list = (title: string, entries: string[]) =>
-    entries.length ? `<h3>${title}</h3><ul>${entries.map(entry => `<li>${html(entry)}</li>`).join('')}</ul>` : ''
+    entries.length ? `<h3>${title}</h3><ul>${entries.map(entry => `<li>${entryHtml(entry)}</li>`).join('')}</ul>` : ''
   return rssXml({
     title: words.title,
     link: page,
@@ -107,7 +121,7 @@ export function changelogFeedXml(releases: Release[], origin: string, locale: Lo
       // Noon, so the day is the same wherever the reader is.
       date: new Date(`${release.date}T12:00:00Z`),
       html: list(words.features, release.features) + list(words.fixes, release.fixes)
-        + (release.other.length ? `<ul>${release.other.map(entry => `<li>${html(entry)}</li>`).join('')}</ul>` : ''),
+        + (release.other.length ? `<ul>${release.other.map(entry => `<li>${entryHtml(entry)}</li>`).join('')}</ul>` : ''),
     })),
   })
 }
