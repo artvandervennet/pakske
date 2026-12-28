@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+
+### Minor Changes
+
+- 0a71b85: A linked wish that one of you got is now “Gekregen” on both lists, with the same giver and days. What one of you changes there changes for the other too.
+- 0a71b85: When a wish you ticked is taken off the list, you get a notice. Other wishes that are removed stay quiet, as before. A notice is in one email at most, and none of the notices from before this version are mailed.
+- 0a71b85: Get a notice a month before the last day to use something you got, such as a gift voucher. It leads to the gift under “Gekregen”, and goes away when you mark it as used. If you haven't read it by the evening, it is in your evening mail too.
+
 ## 1.12.0
 
 ### Minor Changes
