@@ -830,6 +830,7 @@
   "settings": {
     "title": "Instellingen",
     "change": "Wijzigen",
+    "changeName": "Naam wijzigen",
     "noticesTitle": "Meldingen",
     "preferencesTitle": "Voorkeuren",
     "accountTitle": "Je account",
@@ -857,7 +858,6 @@
     "emailSent": "Er is een mail onderweg naar {email}. Klik op de link erin om het te bevestigen.",
     "emailTaken": "Er bestaat al een account met dit e-mailadres. Kies een ander adres.",
     "passwordTitle": "Wachtwoord",
-    "passwordIntro": "Je blijft ingelogd.",
     "currentPassword": "Huidig wachtwoord",
     "newPassword": "Nieuw wachtwoord",
     "changePassword": "Wachtwoord wijzigen",

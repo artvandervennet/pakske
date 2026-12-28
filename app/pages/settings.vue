@@ -19,8 +19,9 @@ const hasPassword = computed(() => me.value?.hasPassword !== false)
 const displayName = ref(me.value?.displayName ?? '')
 
 const nameChanges = useChanges(refreshMe)
-const nameFold = useTemplateRef('nameFold')
-const passwordFold = useTemplateRef('passwordFold')
+const nameDialog = useTemplateRef('nameDialog')
+const passwordDialog = useTemplateRef('passwordDialog')
+const googleDialog = useTemplateRef('googleDialog')
 const profileForm = ref<HTMLFormElement>()
 const profileMessage = ref('')
 const profileErrors = ref<Record<string, string>>({})
@@ -33,7 +34,7 @@ async function saveName() {
     value => $fetch('/api/me', { method: 'PATCH', body: { displayName: value } }))
   if (failure === null) {
     await refreshSession()
-    nameFold.value?.close()
+    nameDialog.value?.close()
     toast.show({ type: 'success', title: t('settings.saved') })
     return
   }
@@ -42,6 +43,12 @@ async function saveName() {
   profileErrors.value = parsed.fields
   await nextTick()
   profileForm.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
+function openName() {
+  displayName.value = me.value?.displayName ?? ''
+  profileMessage.value = ''
+  profileErrors.value = {}
 }
 
 const newEmail = ref('')
@@ -68,6 +75,15 @@ const emailChange = useForm(async () => {
   emailSent.value = t('settings.emailSent', { email })
 })
 
+function openEmail() {
+  newEmail.value = ''
+  emailPassword.value = ''
+  emailSent.value = ''
+  emailTaken.value = false
+  emailChange.message.value = ''
+  emailChange.errors.value = {}
+}
+
 const currentPassword = ref('')
 const newPassword = ref('')
 
@@ -75,7 +91,7 @@ const password = useForm(async () => {
   await $fetch('/api/me/password', { method: 'PUT', body: { currentPassword: currentPassword.value, newPassword: newPassword.value } })
   currentPassword.value = ''
   newPassword.value = ''
-  passwordFold.value?.close()
+  passwordDialog.value?.close()
   toast.show({ type: 'success', title: t('settings.passwordSaved') })
 })
 
@@ -86,20 +102,34 @@ const passwordMail = useForm(async () => {
   mailSent.value = t('settings.passwordMailSent', { email: me.value?.email ?? '' })
 })
 
+function openPassword() {
+  currentPassword.value = ''
+  newPassword.value = ''
+  mailSent.value = ''
+  for (const form of [password, passwordMail]) {
+    form.message.value = ''
+    form.errors.value = {}
+  }
+}
+
 const googleBack = route.query.google
-const googleSaved = ref(googleBack === 'linked' ? t('settings.googleLinked') : '')
 const googleMessage = ref(typeof googleBack === 'string' && googleBack !== 'linked' && te(`errors.${googleBack}`) ? t(`errors.${googleBack}`) : '')
 const unlinking = ref(false)
+// Back from Google: what went wrong is told where another try starts.
+onMounted(() => {
+  if (googleBack === 'linked') toast.show({ type: 'success', title: t('settings.googleLinked') })
+  else if (googleMessage.value) googleDialog.value?.show()
+})
 
 async function unlinkGoogle() {
   if (unlinking.value) return
   unlinking.value = true
-  googleSaved.value = ''
   googleMessage.value = ''
   try {
     await $fetch('/api/me/google', { method: 'DELETE' })
     await refreshMe()
-    googleSaved.value = t('settings.googleUnlinked')
+    googleDialog.value?.close()
+    toast.show({ type: 'success', title: t('settings.googleUnlinked') })
   }
   catch (error) {
     googleMessage.value = parse(error).message
@@ -205,94 +235,93 @@ function openDelete() {
         <div class="section-body settings-body">
           <ProfilePicture v-if="me" :person="me" @changed="refreshMe()" />
           <ul class="rows">
-            <SettingFold ref="nameFold" :label="t('settings.displayName')" :value="me?.displayName">
-            <form :ref="profile.form" class="form" method="post" novalidate :aria-label="t('settings.displayName')" @submit.prevent="profile.run">
-              <p v-if="profile.message.value" class="form-message" role="alert">{{ profile.message.value }}</p>
-              <FormField id="name" v-slot="field" :label="t('settings.displayName')" :error="profile.errors.value.displayName">
-                <input
-                  id="name"
-                  v-model="displayName"
-                  name="name"
-                  type="text"
-                  autocomplete="name"
-                  maxlength="60"
-                  required
-                  :aria-describedby="field.describedBy"
-                  :aria-invalid="field.invalid"
-                >
-              </FormField>
-              <div class="actions">
-                <artui-button>
-                  <button type="submit">{{ t('settings.save') }}</button>
-                </artui-button>
+            <SettingDialog ref="nameDialog" :title="t('settings.changeName')" :label="t('settings.displayName')" :value="me?.displayName" @opening="openName">
+              <form :ref="profile.form" class="form" method="post" novalidate :aria-label="t('settings.displayName')" @submit.prevent="profile.run">
+                <p v-if="profile.message.value" class="form-message" role="alert">{{ profile.message.value }}</p>
+                <FormField id="name" v-slot="field" :label="t('settings.displayName')" :error="profile.errors.value.displayName">
+                  <input
+                    id="name"
+                    v-model="displayName"
+                    name="name"
+                    type="text"
+                    autocomplete="name"
+                    maxlength="60"
+                    required
+                    :aria-describedby="field.describedBy"
+                    :aria-invalid="field.invalid"
+                  >
+                </FormField>
+                <div class="actions">
+                  <artui-button>
+                    <button type="submit">{{ t('settings.save') }}</button>
+                  </artui-button>
+                </div>
+              </form>
+            </SettingDialog>
+            <SettingDialog :title="t('settings.changeEmail')" :label="t('settings.email')" :value="me?.email" @opening="openEmail">
+              <form :ref="emailChange.form" class="form" method="post" novalidate :aria-label="t('settings.email')" @submit.prevent="emailChange.run">
+                <p v-if="emailChange.message.value" class="form-message" role="alert">{{ emailTaken ? t('settings.emailTaken') : emailChange.message.value }}</p>
+                <input v-if="hasPassword" type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
+                <FormField id="new-email" v-slot="field" :label="t('settings.newEmail')" :hint="t('settings.newEmailHint')" :error="emailChange.errors.value.email">
+                  <input
+                    id="new-email"
+                    v-model="newEmail"
+                    name="new-email"
+                    type="email"
+                    autocomplete="email"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="254"
+                    required
+                    :aria-describedby="field.describedBy"
+                    :aria-invalid="field.invalid"
+                  >
+                </FormField>
+                <PasswordField v-if="hasPassword" id="email-current-password" v-model="emailPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="emailChange.errors.value.currentPassword" />
+                <div class="actions">
+                  <artui-button>
+                    <button type="submit" :aria-disabled="emailChange.pending.value || undefined">{{ t('settings.changeEmail') }}</button>
+                  </artui-button>
+                </div>
+                <p class="form-message" role="status">{{ emailSent }}</p>
+              </form>
+            </SettingDialog>
+            <SettingDialog ref="passwordDialog" :title="t(hasPassword ? 'settings.changePassword' : 'settings.passwordTitle')" :label="t('settings.passwordTitle')" :value="t(hasPassword ? 'settings.passwordYes' : 'settings.passwordNo')" @opening="openPassword">
+              <p v-if="!hasPassword">{{ t('settings.passwordSetIntro') }}</p>
+              <form v-if="hasPassword" :ref="password.form" class="form" method="post" novalidate :aria-label="t('settings.passwordTitle')" @submit.prevent="password.run">
+                <p v-if="password.message.value" class="form-message" role="alert">{{ password.message.value }}</p>
+                <input type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
+                <PasswordField id="current-password" v-model="currentPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="password.errors.value.currentPassword" />
+                <PasswordField id="new-password" v-model="newPassword" :label="t('settings.newPassword')" :hint="t('auth.passwordHint')" autocomplete="new-password" :minlength="8" :error="password.errors.value.newPassword" />
+                <div class="actions">
+                  <artui-button>
+                    <button type="submit" :aria-disabled="password.pending.value || undefined">{{ t('settings.changePassword') }}</button>
+                  </artui-button>
+                  <NuxtLink class="actions-link" :to="localePath('/forgot')">{{ t('auth.forgotLink') }}</NuxtLink>
+                </div>
+              </form>
+              <form v-else :ref="passwordMail.form" class="form" method="post" novalidate :aria-label="t('settings.passwordTitle')" @submit.prevent="passwordMail.run">
+                <p v-if="passwordMail.message.value" class="form-message" role="alert">{{ passwordMail.message.value }}</p>
+                <div class="actions">
+                  <artui-button>
+                    <button type="submit" :aria-disabled="passwordMail.pending.value || undefined">{{ t('settings.passwordMail') }}</button>
+                  </artui-button>
+                </div>
+                <p class="form-message" role="status">{{ mailSent }}</p>
+              </form>
+            </SettingDialog>
+            <SettingDialog v-if="options?.google || me?.google" ref="googleDialog" :title="t('settings.googleTitle')" :label="t('settings.googleTitle')" :value="t(me?.google ? 'settings.googleYes' : 'settings.googleNo')" @opening="googleMessage = ''">
+              <div class="google-settings">
+                <p v-if="googleMessage" class="form-message" role="alert">{{ googleMessage }}</p>
+                <template v-if="me?.google">
+                  <p>{{ t('settings.googleOn') }}</p>
+                  <artui-button v-if="me.hasPassword">
+                    <button data-variant="secondary" type="button" :aria-disabled="unlinking || undefined" @click="unlinkGoogle">{{ t('settings.googleUnlink') }}</button>
+                  </artui-button>
+                </template>
+                <GoogleLogin v-else :from="route.path" link :label="t('settings.googleLink')" />
               </div>
-            </form>
-            </SettingFold>
-            <SettingFold :label="t('settings.email')" :value="me?.email">
-            <form :ref="emailChange.form" class="form" method="post" novalidate :aria-label="t('settings.email')" @submit.prevent="emailChange.run">
-              <p v-if="emailChange.message.value" class="form-message" role="alert">{{ emailTaken ? t('settings.emailTaken') : emailChange.message.value }}</p>
-              <input v-if="hasPassword" type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
-              <FormField id="new-email" v-slot="field" :label="t('settings.newEmail')" :hint="t('settings.newEmailHint')" :error="emailChange.errors.value.email">
-                <input
-                  id="new-email"
-                  v-model="newEmail"
-                  name="new-email"
-                  type="email"
-                  autocomplete="email"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  maxlength="254"
-                  required
-                  :aria-describedby="field.describedBy"
-                  :aria-invalid="field.invalid"
-                >
-              </FormField>
-              <PasswordField v-if="hasPassword" id="email-current-password" v-model="emailPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="emailChange.errors.value.currentPassword" />
-              <div class="actions">
-                <artui-button>
-                  <button type="submit" :aria-disabled="emailChange.pending.value || undefined">{{ t('settings.changeEmail') }}</button>
-                </artui-button>
-              </div>
-              <p class="form-message" role="status">{{ emailSent }}</p>
-            </form>
-            </SettingFold>
-            <SettingFold ref="passwordFold" :label="t('settings.passwordTitle')" :value="t(hasPassword ? 'settings.passwordYes' : 'settings.passwordNo')">
-              <p class="setting-hint">{{ hasPassword ? t('settings.passwordIntro') : t('settings.passwordSetIntro') }}</p>
-            <form v-if="hasPassword" :ref="password.form" class="form" method="post" novalidate :aria-label="t('settings.passwordTitle')" @submit.prevent="password.run">
-              <p v-if="password.message.value" class="form-message" role="alert">{{ password.message.value }}</p>
-              <input type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
-              <PasswordField id="current-password" v-model="currentPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="password.errors.value.currentPassword" />
-              <PasswordField id="new-password" v-model="newPassword" :label="t('settings.newPassword')" :hint="t('auth.passwordHint')" autocomplete="new-password" :minlength="8" :error="password.errors.value.newPassword" />
-              <div class="actions">
-                <artui-button>
-                  <button type="submit" :aria-disabled="password.pending.value || undefined">{{ t('settings.changePassword') }}</button>
-                </artui-button>
-                <NuxtLink class="actions-link" :to="localePath('/forgot')">{{ t('auth.forgotLink') }}</NuxtLink>
-              </div>
-            </form>
-            <form v-else :ref="passwordMail.form" class="form" method="post" novalidate :aria-label="t('settings.passwordTitle')" @submit.prevent="passwordMail.run">
-              <p v-if="passwordMail.message.value" class="form-message" role="alert">{{ passwordMail.message.value }}</p>
-              <div class="actions">
-                <artui-button>
-                  <button type="submit" :aria-disabled="passwordMail.pending.value || undefined">{{ t('settings.passwordMail') }}</button>
-                </artui-button>
-              </div>
-              <p class="form-message" role="status">{{ mailSent }}</p>
-            </form>
-            </SettingFold>
-            <SettingFold v-if="options?.google || me?.google" :label="t('settings.googleTitle')" :value="t(me?.google ? 'settings.googleYes' : 'settings.googleNo')" :open="!!(googleSaved || googleMessage)">
-            <div class="google-settings">
-              <p v-if="googleMessage" class="form-message" role="alert">{{ googleMessage }}</p>
-              <template v-if="me?.google">
-                <p>{{ t('settings.googleOn') }}</p>
-                <artui-button v-if="me.hasPassword">
-                  <button data-variant="secondary" type="button" :aria-disabled="unlinking || undefined" @click="unlinkGoogle">{{ t('settings.googleUnlink') }}</button>
-                </artui-button>
-              </template>
-              <GoogleLogin v-else :from="route.path" link :label="t('settings.googleLink')" />
-              <p class="form-message" role="status">{{ googleSaved }}</p>
-            </div>
-            </SettingFold>
+            </SettingDialog>
           </ul>
         </div>
       </div>

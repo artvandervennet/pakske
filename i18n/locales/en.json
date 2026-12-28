@@ -830,6 +830,7 @@
   "settings": {
     "title": "Settings",
     "change": "Change",
+    "changeName": "Change name",
     "noticesTitle": "Notices",
     "preferencesTitle": "Preferences",
     "accountTitle": "Your account",
@@ -857,7 +858,6 @@
     "emailSent": "An email is on its way to {email}. Click the link in it to confirm.",
     "emailTaken": "An account with this email address already exists. Choose another address.",
     "passwordTitle": "Password",
-    "passwordIntro": "You stay logged in.",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "changePassword": "Change password",
