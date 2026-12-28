@@ -25,14 +25,9 @@ export function tickCeiling(wish: WishView): number | null {
 }
 
 /** Nothing of it is left to give, so its name is crossed out. An owner only by their own ticks: anything else would tell them what buyers did. */
-/**
- * All that was asked for is in, as this viewer sees it: an owner of the wish on any list that
- * shows it, and whoever ticked it, the only other person who still sees it.
- */
+/** All that was asked for is in. Only an owner of the wish sees that, and only on a list of their own. */
 export function isAllGot(wish: WishView): boolean {
-  if (wish.quantity === null) return false
-  if (wish.role === 'owner') return wish.mine >= wish.quantity
-  return wish.role === 'buyer' && !wish.removed && wish.received >= wish.quantity
+  return wish.role === 'owner' && wish.quantity !== null && wish.mine >= wish.quantity
 }
 
 export function isCheckedOff(wish: WishView): boolean {

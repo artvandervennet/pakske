@@ -164,8 +164,9 @@ function buyerWishes(
   return rows.flatMap(({ wish: row, section, removed }) => {
     const wishPurchases = bought.filter(p => p.wishId === row.id)
     const own = wishPurchases.find(p => p.userId === viewerId)
-    // Whoever ticked it goes on seeing it: they may have the gift at home.
-    if ((removed || gone.has(row.id)) && !own) return []
+    // What its owner has is the owner's alone, also for whoever gave it. A wish that was only
+    // taken off stays for whoever ticked it: they may have the gift at home.
+    if (gone.has(row.id) || (removed && !own)) return []
     return [{
       ...toPublicWish(row),
       role: 'buyer',
@@ -239,7 +240,11 @@ export function getListView(db: Db, token: string, viewerId: number | null): Lis
   const alsoOn = (wishId: number) => listsNamed(joint(wishId), listOwnerIds).map(list => list.title)
 
   const byId = new Map<number, WishView>()
-  for (const wish of ownerWishes(db, owned, viewerId, listOwnerIds, joint, sharedWith)) byId.set(wish.id, wish)
+  for (const wish of ownerWishes(db, owned, viewerId, listOwnerIds, joint, sharedWith)) {
+    // What was got shows on a list of one's own alone: on someone else's list a joint wish that is in is gone.
+    if (!viewerOwnsList && wish.quantity !== null && wish.mine >= wish.quantity) continue
+    byId.set(wish.id, wish)
+  }
   for (const wish of buyerWishes(db, forBuyers, viewerId, sharedWith, alsoOn)) byId.set(wish.id, wish)
   return { ...view, wishes: rows.flatMap(row => byId.get(row.wish.id) ?? []) }
 }

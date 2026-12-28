@@ -525,16 +525,16 @@ const blocks = computed(() => editing.value || edit.orderPending.value
   ? blocksInSequence(order.value, wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
 
-// What was got stands in a folded group at the end, on the owners' own list and on any other
-// list that shows it, but not while they change the order.
+// What the owner got stands in a folded group at the end, but not while they change the order.
+// Someone else's list never has that group: there a joint wish that is in is left out.
 // A wish goes there once its check has landed and its row is closed, so nothing disappears from
 // under the hand; the same goes for the way back.
-const isGot = isAllGot
+const isGot = (wish: WishView) => list.value.viewerOwnsList && isAllGot(wish)
 const filed = reactive(new Set(wishes.value.filter(isGot).map(wish => wish.id)))
 const toFile = computed(() => wishes.value.filter(wish => isGot(wish) && !filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
 const toReturn = computed(() => wishes.value.filter(wish => !isGot(wish) && filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
 // A gift that is taken off stays drawn until its row and what it goes back to can move as one.
-const gifts = computed(() => gotGifts(wishes.value))
+const gifts = computed(() => (list.value.viewerOwnsList ? gotGifts(wishes.value) : []))
 const listed = shallowRef(gifts.value)
 const takenOff = computed(() => listed.value.filter(({ gift }) => !gifts.value.some(one => one.gift.id === gift.id)))
 const shownGifts = computed(() => {

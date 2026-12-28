@@ -117,7 +117,7 @@ describe('checking off a wish of your own', () => {
     expect(codeOf(() => markReceived(db, token, wish.id, mom.id, 1))).toBe('not_found')
   })
 
-  it('takes it off the list for others, but not for whoever ticked it, and nobody buys it as well', () => {
+  it('takes it off the list for everyone else, whoever ticked it included, and nobody buys it as well', () => {
     const { db, art, token, wish, mom, sis, give, check } = setup()
     const seen = (viewer: { id: number } | null) => wishIn(getListView(db, token, viewer && viewer.id), wish.id)
     give(mom)
@@ -126,10 +126,8 @@ describe('checking off a wish of your own', () => {
     expect(seen(null)).toBeUndefined()
     expect(seen(sis)).toBeUndefined()
     expect(getListFeed(db, token)!.wishes).toEqual([])
-    expect(seen(mom)).toMatchObject({ bought: 1, received: 1, mine: 1, removed: false })
-    expect(seen(art)).toMatchObject({ role: 'owner', mine: 1 })
-    removePurchase(db, token, wish.id, mom.id)
     expect(seen(mom)).toBeUndefined()
+    expect(seen(art)).toMatchObject({ role: 'owner', mine: 1 })
     expect(codeOf(() => give(sis))).toBe('quantity_exceeded')
   })
 
@@ -160,14 +158,13 @@ describe('checking off a wish of your own', () => {
 })
 
 describe('what goes under "Gekregen" on a list', () => {
-  it('is what an owner of the wish got on any list, and what the owner has for whoever ticked it', () => {
+  it('is what an owner of the wish got on any list, and nothing for anyone else', () => {
     const wish = (role: 'owner' | 'buyer' | 'anon', more: object) => ({ role, quantity: 1, mine: 0, bought: 0, received: 0, removed: false, ...more }) as unknown as WishView
     expect(isAllGot(wish('owner', { mine: 1 }))).toBe(true)
     expect(isAllGot(wish('owner', { mine: 1, quantity: 2 }))).toBe(false)
     expect(isAllGot(wish('owner', { mine: 5, quantity: null }))).toBe(false)
-    expect(isAllGot(wish('buyer', { received: 1, mine: 1 }))).toBe(true)
+    expect(isAllGot(wish('buyer', { received: 1, mine: 1 }))).toBe(false)
     expect(isAllGot(wish('buyer', { bought: 1, mine: 1 })), 'ticked is not got').toBe(false)
-    expect(isAllGot(wish('buyer', { received: 1, removed: true }))).toBe(false)
     expect(isAllGot(wish('anon', { received: 1 }))).toBe(false)
   })
 })
@@ -380,6 +377,18 @@ describe('a day to give it on', () => {
     expect(got()).toEqual([['Mom', 1, '2026-12-20']])
     expect(got(sis.id)).toEqual([['Mom', 1, '2026-12-20']])
     expect(got(mom.id)).toEqual([])
+  })
+
+  it('shows a joint wish that is in on a list of one\'s own, never on the other owner\'s list', () => {
+    const { db, art, token, wish, sis, check } = setup()
+    const theirs = addList(db, sis.id)
+    linkWish(db, sis.id, token, wish.id, { list: theirs })
+    expect(wishIn(getListView(db, token, sis.id), wish.id)).toMatchObject({ role: 'owner', mine: 0 })
+    check(1)
+    expect(wishIn(getListView(db, token, sis.id), wish.id)).toBeUndefined()
+    expect(wishIn(getListView(db, theirs, sis.id), wish.id)).toMatchObject({ role: 'owner', mine: 1 })
+    expect(wishIn(getListView(db, theirs, art.id), wish.id)).toBeUndefined()
+    expect(wishIn(getListView(db, token, art.id), wish.id)).toMatchObject({ role: 'owner', mine: 1 })
   })
 
   it('is on the giver\'s own page, and given counts as bought', () => {
