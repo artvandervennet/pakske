@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { WishView } from '#shared/schemas/list'
 import type { WishTickState } from '~/composables/useWishTick'
+import { toast } from '~/components/ui/toast-element'
+import type { ToastHandle } from '~/components/ui/toast-element'
 
 const props = defineProps<{ wish: WishView, tick: WishTickState }>()
 
@@ -12,14 +14,19 @@ const own = computed(() => props.wish.role === 'owner')
 const splash = computed(() => own.value && (motion.value === 'on' || motion.value === 'up')
   && isCheckedOff({ ...props.wish, mine: props.tick.mine } as WishView))
 
-// The number an owner got stands in the row's line: in here it would read as how many they want.
+// An owner's own wish that more is wanted of has a plus and no box: a box would be ticked and
+// then empty again. Each one that is in is a row under "Gekregen".
 const full = computed(() => !props.tick.raisable && props.tick.mine > 0)
 
 const root = useTemplateRef<HTMLElement>('root')
 const { motion, was, mark: move, still, onAnimationDone } = useTickMotion(() => root.value)
 const mark = (before: number) => move(before, props.tick.mine)
 
-watch(() => props.tick.rollbacks, still)
+let said: ToastHandle | null = null
+watch(() => props.tick.rollbacks, () => {
+  still()
+  said?.dismiss()
+})
 
 // The box shows the tick's number, which mostly changes at the press itself: then the browser's
 // own toggle is that change. When it doesn't (before hydration, nothing left to take, or an
@@ -35,7 +42,17 @@ async function onBox(event: Event) {
 
 async function onCount() {
   const before = props.tick.mine
-  if (await props.tick.more()) mark(before)
+  if (!(await props.tick.more())) return
+  mark(before)
+  if (!own.value) return
+  said?.dismiss()
+  said = toast.show({
+    type: 'success',
+    title: t('tick.ownAdded', { title: props.wish.title }),
+    description: t('tick.ownAddedHint', { n: props.tick.mine }),
+    // The last one takes the row along to "Gekregen", where unchecking it does the same.
+    ...(props.tick.raisable ? { action: { label: t('undo.action'), onAction: () => void props.tick.less() } } : {}),
+  })
 }
 </script>
 
@@ -71,7 +88,7 @@ async function onCount() {
         :aria-describedby="tick.describedBy ? `${countId} ${tick.describedBy}` : countId"
         @click="onCount"
       >
-        <span v-if="own" class="tick-more-box" aria-hidden="true"><AppIcon name="check" /></span>
+        <span v-if="own" class="tick-more-box" aria-hidden="true"><AppIcon name="plus" /><AppIcon name="check" /></span>
         <span v-else class="tick-count-number" aria-hidden="true">
           <span :key="tick.mine" class="tick-count-figure" :data-was="motion ? was : undefined">{{ tick.mine }}</span>
         </span>

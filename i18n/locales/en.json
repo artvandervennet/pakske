@@ -321,9 +321,6 @@
     "withSecret": "with {names}, in secret",
     "alsoOn": "also on {names}",
     "yoursFrom": "Received from {names} | {n} received, from {names}",
-    "yoursSoFar": "{n} received so far",
-    "yoursPart": "{n} of {quantity} received",
-    "yoursPartFrom": "{n} of {quantity} received, from {names}",
     "received": "Already received | {n} already received"
   },
   "budget": {
@@ -530,6 +527,8 @@
     "goneFromList": "“{title}” no longer exists and is off the list.",
     "ownMore": "Got one more of {title}",
     "ownLess": "Got one fewer of {title}",
+    "ownAdded": "“{title}” is under Received",
+    "ownAddedHint": "You have {n} now.",
     "received": "They already got this."
   },
   "ideas": {
@@ -1322,6 +1321,7 @@
     "more": "One more from this person",
     "count": "{n} present | {n} presents",
     "box": "Received: {title}",
+    "takeOne": "Take one {title} off Received",
     "receivedOn": "When did you get it?",
     "useBy": "Use it by",
     "save": "Save",

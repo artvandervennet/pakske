@@ -321,9 +321,6 @@
     "withSecret": "met {names}, in het geheim",
     "alsoOn": "ook op {names}",
     "yoursFrom": "Gekregen van {names} | {n} gekregen, van {names}",
-    "yoursSoFar": "al {n} gekregen",
-    "yoursPart": "{n} van de {quantity} gekregen",
-    "yoursPartFrom": "{n} van de {quantity} gekregen, van {names}",
     "received": "Al gekregen | Al {n} gekregen"
   },
   "budget": {
@@ -530,6 +527,8 @@
     "goneFromList": "“{title}” bestaat niet meer en staat niet meer op de lijst.",
     "ownMore": "Nog een {title} gekregen",
     "ownLess": "Eén {title} minder gekregen",
+    "ownAdded": "“{title}” staat bij Gekregen",
+    "ownAddedHint": "Je kreeg er nu {n}.",
     "received": "Dit is al gekregen."
   },
   "ideas": {
@@ -1322,6 +1321,7 @@
     "more": "Eén meer van deze persoon",
     "count": "{n} cadeau | {n} cadeaus",
     "box": "Gekregen: {title}",
+    "takeOne": "Eén {title} weghalen uit Gekregen",
     "receivedOn": "Wanneer gekregen?",
     "useBy": "Te gebruiken tot en met",
     "save": "Bewaren",

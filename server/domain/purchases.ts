@@ -8,7 +8,7 @@ import { listOwners, lists, listWishes, purchases, users, wishOwners, wishes } f
 import { DomainError } from './errors'
 import { listsOnPageOf } from './lists-on-page'
 import { ownedWishOnList, ownsWish, wishOnList } from './placement'
-import { assertReceivedRoom, insertReceived, isOpen, lowerReceived, receivedCounts, receivedRows, receiveGiven } from './received'
+import { insertEach, isOpen, lowerReceived, receivedCounts, receivedRows, receiveGiven } from './received'
 import { drewAnOwnerOf } from './santa'
 
 /**
@@ -134,13 +134,7 @@ export function markReceived(db: Db, token: string, wishId: number, userId: numb
     if (quantity <= have) return lowerReceived(tx, [...rows.filter(isOpen), ...rows.filter(row => !isOpen(row))], have - quantity)
     // The wish's own number and nothing else, so the refusal says nothing about buyers.
     if (wish.quantity !== null && quantity > wish.quantity) throw new DomainError('quantity_exceeded')
-    assertReceivedRoom(tx, userId)
-
-    // Presses on the same day are one gift until something is written with it.
-    const open = rows.filter(row => row.receivedOn === today && isOpen(row))
-    const opened = open.reduce((sum, row) => sum + row.quantity, 0)
-    lowerReceived(tx, open, opened)
-    const left = quantity - have + opened
+    const added = { userId, wishId, title: wish.title, receivedOn: today }
 
     // Of a wish asked for more than once or without a limit the ticks are not even read: a name
     // on the first one would tell what is still to come.
@@ -149,10 +143,10 @@ export function markReceived(db: Db, token: string, wishId: number, userId: numb
         .where(and(eq(purchases.wishId, wishId), ne(purchases.userId, userId))).all()
         .filter(row => row.giveOn === null || row.giveOn <= today)
       if (givers.length === 1) {
-        return insertReceived(tx, { userId, wishId, title: wish.title, quantity: left, receivedOn: today, fromUserId: givers[0]!.userId })
+        return insertEach(tx, { ...added, fromUserId: givers[0]!.userId }, 1)
       }
     }
-    insertReceived(tx, { userId, wishId, title: wish.title, quantity: left, receivedOn: today })
+    insertEach(tx, added, quantity - have)
   }, { behavior: 'immediate' })
 }
 
