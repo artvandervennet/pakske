@@ -467,6 +467,7 @@
     "title": "Wie geeft dit?",
     "titleOthers": "Wie geeft er nog?",
     "nobody": "Nog niemand geeft dit.",
+    "nobodyElse": "Nog niemand anders geeft dit.",
     "you": "Jij",
     "gives": "{name} geeft er {n}",
     "givesThis": "{name} geeft dit",
@@ -524,6 +525,7 @@
   },
   "notes": {
     "titleOthers": "Notities voor de andere gevers",
+    "forOthers": "Voor de andere gevers",
     "write": "Notitie schrijven",
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",

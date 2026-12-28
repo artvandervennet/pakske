@@ -14,6 +14,7 @@ const fieldId = computed(() => `note-${props.wish.id}`)
 const hint = computed(() => props.hiddenFrom.length
   ? t('notes.hint', { names: names(props.hiddenFrom) }, props.hiddenFrom.length)
   : undefined)
+const emptyHint = computed(() => [t('notes.forOthers'), hint.value].filter(Boolean).join(' · '))
 
 const changes = injectListChanges()
 const refusal = ref<{ reason: string, onField: boolean } | null>(null)
@@ -79,7 +80,8 @@ async function remove(id: string, from: HTMLElement) {
 
 <template>
   <div ref="root" class="wish-notes">
-    <div class="wish-notes-head">
+    <!-- Without notes the button says it all, so the heading is only there to be heard. -->
+    <div class="wish-notes-head" :class="{ 'visually-hidden': !wish.notes.length && !writing }">
       <h4 :id="`${fieldId}-title`" class="wish-label">{{ t('notes.titleOthers') }}</h4>
       <p v-if="hint" :id="`${fieldId}-seen`" class="give-row-hint">{{ hint }}</p>
     </div>
@@ -128,8 +130,9 @@ async function remove(id: string, from: HTMLElement) {
       </li>
     </ul>
 
-    <button v-if="!writing" ref="writeButton" type="button" class="word-button" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write">
-      <AppIcon name="plus" />{{ t('notes.write') }}
+    <button v-if="!writing" ref="writeButton" type="button" class="word-button wish-notes-write" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write">
+      <AppIcon name="message" />
+      <span>{{ t('notes.write') }}<span v-if="!wish.notes.length" class="give-row-hint" aria-hidden="true">{{ emptyHint }}</span></span>
     </button>
     <form v-else ref="form" class="form" method="post" novalidate @submit.prevent="run">
       <p v-if="message" class="form-message" role="alert">{{ message }}</p>

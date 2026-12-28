@@ -76,6 +76,17 @@ function enlarge(event: MouseEvent) {
     </div>
 
     <div v-if="wish.role === 'buyer'" class="give-panel">
+      <div v-if="others.length" class="give-others">
+        <h4 :id="`${id}-who`" class="wish-label">{{ wish.mine > 0 ? t('purchase.titleOthers') : t('purchase.title') }}</h4>
+        <ul class="people" :aria-labelledby="`${id}-who`">
+          <li v-for="(purchase, index) in others" :key="index">
+            <span>{{ purchase.name ?? t('purchase.someone') }}</span>
+            <span v-if="wish.quantity !== 1" class="count">{{ purchase.quantity }}×</span>
+          </li>
+        </ul>
+      </div>
+      <!-- Before the button, and it stays when you press: the button would jump up under the thumb. -->
+      <p v-else-if="!bare && !wish.removed && (wish.mine > 0 || !tick.unavailable)" class="give-others muted">{{ t(wish.mine > 0 ? 'purchase.nobodyElse' : 'purchase.nobody') }}</p>
       <WishGive :wish="wish" :tick="tick" />
       <GiveDay v-if="wish.mine > 0 && !wish.removed" :wish="wish" :tick="tick" :owners="owners" />
       <div v-if="!wish.removed && (wish.mine > 0 || !tick.unavailable)" class="give-row">
@@ -92,16 +103,6 @@ function enlarge(event: MouseEvent) {
         </span>
         <span :id="`${id}-anonymous-hint`" class="give-row-hint">{{ anonymousHint }}</span>
       </div>
-      <div v-if="others.length" class="give-others">
-        <h4 :id="`${id}-who`" class="wish-label">{{ wish.mine > 0 ? t('purchase.titleOthers') : t('purchase.title') }}</h4>
-        <ul class="people" :aria-labelledby="`${id}-who`">
-          <li v-for="(purchase, index) in others" :key="index">
-            <span>{{ purchase.name ?? t('purchase.someone') }}</span>
-            <span v-if="wish.quantity !== 1" class="count">{{ purchase.quantity }}×</span>
-          </li>
-        </ul>
-      </div>
-      <p v-else-if="!bare && !wish.mine && !tick.unavailable" class="give-others muted">{{ t('purchase.nobody') }}</p>
     </div>
     <WishNotes v-if="wish.role === 'buyer' && !bare" :wish="wish" :token="token" :hidden-from="hiddenFrom" @changed="emit('changed')" />
   </div>

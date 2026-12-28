@@ -467,6 +467,7 @@
     "title": "Who is giving this?",
     "titleOthers": "Who else is giving?",
     "nobody": "Nobody is giving this yet.",
+    "nobodyElse": "Nobody else is giving this yet.",
     "you": "You",
     "gives": "{name} is giving {n}",
     "givesThis": "{name} is giving this",
@@ -524,6 +525,7 @@
   },
   "notes": {
     "titleOthers": "Notes for the other givers",
+    "forOthers": "For the other givers",
     "write": "Write a note",
     "hint": "{names} doesn’t see this | {names} don’t see this",
     "add": "Post note",

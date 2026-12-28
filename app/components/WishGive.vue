@@ -24,7 +24,8 @@ const press = computed(() => ({
            would go on from the last press on this button. -->
       <artui-button v-if="!own" controlled :pressed="tick.mine > 0">
         <button v-bind="press" @click="tick.flip()">
-          <span class="give-box" aria-hidden="true"><AppIcon v-if="tick.mine > 0" name="check" /></span>
+          <span v-if="tick.mine > 0" class="give-box" aria-hidden="true"><AppIcon name="check" /></span>
+          <AppIcon v-else name="gift" />
           {{ t('tick.give') }}
           <span v-if="tick.mine > 0" class="give-back" aria-hidden="true">{{ t('tick.giveNot') }}</span>
         </button>
