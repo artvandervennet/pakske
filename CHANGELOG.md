@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.3
+
+### Patch Changes
+
+- c883fcf: Use Gesso 2.1.1. What changed: https://github.com/artvandervennet/gesso/blob/v2.1.1/CHANGELOG.md
+- 97ddbbc: The focus ring around a text field now shows when you get there with the keyboard, not when you click or tap in it.
+
 ## 1.13.2
 
 ### Patch Changes
