@@ -139,7 +139,7 @@ export function mayUnlink(db: Db, wishId: number, actorId: number, targetId: num
 }
 
 /** The copy is not counted against the list's limits: whoever is unlinked didn't choose it, so it must never fail. */
-export function unlink(db: Db, actorId: number, wishId: number, targetId: number): void {
+export function unlink(db: Db, wishId: number, targetId: number): void {
   const wish = db.select().from(wishes).where(eq(wishes.id, wishId)).get()!
   const placements = theirPlacements(db, wishId, targetId)
   const stopped = new Set<number>()
@@ -154,7 +154,6 @@ export function unlink(db: Db, actorId: number, wishId: number, targetId: number
   const copyOwners = db.select({ userId: wishOwners.userId }).from(wishOwners).where(eq(wishOwners.wishId, copyId)).all()
   if (wish.hideOwners && copyOwners.length > 1) db.update(wishes).set({ hideOwners: true }).where(eq(wishes.id, copyId)).run()
   for (const userId of stopped) {
-    addNotice(db, { userId, kind: 'wish_unlinked', actorId, title: wish.title, wishId: copyId })
     moveReceived(db, userId, wishId, copyId)
   }
 }
@@ -164,6 +163,6 @@ export function unlinkOwner(db: Db, actorId: number, token: string, wishId: numb
     ownedWishOnList(tx, actorId, token, wishId)
     if (!ownsWish(tx, wishId, targetId)) throw new DomainError('not_found')
     if (!mayUnlink(tx, wishId, actorId, targetId)) throw new DomainError('forbidden')
-    unlink(tx, actorId, wishId, targetId)
+    unlink(tx, wishId, targetId)
   }, { behavior: 'immediate' })
 }

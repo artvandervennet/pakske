@@ -3,6 +3,7 @@ import type { Db } from '../db/client'
 import { friendships, listFriends, listOwners, lists, listVisits, listWishes, notices, received, santaGroups, santaMembers, users, wishes, wishLinks } from '../db/schema'
 import type { NoticeKind, NoticeView } from '../../shared/schemas/list'
 import { addedWishes } from './follows'
+import { goneWish } from './gone-wishes'
 import { waitingSend } from './invites'
 import { onListNow } from './placement'
 
@@ -39,15 +40,17 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
     if (notice.inviteId !== null && invite === null) return []
     const news = notice.kind === 'wishes_added' ? addedWishes(db, userId, notice) : null
     if (notice.kind === 'wishes_added' && news === null) return []
-    const token = news ? news.token : notice.kind === 'list_shown'
+    const gone = notice.kind === 'wish_gone' ? goneWish(db, userId, notice) : null
+    if (notice.kind === 'wish_gone' && gone === null) return []
+    const token = news ? news.token : gone ? gone.token : notice.kind === 'list_shown'
       ? shownToken(db, userId, notice.listId)
       : notice.kind === 'message_answered'
         ? shownToken(db, userId, notice.listId) ?? openedToken(db, userId, notice.listId)
         : noticeToken(db, userId, notice.wishId, notice.listId)
     // Someone wrote to the list's owners: that notice says so and names nobody. Its row has the
     // recipient as its actor, so there is no one to name.
-    // The same goes for a reminder: it comes from nobody.
-    const nameless = notice.kind === 'list_message' || notice.kind === 'gift_expires'
+    // The same goes for a reminder and for a wish that is gone: those come from nobody.
+    const nameless = notice.kind === 'list_message' || notice.kind === 'gift_expires' || gone !== null
     const undoable = notice.kind === 'wish_linked' && token !== null && notice.wishId !== null
       && db.select({ id: wishLinks.id }).from(wishLinks)
         .where(and(eq(wishLinks.wishId, notice.wishId), eq(wishLinks.userId, notice.actorId))).get() !== undefined
@@ -62,6 +65,7 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
       token,
       wishId: news ? news.wishes.length === 1 ? news.wishes[0]!.id : null : notice.wishId,
       ...(news && { owners: news.owners, wishes: news.wishes }),
+      ...(gone && { list: gone.list, owners: gone.owners }),
       ...(giftId !== null && useBy !== null && { gift: { id: giftId, useBy } }),
       invite,
       santa: notice.santaGroupId === null ? null : santaToken(db, userId, notice.santaGroupId),

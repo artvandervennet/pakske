@@ -138,10 +138,8 @@ export function removeOwner(db: Db, userId: number, token: string, ownerId: numb
     const theirs = owners.indexOf(ownerId)
     if (theirs === -1) throw new DomainError('not_found')
     if (theirs <= owners.indexOf(userId)) throw new DomainError('forbidden')
-    const list = tx.select({ title: lists.title }).from(lists).where(eq(lists.id, listId)).get()!
     dropOwner(tx, listId, ownerId)
     endInviteLinks(tx, listId)
-    addNotice(tx, { userId: ownerId, kind: 'list_removed', actorId: userId, title: list.title, listId })
   }, { behavior: 'immediate' })
 }
 

@@ -323,12 +323,12 @@ describe('leaving before the draw', () => {
 })
 
 describe('taking someone out before the draw', () => {
-  it('is for the person who runs the group, and tells the one taken out', () => {
+  it('is for the person who runs the group, and tells nobody', () => {
     const { db, art, lot, mom, token } = full()
     expect(codeOf(() => removeMember(db, lot.id, token, mom.id))).toBe('forbidden')
     removeMember(db, art.id, token, mom.id)
     expect(names(member(db, art.id, token))).toEqual(['Art', 'Lot', 'Sis'])
-    expect(listNotices(db, mom.id)).toMatchObject([{ kind: 'santa_removed', actor: 'Art', title: 'Kerst', santa: null }])
+    expect(listNotices(db, mom.id)).toEqual([])
   })
 
   it('never takes out the person who runs it, or someone who isn\'t in it', () => {
@@ -540,12 +540,12 @@ describe('someone with a name who leaves, or is taken out', () => {
     expect(listNotices(db, lot.id).some(notice => notice.kind === 'santa_lapsed')).toBe(false)
   })
 
-  it('is the same when the person who runs the group takes them out, who is told that instead', () => {
+  it('is the same when the person who runs the group takes them out, who isn\'t told', () => {
     const { db, art, lot, mom, sis, token } = drawn()
     expect(codeOf(() => removeMember(db, mom.id, token, lot.id))).toBe('forbidden')
     removeMember(db, art.id, token, lot.id)
     expect(draws(db, token)).toEqual({ [art.id]: null, [mom.id]: null, [sis.id]: null })
-    expect(listNotices(db, lot.id)[0]).toMatchObject({ kind: 'santa_removed', actor: 'Art', santa: null })
+    expect(listNotices(db, lot.id).some(notice => notice.title === 'Kerst' && notice.santa === null && notice.kind !== 'santa_drawn')).toBe(false)
     for (const user of [mom, sis]) expect(listNotices(db, user.id)[0]).toMatchObject({ kind: 'santa_lapsed', actor: 'Lot', santa: token })
     expect(listNotices(db, art.id).some(notice => notice.kind === 'santa_lapsed')).toBe(false)
   })

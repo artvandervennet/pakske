@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import type { ReceivedInput, ReceivedPatchInput } from '../../shared/schemas/input'
 import type { ReceivedGift } from '../../shared/schemas/list'
 import { dayOf } from '../../shared/utils/day'
@@ -8,7 +8,8 @@ import { received, users, wishes, wishOwners } from '../db/schema'
 import { DomainError } from './errors'
 import { dropReminder, remindedAlready } from './gift-reminders'
 
-// What people got. A person's rows are read for that person alone. The one thing that leaves
+// What people got. A person's rows are read for that person alone. The owners of a joint wish got
+// it together: each has rows of their own, kept the same by `together`. The one thing that leaves
 // here for others is how many of a wish its owners got, for whoever would still buy it. Who
 // ticked what is not read here: what an owner may know of it is handed in.
 
@@ -76,8 +77,8 @@ export function receivedOf(db: Db, userId: number, wishIds: number[]): Map<numbe
 }
 
 /**
- * How many of each wish were got, for its buyers. The owners of a joint wish each keep their own
- * count of the same things, so the highest one counts and they are not added up.
+ * How many of each wish were got, for its buyers. The owners of a joint wish each have a row for
+ * the same things, so the highest count is taken and they are not added up.
  */
 export function receivedCounts(db: Db, wishIds: number[]): Map<number, number> {
   const most = new Map<number, number>()
@@ -109,6 +110,53 @@ export function insertReceived(db: Db, row: NewReceived): void {
 export function insertEach(db: Db, row: Omit<NewReceived, 'quantity'>, count: number): void {
   assertReceivedRoom(db, row.userId, count)
   db.insert(received).values(Array.from({ length: count }, () => ({ ...row, quantity: 1 }))).run()
+}
+
+/**
+ * Does something to what one owner got of a wish, and then the same to what its other owners got.
+ * Rows of theirs that this owner never had stay. Whoever gave it isn't given it back.
+ */
+export function together<T>(tx: Db, userId: number, wishId: number | null, work: () => T): T {
+  if (wishId === null) return work()
+  const before = receivedRows(tx, userId, wishId)
+  const result = work()
+  const owners = tx.select({ userId: wishOwners.userId }).from(wishOwners).where(eq(wishOwners.wishId, wishId)).all().map(row => row.userId)
+  if (!owners.includes(userId)) return result
+  const after = receivedRows(tx, userId, wishId)
+  const kept = new Set(after.map(row => row.twin))
+  const gone = before.flatMap(row => row.twin !== null && !kept.has(row.twin) ? [row.twin] : [])
+  for (const other of owners) if (other !== userId) giveSame(tx, other, wishId, after, gone)
+  return result
+}
+
+function giveSame(tx: Db, userId: number, wishId: number, rows: Row[], gone: string[] = []): void {
+  const theirs = new Map(receivedRows(tx, userId, wishId).map(row => [row.twin, row]))
+  for (const twin of gone) {
+    const row = theirs.get(twin)
+    if (row) tx.delete(received).where(eq(received.id, row.id)).run()
+  }
+  // Oldest first, so the newest stays on top.
+  for (const { id: _, userId: __, ...same } of rows.toReversed()) {
+    const row = theirs.get(same.twin)
+    if (same.fromUserId === userId) {
+      if (row) tx.delete(received).where(eq(received.id, row.id)).run()
+      continue
+    }
+    if (!row) {
+      tx.insert(received).values({ ...same, userId }).run()
+      continue
+    }
+    if (same.usedAt !== null || same.useBy !== row.useBy) dropReminder(tx, row.id)
+    tx.update(received).set(same).where(eq(received.id, row.id)).run()
+  }
+}
+
+/** Someone who becomes an owner of a wish has what the others already got of it. */
+export function shareReceived(tx: Db, wishId: number, userId: number): void {
+  const from = tx.select({ userId: received.userId }).from(received)
+    .innerJoin(wishOwners, and(eq(wishOwners.wishId, received.wishId), eq(wishOwners.userId, received.userId)))
+    .where(and(eq(received.wishId, wishId), ne(received.userId, userId))).get()
+  if (from && receivedRows(tx, userId, wishId).length === 0) giveSame(tx, userId, wishId, receivedRows(tx, from.userId, wishId))
 }
 
 /** Takes this many off, from the newest row on. */
@@ -213,18 +261,23 @@ export function addReceived(db: Db, userId: number, input: ReceivedInput, now = 
 export function changeReceived(db: Db, userId: number, id: string, change: ReceivedPatchInput, now = new Date()): void {
   db.transaction((tx) => {
     const one = mine(tx, userId, id)
-    const { row, name } = one
-    if (change.quantity !== undefined) setQuantity(tx, one, change.quantity)
-    const set: Partial<Row> = {}
-    // The name of an account that comes back as it was stays that account's.
-    if (change.from !== undefined && !(name !== null && change.from === name)) Object.assign(set, { fromUserId: null, fromName: change.from })
-    if (change.receivedOn !== undefined) set.receivedOn = change.receivedOn
-    if (change.useBy !== undefined && change.useBy !== row.useBy) Object.assign(set, { useBy: change.useBy, remindedFor: remindedAlready(change.useBy, now) })
-    if (change.used !== undefined) set.usedAt = change.used ? row.usedAt ?? now : null
-    if (set.useBy !== undefined || change.used) dropReminder(tx, id)
-    if (Object.keys(set).length > 0) tx.update(received).set(set).where(eq(received.id, id)).run()
-    if (row.wishId !== null) joinAlike(tx, userId, row.wishId, id)
+    together(tx, userId, one.row.wishId, () => changeOne(tx, one, change, now))
   }, { behavior: 'immediate' })
+}
+
+function changeOne(tx: Db, one: Joined, change: ReceivedPatchInput, now: Date): void {
+  const { row, name } = one
+  const { id, userId } = row
+  if (change.quantity !== undefined) setQuantity(tx, one, change.quantity)
+  const set: Partial<Row> = {}
+  // The name of an account that comes back as it was stays that account's.
+  if (change.from !== undefined && !(name !== null && change.from === name)) Object.assign(set, { fromUserId: null, fromName: change.from })
+  if (change.receivedOn !== undefined) set.receivedOn = change.receivedOn
+  if (change.useBy !== undefined && change.useBy !== row.useBy) Object.assign(set, { useBy: change.useBy, remindedFor: remindedAlready(change.useBy, now) })
+  if (change.used !== undefined) set.usedAt = change.used ? row.usedAt ?? now : null
+  if (set.useBy !== undefined || change.used) dropReminder(tx, id)
+  if (Object.keys(set).length > 0) tx.update(received).set(set).where(eq(received.id, id)).run()
+  if (row.wishId !== null) joinAlike(tx, userId, row.wishId, id)
 }
 
 /**
@@ -242,10 +295,15 @@ function setQuantity(tx: Db, { row, asked }: Joined, quantity: number): void {
 
 /** Takes one off a gift of several, which keeps what is written with it. The last one takes the gift along. */
 export function deleteOneReceived(db: Db, userId: number, id: string): void {
-  db.transaction(tx => lowerReceived(tx, [mine(tx, userId, id).row], 1), { behavior: 'immediate' })
+  db.transaction((tx) => {
+    const { row } = mine(tx, userId, id)
+    together(tx, userId, row.wishId, () => lowerReceived(tx, [row], 1))
+  }, { behavior: 'immediate' })
 }
 
 export function deleteReceived(db: Db, userId: number, id: string): void {
-  const deleted = db.delete(received).where(and(eq(received.id, id), eq(received.userId, userId))).returning({ id: received.id }).get()
-  if (!deleted) throw new DomainError('not_found')
+  db.transaction((tx) => {
+    const { row } = mine(tx, userId, id)
+    together(tx, userId, row.wishId, () => tx.delete(received).where(eq(received.id, id)).run())
+  }, { behavior: 'immediate' })
 }

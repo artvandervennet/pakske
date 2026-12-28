@@ -239,6 +239,13 @@
       "when": 1798466327989,
       "tag": "0033_gift_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798467169362,
+      "tag": "0034_together",
+      "breakpoints": true
     }
   ]
 }

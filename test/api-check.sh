@@ -583,10 +583,13 @@ req mom POST "/api/lists/$XMAS/wishes/$TRAIN/notes" '{"body":"Ik regel de bel, f
 req sis POST "/api/lists/$LOTLIST/wishes/$TRAIN/notes" '{"body":"Ik neem de rails, verrassingsplan."}'; check "sis writes a note" 201
 req lot PUT "/api/lists/$LOTLIST/wishes/$TRAIN/received" '{"quantity":1}'; check "lot checks one off herself" 204
 req art GET "/api/lists/$XMAS"
-if cmp -s "$BODY" "$TMP/xmas-art-before"; then ok "art's list is byte for byte what it was"; else bad "art's list changed after others bought, ticked and wrote"; fi
+without_got() { node -e 'const fs=require("fs"),v=JSON.parse(fs.readFileSync(process.argv[1]));for(const w of v.wishes)if(w.got)w.got=[];fs.writeFileSync(process.argv[2],JSON.stringify(v))' "$1" "$2"; }
+without_got "$BODY" "$TMP/xmas-art-after"
+CHANGED=$(diff <(lines "$TMP/xmas-art-before") <(lines "$TMP/xmas-art-after") | grep '^[<>]' | tr -d ' ,\n')
+if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "art's list differs only by what lot checked off: they got it together"; else bad "art's list changed by: $CHANGED"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done
 req lot GET "/api/lists/$LOTLIST"
-node -e 'const fs=require("fs"),v=JSON.parse(fs.readFileSync(process.argv[1]));for(const w of v.wishes)if(w.got)w.got=[];fs.writeFileSync(process.argv[2],JSON.stringify(v))' "$BODY" "$TMP/lot-after"
+without_got "$BODY" "$TMP/lot-after"
 CHANGED=$(diff <(lines "$TMP/lot-before") <(lines "$TMP/lot-after") | grep '^[<>]' | tr -d ' ,\n')
 if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "lot's list differs only by her own check"; else bad "lot's list changed by: $CHANGED"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done
@@ -642,7 +645,7 @@ status_of "$LAMPIMG"; check "the old picture is still there" 200
 status_of "$SISIMG"; check "the picture sis set is gone" 404
 req sis GET "/api/lists/$SISLIST"
 same "sis's list has a copy with the old title" ".wishes.filter(w=>w.title==='Lamp').map(w=>w.id===$LAMP?'the wish':'a copy').join()" "a copy"
-req sis GET /api/notices; has "sis is told she was unlinked" '"kind":"wish_unlinked","actor":"Art"'
+req sis GET /api/notices; lacks "sis isn't told she was unlinked" "unlinked"
 req art POST "/api/lists/$XMAS/wishes/$LAMP/owners/$SIS_ID/undo"; check "a second undo finds nothing" 404
 
 echo "── Copy"
@@ -697,7 +700,7 @@ req mom DELETE "/api/lists/$XMAS/wishes/$TRAIN/owners/$LOT_ID"; check "mom canno
 req art DELETE "/api/lists/$XMAS/wishes/$TRAIN/owners/$LOT_ID"; check "art unlinks lot" 204
 req lot GET "/api/lists/$LOTLIST"
 same "lot's list has a copy, with what she got of it" ".wishes.filter(w=>w.title==='Speelgoedtrein').map(w=>(w.id===$TRAIN?'the wish':'a copy')+' '+w.role+' '+w.mine).join()" "a copy owner 1"
-req lot GET /api/notices; has "lot is told she was unlinked" '"kind":"wish_unlinked","actor":"Art"'
+req lot GET /api/notices; lacks "lot isn't told she was unlinked" "unlinked"
 req sis GET "/api/lists/$LOTLIST"; same "sis, who bought through lot's list, still gets the train there" ".wishes.find(w=>w.id===$TRAIN).removed" true
 req sis PUT "/api/lists/$LOTLIST/wishes/$TRAIN/purchase" '{"quantity":2}'; check "… cannot raise" 409; has "… with the code wish_removed" wish_removed
 req sis DELETE "/api/lists/$LOTLIST/wishes/$TRAIN/purchase"; check "… and can withdraw" 204
@@ -728,7 +731,7 @@ req anon GET "/api/lists/$JOINT"; lacks "a visitor gets no co-owners with ids" c
 req mom DELETE "/api/lists/$JOINT/owners/$JLOT_ID"; check "mom cannot remove lot, who was there before her" 403
 req sis DELETE "/api/lists/$JOINT/owners/$MOM_ID"; check "someone who doesn't own the list can remove nobody" 404
 req lot DELETE "/api/lists/$JOINT/owners/$MOM_ID"; check "lot removes mom, who joined after her" 204
-req mom GET /api/notices; has "mom is told" '"kind":"list_removed","actor":"Lotte"'
+req mom GET /api/notices; lacks "mom isn't told" "list_removed"
 req mom GET "/api/invites/$LISTINVITE"; check "… and the link that let her in is gone" 404
 req lot DELETE "/api/lists/$JOINT/owners/$MOM_ID"; check "removing her again finds no co-owner" 404
 req lot GET /api/home; has "lot's home page has it, shared with Art" "\"token\":\"$JOINT\",\"title\":\"Samen\",\"wishes\":0,\"owners\":[\"Art\",\"Lotte\"],\"sharedWith\":[\"Art\"]"
@@ -904,7 +907,7 @@ req mom PATCH "/api/santa/$SANTA" '{"title":"Van mom"}'; check "… or rename it
 req mom DELETE "/api/santa/$SANTA"; check "… or end it" 403
 req art PATCH "/api/santa/$SANTA" '{"title":"Kerst bij oma"}'; check "art renames it" 204
 req art DELETE "/api/santa/$SANTA/members/$ENGID"; check "art takes the fifth one out" 204
-req eng GET /api/notices; has "who is told so" '"kind":"santa_removed"'; has "… with nowhere to go" '"santa":null'
+req eng GET /api/notices; lacks "who isn't told so" "santa_removed"
 req eng GET "/api/santa/$SANTA"; has "… and is outside again" '"role":"guest"'
 req lot POST "/api/santa/$SANTA/leave"; check "lot leaves" 204
 req lot POST "/api/santa/$SANTA/join" "{\"list\":\"$SL_lot\"}"; check "… and joins again with the link" 204
@@ -951,7 +954,7 @@ req sis GET /api/santa; has "the row says the names are to be drawn again" '"aga
 req art POST "/api/santa/$SANTA/draw"; check "art draws again for the four who stay" 204
 everyone_drew art mom sis lot
 req art DELETE "/api/santa/$SANTA/members/$MOMID"; check "art takes out someone who has a name" 204
-req mom GET /api/notices; has "who is told so" '"kind":"santa_removed"'
+req mom GET /api/notices; lacks "who isn't told so" "santa_removed"
 req lot GET "/api/santa/$SANTA"; has "the draw no longer counts again" '"lapsed":true'; same "… with three left" ".members.length" 3
 req lot GET /api/notices; same "… and the others are told that she went" ".notices.slice(0,1).map(n=>n.kind+' '+n.actor).join()" "santa_lapsed Moeke"
 req mom POST "/api/santa/$SANTA/join" "{\"list\":\"$SL_mom\"}"; check "she joins again with the link" 204

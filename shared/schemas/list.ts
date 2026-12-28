@@ -206,17 +206,17 @@ export interface InviteView {
   mine: MyLists
 }
 
-export type NoticeKind = 'wish_linked' | 'wish_unlinked' | 'joint_link_used' | 'list_joined' | 'list_relinked' | 'friend_accepted' | 'friend_link_used' | 'list_shown' | 'sent_copy' | 'sent_linked' | 'sent_list' | 'share_accepted' | 'list_removed' | 'santa_joined' | 'santa_joined_late' | 'santa_drawn' | 'santa_redrawn' | 'santa_lapsed' | 'santa_removed' | 'list_message' | 'message_answered' | 'wishes_added' | 'gift_expires'
+export type NoticeKind = 'wish_linked' | 'joint_link_used' | 'list_joined' | 'list_relinked' | 'friend_accepted' | 'friend_link_used' | 'list_shown' | 'sent_copy' | 'sent_linked' | 'sent_list' | 'share_accepted' | 'santa_joined' | 'santa_joined_late' | 'santa_drawn' | 'santa_redrawn' | 'santa_lapsed' | 'list_message' | 'message_answered' | 'wishes_added' | 'gift_expires' | 'wish_gone'
 
 /** A wish as a notice about new ones shows it. */
 export interface NewWish { id: number, title: string, price: Price | null }
 
-/** Never about what anyone ticked, and a `list_message` names nobody. */
+/** Never about what someone else ticked, and a `list_message` names nobody. */
 export interface NoticeView {
   id: string
   kind: NoticeKind
   actor: string
-  /** 0 for `list_message`, as who wrote to the owners is never sent, and for `gift_expires`, which is from nobody. */
+  /** 0 for `list_message`, as who wrote to the owners is never sent, and for `gift_expires` and `wish_gone`, which are from nobody. */
   actorId: number
   picture: string | null
   title: string
@@ -225,8 +225,11 @@ export interface NoticeView {
   wishId: number | null
   invite: string | null
   santa: string | null
-  /** Of `wishes_added`: whose list it is, and what is new on it. */
+  /** Of `wish_gone`: the list the wish was on. */
+  list?: string
+  /** Of `wishes_added` and `wish_gone`: whose list it is. */
   owners?: string[]
+  /** Of `wishes_added`: what is new. */
   wishes?: NewWish[]
   /** Of `gift_expires`: the reader's own gift, and the last day to use it. */
   gift?: { id: string, useBy: string }

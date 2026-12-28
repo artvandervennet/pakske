@@ -335,10 +335,10 @@ describe('removing a co-owner', () => {
     expectOwnersSettled(db)
   })
 
-  it('tells the removed person and nobody else', () => {
+  it('tells nobody', () => {
     const { db, art, lot, sis, A } = joint()
     removeOwner(db, art.id, A, lot.id)
-    expect(listNotices(db, lot.id)).toMatchObject([{ kind: 'list_removed', actor: 'Art', title: 'Kerst', token: null, canUndo: false, fresh: true }])
+    expect(listNotices(db, lot.id)).toEqual([])
     expect(listNotices(db, sis.id)).toEqual([])
     expect(listNotices(db, art.id)).toEqual([])
   })

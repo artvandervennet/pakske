@@ -151,7 +151,6 @@
   },
   "notice": {
     "wish_linked": "{actor} zette “{title}” ook op een eigen lijst. Jullie delen die wens nu.",
-    "wish_unlinked": "{actor} heeft je losgekoppeld van “{title}”. Je hebt nu een eigen kopie.",
     "joint_link_used": "{actor} gebruikte je link. “{title}” is nu ook van {actor}. | {actor} gebruikte je link. “{title}” en nog {n} andere wens zijn nu ook van {actor}. | {actor} gebruikte je link. “{title}” en nog {n} andere wensen zijn nu ook van {actor}.",
     "list_joined": "{actor} is nu mede-eigenaar van “{title}”.",
     "list_relinked": "{actor} gaf “{title}” een nieuwe link. De oude werkt niet meer.",
@@ -162,17 +161,17 @@
     "sent_linked": "{actor} wil de wens “{title}” met je delen, op jullie beide lijsten. | {actor} wil “{title}” en nog {n} andere wens met je delen, op jullie beide lijsten. | {actor} wil “{title}” en nog {n} andere wensen met je delen, op jullie beide lijsten.",
     "sent_list": "{actor} wil de lijst “{title}” samen met je beheren.",
     "share_accepted": "{actor} zei ja. “{title}” is nu ook van {actor}. | {actor} zei ja. “{title}” en nog {n} andere wens zijn nu ook van {actor}. | {actor} zei ja. “{title}” en nog {n} andere wensen zijn nu ook van {actor}.",
-    "list_removed": "{actor} heeft je verwijderd als mede-eigenaar van “{title}”.",
     "santa_joined": "{actor} doet mee aan Secret Santa “{title}”.",
     "santa_joined_late": "{actor} doet mee aan Secret Santa “{title}”, maar de namen zijn al getrokken. Trek opnieuw om {actor} een naam te geven.",
     "santa_drawn": "{actor} trok de namen voor “{title}”. Bekijk wie jij trok.",
     "santa_redrawn": "{actor} trok de namen voor “{title}” opnieuw. Iedereen heeft een nieuwe naam: bekijk wie jij nu trok.",
     "santa_lapsed": "{actor} doet niet meer mee aan “{title}”. De trekking vervalt: iedereen krijgt een nieuwe naam zodra de namen opnieuw getrokken zijn.",
-    "santa_removed": "{actor} haalde je uit de Secret Santa-groep “{title}”.",
     "list_message": "Iemand schreef je over “{title}”, zonder naam.",
     "message_answered": "{actor} antwoordde op wat je schreef bij “{title}”.",
     "wishes_added": "Nieuw op “{title}” van {actor}: “{wish}”. | {n} nieuwe wensen op “{title}” van {actor}.",
     "gift_expires": "Gebruik “{title}” op tijd: dat kan nog tot en met {day}.",
+    "wish_gone": "“{title}” staat niet meer op “{list}” van {actor}. Jij had het afgevinkt.",
+    "wishGoneNobody": "“{title}” staat niet meer op “{list}”. Jij had het afgevinkt.",
     "moreWishes": "en nog {n}",
     "undo": "Ongedaan maken",
     "dismiss": "Wissen",
@@ -794,8 +793,8 @@
     "secret": "Niemand anders ziet wie wie trok, ook wie de groep organiseert niet.",
     "remove": "Uit de groep halen",
     "removeTitle": "{name} uit de groep halen?",
-    "removeBody": "{name} krijgt daar een melding van, met je naam. Met de link kan {name} opnieuw meedoen.",
-    "removeBodyDrawn": "De namen zijn al getrokken. Haal je {name} uit de groep, dan vervalt de trekking voor iedereen: je trekt de namen opnieuw, en iedereen krijgt een nieuwe naam. Wie al iets kocht, deed dat voor de naam van toen. Alle deelnemers krijgen een melding, ook {name}.",
+    "removeBody": "{name} krijgt daar geen bericht van. Met de link kan {name} opnieuw meedoen.",
+    "removeBodyDrawn": "De namen zijn al getrokken. Haal je {name} uit de groep, dan vervalt de trekking voor iedereen: je trekt de namen opnieuw, en iedereen krijgt een nieuwe naam. Wie al iets kocht, deed dat voor de naam van toen. De andere deelnemers krijgen een melding, {name} niet.",
     "removeConfirm": "Uit de groep halen",
     "removed": "{name} doet niet meer mee.",
     "removedDrawn": "{name} doet niet meer mee. De trekking is vervallen: trek de namen opnieuw.",
@@ -1042,7 +1041,7 @@
       "account": "Je account: je naam, je e-mailadres, je profielfoto als je er een kiest, en wanneer je het maakte. Log je in met Google, dan ook het nummer waaronder Google je account kent.",
       "lists": "Je lijsten en wensen: titels, de notitie bij een lijst, de namen van groepen, beschrijvingen, links en foto’s.",
       "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, op welke dag je het geeft als je dat invulde, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde. Ook je eigen ideeën bij andermans lijst: wat het is, met de beschrijving, links, prijs en foto die je erbij zet, of je het geeft en of je het al kocht.",
-      "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte.",
+      "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte. Bij een wens die je met iemand deelt, zien en wijzigen jullie dat samen.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
       "followed": "Op welke lijsten van anderen je geabonneerd bent, en over welke nieuwe wensen je daarvan al een melding kreeg. De eigenaars zien niet dat je geabonneerd bent.",
@@ -1079,7 +1078,7 @@
       "backups": "Elke nacht gaat een versleutelde kopie van de database en de foto’s naar {backups}, dat die niet kan lezen.",
       "shops": "Bij een wens met een link haalt de server de foto op die de winkel erbij toont. Importeer je wensen uit een winkel, dan leest de server daar ook de links die je plakt: de namen van de producten, of je verlanglijstje. De winkel ziet dan de server, niet jou. Pas als je zelf op een link klikt, ben je bij de winkel.",
       "nobody": "Je gegevens worden niet verkocht, en niet doorgegeven aan iemand die er zelf iets mee wil doen.",
-      "mails": "De mails over ongelezen meldingen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, en houdt dat 30 dagen bij in de Verenigde Staten. In een mail over meldingen staat wat je onder de bel leest: namen van anderen, namen van lijsten, wensen en Secret Santa-groepen, wat je kreeg en tot wanneer je dat kunt gebruiken, en de links ernaartoe. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
+      "mails": "De mails over ongelezen meldingen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, en houdt dat 30 dagen bij in de Verenigde Staten. In een mail over meldingen staat wat je onder de bel leest: namen van anderen, namen van lijsten, wensen en Secret Santa-groepen, wat je kreeg en tot wanneer je dat kunt gebruiken, wat jij afvinkte en van een lijst verdween, en de links ernaartoe. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
     },
     "cookies": {
       "title": "Cookies en je browser",
@@ -1095,7 +1094,7 @@
       "service": "Bijna alles is nodig om te doen wat je van de site vraagt: een account bijhouden, je lijsten tonen en kopers laten zien wat al genomen is. Volgens de AVG, de Europese privacywet, is dat het uitvoeren van een overeenkomst met jou.",
       "needed": "Voor een account zijn een naam en een e-mailadres nodig. Al het andere zet je er zelf op, als je dat wilt.",
       "safety": "Foute wachtwoorden en nieuwe accounts tellen per IP-adres beschermt de accounts en de server, net als de back-ups en het foutenlogboek van de server. De AVG noemt dat een gerechtvaardigd belang.",
-      "mails": "De mail over ongelezen meldingen hoort bij je account en staat aan tot je ze uitzet, op grond van een gerechtvaardigd belang: je laten weten dat iemand iets met je deelde of je iets vroeg, of dat je iets nog maar een maand kunt gebruiken. Ze gaat alleen naar een bevestigd adres. De mails over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
+      "mails": "De mail over ongelezen meldingen hoort bij je account en staat aan tot je ze uitzet, op grond van een gerechtvaardigd belang: je laten weten dat iemand iets met je deelde of je iets vroeg, of dat je iets nog maar een maand kunt gebruiken, of dat iets wat je afvinkte van de lijst is. Ze gaat alleen naar een bevestigd adres. De mails over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
     },
     "keep": {
       "title": "Hoe lang het bewaard blijft",
@@ -1118,7 +1117,7 @@
   "terms": {
     "title": "Voorwaarden",
     "lead": "Wat je van deze site mag verwachten, en wat de site van jou verwacht.",
-    "updated": "Laatst gewijzigd op 19 november 2026.",
+    "updated": "Laatst gewijzigd op 28 december 2026.",
     "site": {
       "title": "Wat dit is",
       "named": "Pakske is een site voor verlanglijstjes die {operator} beheert voor familie en vrienden. Je betaalt er niets voor.",
@@ -1134,7 +1133,7 @@
     "lists": {
       "title": "Lijsten en links",
       "open": "Een lijst staat open voor iedereen die de link heeft, met of zonder account, en wie de link heeft, kan hem doorgeven. Jij kiest naar wie je hem stuurt. Een eigenaar kan een lijst een nieuwe link geven; de oude werkt dan niet meer.",
-      "together": "Wie je mede-eigenaar maakt van een lijst of een wens, kan die wijzigen, net als jij. Een uitnodigingslink voor een lijst werkt 7 dagen, voor iedereen die hem opent: stuur hem alleen naar wie de lijst mee mag beheren. Een mede-eigenaar die na jou bij de lijst kwam, kun je weer verwijderen; die krijgt daar een melding van, met je naam."
+      "together": "Wie je mede-eigenaar maakt van een lijst of een wens, kan die wijzigen, net als jij. Een uitnodigingslink voor een lijst werkt 7 dagen, voor iedereen die hem opent: stuur hem alleen naar wie de lijst mee mag beheren. Een mede-eigenaar die na jou bij de lijst kwam, kun je weer verwijderen; die krijgt daar geen melding van."
     },
     "content": {
       "title": "Wat je erop zet",

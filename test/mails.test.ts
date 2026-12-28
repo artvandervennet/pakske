@@ -297,6 +297,21 @@ describe('the evening mail', () => {
 })
 
 describe('sending', () => {
+  it('tries again under the same key after a lost answer, also when there is newer news', async () => {
+    const { db, lotte, mom } = setup()
+    confirm(db, mom.id)
+    const tell = (title: string) => db.insert(notices).values({ userId: mom.id, kind: 'list_shown', actorId: lotte.id, title, createdAt: evening }).run()
+    tell('Kerst')
+    const box = outbox((_, n) => n === 1 ? 'stop' : 'sent')
+    await box.run(db, night)
+    tell('Jarig')
+    await box.run(db, night)
+    expect(box.tried).toHaveLength(2)
+    expect(box.tried[0]!.text).not.toBe(box.tried[1]!.text)
+    expect(box.tried[0]!.key).toBe(box.tried[1]!.key)
+    expect(dueNoticeMails(db, new Date(night.getTime() + 24 * 60 * 60 * 1000))).toEqual([])
+  })
+
   it('stops when Resend has no room left, and goes on later without sending twice', async () => {
     const { db, lotte, griet, mom, kerst } = setup()
     rememberList(db, griet.id, kerst)
@@ -341,6 +356,8 @@ describe('sending', () => {
     })
     expect(await answer(429, { name: 'daily_quota_exceeded' })(mail)).toBe('stop')
     expect(await answer(500, {})(mail)).toBe('stop')
+    expect(await answer(409, { name: 'invalid_idempotent_request' })(mail), 'it went out before').toBe('sent')
+    expect(await answer(409, { name: 'concurrent_idempotent_requests' })(mail)).toBe('stop')
     expect(await answer(422, { name: 'validation_error' })(mail)).toBe('refused')
   })
 })

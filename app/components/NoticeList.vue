@@ -41,7 +41,7 @@ function destination(notice: NoticeView) {
     </li>
     <li v-for="notice in notices" :key="notice.id" class="notice-item" :class="{ fresh: notice.fresh }">
       <span v-if="notice.kind === 'list_message'" class="person-picture nobody" aria-hidden="true"><AppIcon name="message" /></span>
-      <span v-else-if="notice.kind === 'gift_expires'" class="person-picture nobody" aria-hidden="true"><AppIcon name="gift" /></span>
+      <span v-else-if="notice.kind === 'gift_expires' || notice.kind === 'wish_gone'" class="person-picture nobody" aria-hidden="true"><AppIcon name="gift" /></span>
       <PersonPicture v-else :person="{ id: notice.actorId, picture: notice.picture }" />
       <div class="notice-main">
         <p :id="`notice-${notice.id}`" class="notice-text">

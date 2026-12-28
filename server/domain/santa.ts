@@ -135,7 +135,6 @@ export function removeMember(db: Db, userId: number, token: string, memberId: nu
     if (!members.some(member => member.userId === memberId)) throw new DomainError('not_found')
     if (memberId === userId) throw new DomainError('forbidden')
     takeOut(tx, group, members, memberId, userId)
-    addNotice(tx, { userId: memberId, kind: 'santa_removed', actorId: userId, title: group.title, santaGroupId: group.id })
   }, { behavior: 'immediate' })
 }
 

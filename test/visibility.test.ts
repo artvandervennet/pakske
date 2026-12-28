@@ -538,42 +538,30 @@ describe('a wish with several owners', () => {
     getListView(w.db, w[list], viewer && w[viewer].id)
   const SECRETS = ['Mom', 'Sis', 'Ik neem de rode', 'Ik de blauwe']
 
-  it.each(['art', 'lot'] as const)('gives %s the same lists and notices whether or not anyone else bought, ticked or wrote', (me) => {
-    const quiet = jointWorld(null)
+  it.each(['art', 'lot'] as const)('gives %s the same lists and notices whether or not anyone else bought or wrote', (me) => {
+    // They got it together, so what the other owner checked off is there in both.
+    const quiet = jointWorld({ ticker: other(me), buyers: false })
     const busy = jointWorld({ ticker: other(me) })
-    // What an owner got is off the list for a visitor, so theirs is compared with the same check and no buyers.
-    const checked = jointWorld({ ticker: other(me), buyers: false })
     for (const list of ['A', 'L'] as const) {
-      expect(getListView(busy.db, busy[list], busy[me].id), `${me} on ${list}`).toEqual(getListView(quiet.db, quiet[list], quiet[me].id))
-      expect(getListView(busy.db, busy[list], null), `a visitor on ${list}`).toEqual(getListView(checked.db, checked[list], null))
+      expect(sameIds(getListView(busy.db, busy[list], busy[me].id)), `${me} on ${list}`).toEqual(sameIds(getListView(quiet.db, quiet[list], quiet[me].id)))
+      expect(getListView(busy.db, busy[list], null), `a visitor on ${list}`).toEqual(getListView(quiet.db, quiet[list], null))
       expect(wishIn(getListView(busy.db, busy[list], null), busy.game.id)).toMatchObject({ quantity: 2 })
     }
     const plain = (w: typeof quiet) => listNotices(w.db, w[me].id).map(({ id, ...rest }) => rest)
     expect(plain(busy)).toEqual(plain(quiet))
     expect(listOwnedLists(busy.db, busy[me].id)).toEqual(listOwnedLists(quiet.db, quiet[me].id))
     for (const list of ['A', 'L'] as const) {
-      expect(wishIn(getListView(busy.db, busy[list], busy[me].id), busy.game.id)).toMatchObject({ role: 'owner', mine: 0 })
+      expect(wishIn(getListView(busy.db, busy[list], busy[me].id), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
     }
     expectOwnersSettled(busy.db)
   })
 
-  it('shows each owner their own tick and not the other\'s', () => {
-    const raised = (w: JointWorld) => {
-      updateWish(w.db, w.art.id, w.A, w.game.id, wishInput.parse({ title: 'Bordspel', quantity: 4 }))
-      return w
-    }
-    const busy = raised(jointWorld({ ticker: 'lot' }))
-    markReceived(busy.db, busy.A, busy.game.id, busy.art.id, 1)
-    const onlyArt = raised(jointWorld(null))
-    markReceived(onlyArt.db, onlyArt.A, onlyArt.game.id, onlyArt.art.id, 1)
-    const onlyLot = raised(jointWorld(null))
-    markReceived(onlyLot.db, onlyLot.L, onlyLot.game.id, onlyLot.lot.id, 1)
-
+  it('shows both owners what either of them checked off, and no buyer', () => {
+    const busy = jointWorld({ ticker: 'lot' })
+    markReceived(busy.db, busy.A, busy.game.id, busy.art.id, 2)
     for (const list of ['A', 'L'] as const) {
-      expect(sameIds(view(busy, list, 'art')), `art on ${list}`).toEqual(sameIds(view(onlyArt, list, 'art')))
-      expect(sameIds(view(busy, list, 'lot')), `lot on ${list}`).toEqual(sameIds(view(onlyLot, list, 'lot')))
-      expect(wishIn(view(busy, list, 'art'), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
-      expect(wishIn(view(busy, list, 'lot'), busy.game.id)).toMatchObject({ role: 'owner', mine: 1 })
+      expect(wishIn(view(busy, list, 'art'), busy.game.id)).toMatchObject({ role: 'owner', mine: 2 })
+      expect(wishIn(view(busy, list, 'lot'), busy.game.id)).toMatchObject({ role: 'owner', mine: 2 })
     }
     const own = [view(busy, 'A', 'art')!, view(busy, 'L', 'lot')!]
     for (const wish of own.flatMap(list => list.wishes)) expect(() => ownerWishSchema.parse(wish)).not.toThrow()
@@ -584,12 +572,12 @@ describe('a wish with several owners', () => {
   })
 
   it('changes nothing for an owner whose tick was refused', () => {
-    const quiet = jointWorld(null)
+    const quiet = jointWorld({ ticker: 'art', buyers: false })
     const busy = jointWorld({ ticker: 'art' })
     const before = [view(busy, 'A', 'lot'), view(busy, 'L', 'lot')]
     expect(codeOf(() => setPurchase(busy.db, busy.L, busy.game.id, busy.lot.id, 1))).toBe('forbidden')
     expect([view(busy, 'A', 'lot'), view(busy, 'L', 'lot')]).toEqual(before)
-    expect(before).toEqual([view(quiet, 'A', 'lot'), view(quiet, 'L', 'lot')])
+    expect(before.map(sameIds)).toEqual([view(quiet, 'A', 'lot'), view(quiet, 'L', 'lot')].map(sameIds))
   })
 
   it('gives buyers from both lists one shared state', () => {
@@ -695,7 +683,7 @@ describe('a wish with several owners', () => {
   })
 
   it.each(['art', 'lot'] as const)('hides a taken-off joint wish the same way in both worlds, for %s', (me) => {
-    const quiet = jointWorld(null)
+    const quiet = jointWorld({ ticker: other(me), buyers: false })
     const busy = jointWorld({ ticker: other(me) })
     for (const w of [quiet, busy]) deleteWish(w.db, w.art.id, w.A, w.game.id)
 
@@ -704,7 +692,7 @@ describe('a wish with several owners', () => {
       expect(wishIn(view(busy, 'A', viewer), busy.game.id)).toBeUndefined()
     }
     expect(view(busy, 'A', null)).toEqual(view(quiet, 'A', null))
-    if (me === 'lot') expect(view(busy, 'L', 'lot')).toEqual(view(quiet, 'L', 'lot'))
+    if (me === 'lot') expect(sameIds(view(busy, 'L', 'lot'))).toEqual(sameIds(view(quiet, 'L', 'lot')))
     expect(listNotices(busy.db, busy[me].id).map(({ id, ...rest }) => rest))
       .toEqual(listNotices(quiet.db, quiet[me].id).map(({ id, ...rest }) => rest))
 
@@ -718,17 +706,17 @@ describe('a wish with several owners', () => {
   })
 
   it('gives an unlinked person the same list in both worlds', () => {
-    const quiet = jointWorld(null)
+    const quiet = jointWorld({ ticker: 'art', buyers: false })
     const busy = jointWorld({ ticker: 'art' })
     for (const w of [quiet, busy]) unlinkOwner(w.db, w.art.id, w.A, w.game.id, w.lot.id)
 
-    expect(view(busy, 'L', 'lot')).toEqual(view(quiet, 'L', 'lot'))
+    expect(sameIds(view(busy, 'L', 'lot'))).toEqual(sameIds(view(quiet, 'L', 'lot')))
     expect(listNotices(busy.db, busy.lot.id).map(({ id, ...rest }) => rest))
       .toEqual(listNotices(quiet.db, quiet.lot.id).map(({ id, ...rest }) => rest))
     const hers = view(busy, 'L', 'lot')!
     expect(wishIn(hers, busy.game.id)).toBeUndefined()
     const copy = hers.wishes.find(wish => wish.title === 'Bordspel')
-    expect(copy).toMatchObject({ role: 'owner', mine: 0, quantity: 3, sharedWith: [], coOwners: [], alsoElsewhere: false })
+    expect(copy).toMatchObject({ role: 'owner', mine: 1, quantity: 3, sharedWith: [], coOwners: [], alsoElsewhere: false })
     expect(copy!.id).not.toBe(busy.game.id)
     for (const secret of SECRETS) expect(JSON.stringify(hers)).not.toContain(secret)
     expectOwnersSettled(busy.db)

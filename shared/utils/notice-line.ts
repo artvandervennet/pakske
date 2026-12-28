@@ -5,6 +5,10 @@ import type { Translate } from './wish-line'
 export function noticeLine(notice: NoticeView, t: Translate, locale: string): string {
   // The year is told from the notice's own day, so the words stay the same however late they are read.
   const day = notice.gift && shortDay(notice.gift.useBy, dayOf(new Date(notice.createdAt)), locale)
+  if (notice.kind === 'wish_gone') {
+    const owners = new Intl.ListFormat(locale).format(notice.owners ?? [])
+    return t(owners ? 'notice.wish_gone' : 'notice.wishGoneNobody', { title: notice.title, list: notice.list ?? '', actor: owners })
+  }
   return t(`notice.${notice.kind}`, { actor: notice.actor, title: notice.title, n: notice.more, ...(notice.wishes?.[0] && { wish: notice.wishes[0].title }), ...(day && { day }) }, notice.more)
 }
 

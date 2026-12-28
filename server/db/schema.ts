@@ -128,6 +128,8 @@ export const purchases = sqliteTable('purchases', {
   giveOn: text('give_on'),
   // How many of `quantity` the owners were shown, so nothing is shown to them twice.
   givenQuantity: integer('given_quantity').notNull().default(0),
+  // When the buyer was told that the wish is off the list. NULL again once it is back on one.
+  goneToldAt: integer('gone_told_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, t => [
@@ -156,6 +158,8 @@ export const received = sqliteTable('received', {
   remindedFor: text('reminded_for'),
   // Set once the giver's day accounts for this row, so a second giver doesn't.
   byDate: integer('by_date', { mode: 'boolean' }).notNull().default(false),
+  // The same gift at each owner of a joint wish has the same one, so a change reaches them all.
+  twin: text('twin').$defaultFn(() => crypto.randomUUID()),
   createdAt: createdAt(),
 }, t => [
   index('received_user_idx').on(t.userId),
