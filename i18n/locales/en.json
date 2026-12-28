@@ -523,7 +523,7 @@
   },
   "notes": {
     "titleOthers": "Notes for the other givers",
-    "forOthers": "For the other givers",
+    "writeFirst": "Note for the other givers",
     "write": "Write a note",
     "hint": "{names} doesn’t see this | {names} don’t see this",
     "add": "Post note",

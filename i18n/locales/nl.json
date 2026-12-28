@@ -523,7 +523,7 @@
   },
   "notes": {
     "titleOthers": "Notities voor de andere gevers",
-    "forOthers": "Voor de andere gevers",
+    "writeFirst": "Notitie voor de andere gevers",
     "write": "Notitie schrijven",
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",
