@@ -21,7 +21,10 @@ export default defineEventHandler(async (event) => {
   }
 
   if (viewerId === null) writeOpened(event, withOpened(readOpened(event), token))
-  else rememberList(db, viewerId, token)
+  else {
+    rememberList(db, viewerId, token)
+    noticeConfirmation(event, viewerId)
+  }
   return {
     ...view,
     ownersToBefriend: viewerId === null ? [] : ownersToBefriend(db, viewerId, token),

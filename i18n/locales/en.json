@@ -1027,7 +1027,7 @@
     "where": {
       "title": "Where it is kept, and who else is involved",
       "server": "Everything in the list above is in one database and one folder of pictures, on the server this site runs on.",
-      "firebase": "Logging in goes through Firebase Authentication, a service of Google. Google gets your email address, your name and your password. It keeps the password, and it sends the mails for a forgotten password or a new email address. Google may process this in the United States.",
+      "firebase": "Logging in goes through Firebase Authentication, a service of Google. Google gets your email address, your name and your password. It keeps the password, and it sends the mails for a forgotten password and to confirm an email address. Google may process this in the United States.",
       "transfer": "Google takes part in the EU–US Data Privacy Framework, and its terms for Firebase include the European Commission’s standard contractual clauses. Those cover your data when it leaves the European Union.",
       "passwords": "This site keeps no passwords, except for an account from before it used Firebase. That account’s password stays here as a hash, from which the password can’t be read back, until the account next logs in.",
       "google": "If you choose “Continue with Google”, Google tells this site your name, your email address and the number of your Google account.",

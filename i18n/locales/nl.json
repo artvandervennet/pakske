@@ -1027,7 +1027,7 @@
     "where": {
       "title": "Waar het staat, en wie er nog bij betrokken is",
       "server": "Alles uit de lijst hierboven staat in één database en één map met foto’s, op de server waar deze site op draait.",
-      "firebase": "Inloggen loopt via Firebase Authentication, een dienst van Google. Google krijgt je e-mailadres, je naam en je wachtwoord. Het bewaart het wachtwoord en stuurt de mails voor een vergeten wachtwoord of een nieuw e-mailadres. Google kan die gegevens in de Verenigde Staten verwerken.",
+      "firebase": "Inloggen loopt via Firebase Authentication, een dienst van Google. Google krijgt je e-mailadres, je naam en je wachtwoord. Het bewaart het wachtwoord en stuurt de mails voor een vergeten wachtwoord en om een e-mailadres te bevestigen. Google kan die gegevens in de Verenigde Staten verwerken.",
       "transfer": "Google neemt deel aan het Data Privacy Framework tussen de EU en de VS, en zijn voorwaarden voor Firebase bevatten de modelcontractbepalingen van de Europese Commissie. Die dekken je gegevens wanneer ze de Europese Unie verlaten.",
       "passwords": "Deze site bewaart geen wachtwoorden, behalve voor een account dat ouder is dan de overstap naar Firebase. Het wachtwoord van zo’n account staat hier als hash, waaruit het wachtwoord niet terug te lezen is, tot het account opnieuw inlogt.",
       "google": "Kies je “Doorgaan met Google”, dan geeft Google deze site je naam, je e-mailadres en het nummer van je Google-account door.",

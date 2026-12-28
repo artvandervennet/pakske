@@ -94,6 +94,33 @@ describe('the mail about new wishes', () => {
     expect(await run(db, at('2027-12-03', '17:00'))).toBe(0)
   })
 
+  it('keeps a wish that was too fresh for the next day', async () => {
+    const { db, lotte, kerst } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    wishAt(db, lotte.id, kerst, 'Net erbij', at('2027-12-01', '17:50'))
+    const { mails, run } = outbox()
+    expect(await run(db, evening)).toBe(1)
+    expect(mails[0]!.text).not.toContain('Net erbij')
+    expect(await run(db, at('2027-12-02', '17:00'))).toBe(1)
+    expect(mails[1]!.text).toContain('Net erbij')
+    expect(mails[1]!.text).not.toContain('Lego')
+  })
+
+  it('is still one a day when the first held one list, and another was followed after it', async () => {
+    const { db, lotte, griet, mom, kerst, jarig } = setup()
+    wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '13:00'))
+    const { mails, run } = outbox()
+    expect(await run(db, evening)).toBe(1)
+    wishAt(db, griet.id, jarig, 'Sjaal', at('2027-12-01', '18:05'))
+    const later = addList(db, griet.id, 'Later')
+    rememberList(db, mom.id, later)
+    followList(db, mom.id, later, at('2027-12-01', '18:10'))
+    wishAt(db, griet.id, later, 'Muts', at('2027-12-01', '18:15'))
+    expect(await run(db, at('2027-12-01', '19:30'))).toBe(0)
+    expect(await run(db, at('2027-12-02', '17:00'))).toBe(1)
+    expect(mails[1]!.text).toMatch(/Sjaal[^]*Muts/)
+  })
+
   it('waits for the evening, for a wish to settle, and for a confirmed address', () => {
     const { db, lotte, mom, kerst } = setup()
     wishAt(db, lotte.id, kerst, 'Lego', at('2027-12-01', '16:50'))
