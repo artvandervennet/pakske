@@ -466,8 +466,6 @@
   "purchase": {
     "title": "Who is giving this?",
     "titleOthers": "Who else is giving?",
-    "nobody": "Nobody is giving this yet.",
-    "nobodyElse": "Nobody else is giving this yet.",
     "you": "You",
     "gives": "{name} is giving {n}",
     "givesThis": "{name} is giving this",

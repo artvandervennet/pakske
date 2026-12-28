@@ -466,8 +466,6 @@
   "purchase": {
     "title": "Wie geeft dit?",
     "titleOthers": "Wie geeft er nog?",
-    "nobody": "Nog niemand geeft dit.",
-    "nobodyElse": "Nog niemand anders geeft dit.",
     "you": "Jij",
     "gives": "{name} geeft er {n}",
     "givesThis": "{name} geeft dit",

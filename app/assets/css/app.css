@@ -972,7 +972,6 @@ button.wish-toggle > .wish-title {
 .give-row > .day-picker { margin-block-end: var(--space-1); }
 .give-row artui-datepicker { inline-size: 10.5rem; }
 .give-others { display: grid; gap: var(--space-1); }
-p.give-others { font-size: var(--step--1); }
 .wish-give { display: grid; gap: var(--space-2); justify-items: start; min-inline-size: 0; }
 .wish-give > artui-button { display: block; inline-size: 100%; }
 .wish-give > .button { display: flex; inline-size: 100%; }

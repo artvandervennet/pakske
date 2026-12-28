@@ -85,8 +85,6 @@ function enlarge(event: MouseEvent) {
           </li>
         </ul>
       </div>
-      <!-- Before the button, and it stays when you press: the button would jump up under the thumb. -->
-      <p v-else-if="!bare && !wish.removed && (wish.mine > 0 || !tick.unavailable)" class="give-others muted">{{ t(wish.mine > 0 ? 'purchase.nobodyElse' : 'purchase.nobody') }}</p>
       <WishGive :wish="wish" :tick="tick" />
       <GiveDay v-if="wish.mine > 0 && !wish.removed" :wish="wish" :tick="tick" :owners="owners" />
       <div v-if="!wish.removed && (wish.mine > 0 || !tick.unavailable)" class="give-row">
