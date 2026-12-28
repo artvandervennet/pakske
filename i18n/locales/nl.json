@@ -151,6 +151,7 @@
   },
   "notice": {
     "wish_linked": "{actor} zette “{title}” ook op een eigen lijst. Jullie delen die wens nu.",
+    "wish_unlinked": "{actor} heeft je losgekoppeld van “{title}”. Je hebt nu een eigen kopie.",
     "joint_link_used": "{actor} gebruikte je link. “{title}” is nu ook van {actor}. | {actor} gebruikte je link. “{title}” en nog {n} andere wens zijn nu ook van {actor}. | {actor} gebruikte je link. “{title}” en nog {n} andere wensen zijn nu ook van {actor}.",
     "list_joined": "{actor} is nu mede-eigenaar van “{title}”.",
     "list_relinked": "{actor} gaf “{title}” een nieuwe link. De oude werkt niet meer.",
@@ -161,11 +162,13 @@
     "sent_linked": "{actor} wil de wens “{title}” met je delen, op jullie beide lijsten. | {actor} wil “{title}” en nog {n} andere wens met je delen, op jullie beide lijsten. | {actor} wil “{title}” en nog {n} andere wensen met je delen, op jullie beide lijsten.",
     "sent_list": "{actor} wil de lijst “{title}” samen met je beheren.",
     "share_accepted": "{actor} zei ja. “{title}” is nu ook van {actor}. | {actor} zei ja. “{title}” en nog {n} andere wens zijn nu ook van {actor}. | {actor} zei ja. “{title}” en nog {n} andere wensen zijn nu ook van {actor}.",
+    "list_removed": "{actor} heeft je verwijderd als mede-eigenaar van “{title}”.",
     "santa_joined": "{actor} doet mee aan Secret Santa “{title}”.",
     "santa_joined_late": "{actor} doet mee aan Secret Santa “{title}”, maar de namen zijn al getrokken. Trek opnieuw om {actor} een naam te geven.",
     "santa_drawn": "{actor} trok de namen voor “{title}”. Bekijk wie jij trok.",
     "santa_redrawn": "{actor} trok de namen voor “{title}” opnieuw. Iedereen heeft een nieuwe naam: bekijk wie jij nu trok.",
     "santa_lapsed": "{actor} doet niet meer mee aan “{title}”. De trekking vervalt: iedereen krijgt een nieuwe naam zodra de namen opnieuw getrokken zijn.",
+    "santa_removed": "{actor} haalde je uit de Secret Santa-groep “{title}”.",
     "list_message": "Iemand schreef je over “{title}”, zonder naam.",
     "message_answered": "{actor} antwoordde op wat je schreef bij “{title}”.",
     "wishes_added": "Nieuw op “{title}” van {actor}: “{wish}”. | {n} nieuwe wensen op “{title}” van {actor}.",
@@ -793,8 +796,8 @@
     "secret": "Niemand anders ziet wie wie trok, ook wie de groep organiseert niet.",
     "remove": "Uit de groep halen",
     "removeTitle": "{name} uit de groep halen?",
-    "removeBody": "{name} krijgt daar geen bericht van. Met de link kan {name} opnieuw meedoen.",
-    "removeBodyDrawn": "De namen zijn al getrokken. Haal je {name} uit de groep, dan vervalt de trekking voor iedereen: je trekt de namen opnieuw, en iedereen krijgt een nieuwe naam. Wie al iets kocht, deed dat voor de naam van toen. De andere deelnemers krijgen een melding, {name} niet.",
+    "removeBody": "{name} krijgt daar een melding van, met je naam. Met de link kan {name} opnieuw meedoen.",
+    "removeBodyDrawn": "De namen zijn al getrokken. Haal je {name} uit de groep, dan vervalt de trekking voor iedereen: je trekt de namen opnieuw, en iedereen krijgt een nieuwe naam. Wie al iets kocht, deed dat voor de naam van toen. Alle deelnemers krijgen een melding, ook {name}.",
     "removeConfirm": "Uit de groep halen",
     "removed": "{name} doet niet meer mee.",
     "removedDrawn": "{name} doet niet meer mee. De trekking is vervallen: trek de namen opnieuw.",
@@ -1117,7 +1120,7 @@
   "terms": {
     "title": "Voorwaarden",
     "lead": "Wat je van deze site mag verwachten, en wat de site van jou verwacht.",
-    "updated": "Laatst gewijzigd op 28 december 2026.",
+    "updated": "Laatst gewijzigd op 19 november 2026.",
     "site": {
       "title": "Wat dit is",
       "named": "Pakske is een site voor verlanglijstjes die {operator} beheert voor familie en vrienden. Je betaalt er niets voor.",
@@ -1133,7 +1136,7 @@
     "lists": {
       "title": "Lijsten en links",
       "open": "Een lijst staat open voor iedereen die de link heeft, met of zonder account, en wie de link heeft, kan hem doorgeven. Jij kiest naar wie je hem stuurt. Een eigenaar kan een lijst een nieuwe link geven; de oude werkt dan niet meer.",
-      "together": "Wie je mede-eigenaar maakt van een lijst of een wens, kan die wijzigen, net als jij. Een uitnodigingslink voor een lijst werkt 7 dagen, voor iedereen die hem opent: stuur hem alleen naar wie de lijst mee mag beheren. Een mede-eigenaar die na jou bij de lijst kwam, kun je weer verwijderen; die krijgt daar geen melding van."
+      "together": "Wie je mede-eigenaar maakt van een lijst of een wens, kan die wijzigen, net als jij. Een uitnodigingslink voor een lijst werkt 7 dagen, voor iedereen die hem opent: stuur hem alleen naar wie de lijst mee mag beheren. Een mede-eigenaar die na jou bij de lijst kwam, kun je weer verwijderen; die krijgt daar een melding van, met je naam."
     },
     "content": {
       "title": "Wat je erop zet",

@@ -213,7 +213,7 @@ describe('unlinking someone', () => {
     expect(copyId).not.toBe(puzzles.id)
     expect(ownerIds(db, copyId)).toEqual([lot.id])
     expect(purchaseRows(db, copyId)).toEqual([])
-    expect(listNotices(db, lot.id)).toEqual([])
+    expect(listNotices(db, lot.id)).toMatchObject([{ kind: 'wish_unlinked', actor: 'Art', actorId: art.id, title: 'Puzzels', token: L, wishId: copyId, canUndo: false }])
     expect(listNotices(db, art.id)).toMatchObject([{ kind: 'wish_linked', actorId: lot.id }])
 
     const forSis = getListView(db, L, sis.id)!.wishes
@@ -226,7 +226,7 @@ describe('unlinking someone', () => {
     expectOwnersSettled(db)
   })
 
-  it('takes the wish off every list of the unlinked person\'s, and tells nobody', () => {
+  it('takes the wish off every list of the unlinked person\'s, and tells everyone who stops owning it', () => {
     const { db, art, lot, mom, A, game, L } = setup()
     const L2 = addList(db, lot.id, 'Verjaardag')
     addOwner(db, L, mom.id)
@@ -240,7 +240,8 @@ describe('unlinking someone', () => {
     expect(onL.id).not.toBe(game.id)
     expect(onL2.id, 'the link between their own lists stays').toBe(onL.id)
     expect(ownerIds(db, onL.id)).toEqual([lot.id, mom.id])
-    for (const user of [lot, mom]) expect(listNotices(db, user.id).filter(notice => notice.kind !== 'list_joined')).toEqual([])
+    expect(listNotices(db, lot.id).filter(notice => notice.kind === 'wish_unlinked')).toMatchObject([{ wishId: onL.id }])
+    expect(listNotices(db, mom.id)).toMatchObject([{ kind: 'wish_unlinked', actor: 'Art', wishId: onL.id, token: L }])
     expectOwnersSettled(db)
   })
 

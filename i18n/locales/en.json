@@ -151,6 +151,7 @@
   },
   "notice": {
     "wish_linked": "{actor} added “{title}” to a list of their own. You now share that wish.",
+    "wish_unlinked": "{actor} unlinked you from “{title}”. You now have a copy of your own.",
     "joint_link_used": "{actor} used your link. “{title}” now belongs to {actor} too. | {actor} used your link. “{title}” and {n} other wish now belong to {actor} too. | {actor} used your link. “{title}” and {n} other wishes now belong to {actor} too.",
     "list_joined": "{actor} is now a co-owner of “{title}”.",
     "list_relinked": "{actor} gave “{title}” a new link. The old one no longer works.",
@@ -161,11 +162,13 @@
     "sent_linked": "{actor} wants to share the wish “{title}” with you, on both your lists. | {actor} wants to share “{title}” and {n} other wish with you, on both your lists. | {actor} wants to share “{title}” and {n} other wishes with you, on both your lists.",
     "sent_list": "{actor} wants to manage the list “{title}” together with you.",
     "share_accepted": "{actor} said yes. “{title}” now belongs to {actor} too. | {actor} said yes. “{title}” and {n} other wish now belong to {actor} too. | {actor} said yes. “{title}” and {n} other wishes now belong to {actor} too.",
+    "list_removed": "{actor} removed you as a co-owner of “{title}”.",
     "santa_joined": "{actor} joined the Secret Santa “{title}”.",
     "santa_joined_late": "{actor} joined the Secret Santa “{title}”, but the names are already drawn. Draw again to give {actor} a name.",
     "santa_drawn": "{actor} drew the names for “{title}”. See whose name you drew.",
     "santa_redrawn": "{actor} drew the names for “{title}” again. Everyone has a new name: see whose name you drew now.",
     "santa_lapsed": "{actor} is no longer in “{title}”. The draw no longer counts: everyone gets a new name once the names are drawn again.",
+    "santa_removed": "{actor} took you out of the Secret Santa group “{title}”.",
     "list_message": "Someone wrote to you about “{title}”, without a name.",
     "message_answered": "{actor} answered what you wrote on “{title}”.",
     "wishes_added": "New on “{title}” from {actor}: “{wish}”. | {n} new wishes on “{title}” from {actor}.",
@@ -793,8 +796,8 @@
     "secret": "Nobody else sees who drew whom, not even the person who runs the group.",
     "remove": "Take out of the group",
     "removeTitle": "Take {name} out of the group?",
-    "removeBody": "{name} isn’t told. With the link, {name} can join again.",
-    "removeBodyDrawn": "The names are already drawn. If you take {name} out of the group, the draw no longer counts for anyone: you draw the names again, and everyone gets a new name. Whoever bought something did so for the name they had then. The other members get a notice, {name} doesn’t.",
+    "removeBody": "{name} gets a notice about it, with your name. With the link, {name} can join again.",
+    "removeBodyDrawn": "The names are already drawn. If you take {name} out of the group, the draw no longer counts for anyone: you draw the names again, and everyone gets a new name. Whoever bought something did so for the name they had then. Every member gets a notice, {name} too.",
     "removeConfirm": "Take out of the group",
     "removed": "{name} is no longer in the group.",
     "removedDrawn": "{name} is no longer in the group. The draw no longer counts: draw the names again.",
@@ -1117,7 +1120,7 @@
   "terms": {
     "title": "Terms",
     "lead": "What you can expect from this site, and what it expects from you.",
-    "updated": "Last changed on 28 December 2026.",
+    "updated": "Last changed on 19 November 2026.",
     "site": {
       "title": "What this is",
       "named": "Pakske is a wishlist site that {operator} runs for family and friends. It costs nothing.",
@@ -1133,7 +1136,7 @@
     "lists": {
       "title": "Lists and links",
       "open": "A list is open to everyone who has its link, with or without an account, and anyone who has the link can pass it on. You choose who you send it to. An owner can give a list a new link; the old one then stops working.",
-      "together": "Someone you make co-owner of a list or a wish can change it, just as you can. An invitation link for a list works for 7 days, for everyone who opens it: send it only to people who may manage the list with you. You can remove a co-owner who joined the list after you; they get no notice about it."
+      "together": "Someone you make co-owner of a list or a wish can change it, just as you can. An invitation link for a list works for 7 days, for everyone who opens it: send it only to people who may manage the list with you. You can remove a co-owner who joined the list after you; they get a notice about it, with your name."
     },
     "content": {
       "title": "What you put on it",

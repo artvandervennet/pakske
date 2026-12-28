@@ -98,7 +98,7 @@ export function undoLink(db: Db, userId: number, token: string, wishId: number, 
       }
     }
 
-    if (ownsWish(tx, wishId, linkerId) && mayUnlink(tx, wishId, userId, linkerId)) unlink(tx, wishId, linkerId)
+    if (ownsWish(tx, wishId, linkerId) && mayUnlink(tx, wishId, userId, linkerId)) unlink(tx, userId, wishId, linkerId)
 
     if (link) tx.delete(wishLinks).where(eq(wishLinks.id, link.id)).run()
     tx.delete(notices).where(linkedNotices(wishId, linkerId)).run()

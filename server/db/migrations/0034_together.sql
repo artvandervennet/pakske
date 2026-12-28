@@ -11,7 +11,6 @@ UPDATE `purchases` SET `gone_told_at` = CAST(unixepoch('subsec') * 1000 AS integ
 	JOIN `wishes` ON `wishes`.`id` = `list_wishes`.`wish_id`
 	WHERE `list_wishes`.`removed_at` IS NOT NULL OR `lists`.`deleted_at` IS NOT NULL OR `wishes`.`deleted_at` IS NOT NULL
 );--> statement-breakpoint
-DELETE FROM `notices` WHERE `kind` IN ('wish_unlinked', 'list_removed', 'santa_removed');--> statement-breakpoint
 -- The owners of a joint wish got it together. Where each wrote it down, the first of one is the first of the other.
 UPDATE `received` SET `twin` = coalesce(`wish_id`, `id`) || '-' || (
 	SELECT count(*) FROM `received` AS `earlier`

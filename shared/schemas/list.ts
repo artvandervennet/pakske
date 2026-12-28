@@ -206,7 +206,7 @@ export interface InviteView {
   mine: MyLists
 }
 
-export type NoticeKind = 'wish_linked' | 'joint_link_used' | 'list_joined' | 'list_relinked' | 'friend_accepted' | 'friend_link_used' | 'list_shown' | 'sent_copy' | 'sent_linked' | 'sent_list' | 'share_accepted' | 'santa_joined' | 'santa_joined_late' | 'santa_drawn' | 'santa_redrawn' | 'santa_lapsed' | 'list_message' | 'message_answered' | 'wishes_added' | 'gift_expires' | 'wish_gone'
+export type NoticeKind = 'wish_linked' | 'wish_unlinked' | 'joint_link_used' | 'list_joined' | 'list_relinked' | 'friend_accepted' | 'friend_link_used' | 'list_shown' | 'sent_copy' | 'sent_linked' | 'sent_list' | 'share_accepted' | 'list_removed' | 'santa_joined' | 'santa_joined_late' | 'santa_drawn' | 'santa_redrawn' | 'santa_lapsed' | 'santa_removed' | 'list_message' | 'message_answered' | 'wishes_added' | 'gift_expires' | 'wish_gone'
 
 /** A wish as a notice about new ones shows it. */
 export interface NewWish { id: number, title: string, price: Price | null }

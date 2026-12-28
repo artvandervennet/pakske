@@ -41,7 +41,7 @@ describe('undoing a link', () => {
     expect(hers).toMatchObject([{ title: 'Bordspel', role: 'owner', mine: 0, image: '/uploads/old.png' }])
     expect(hers[0]!.id).not.toBe(game.id)
     expect(listNotices(db, art.id)).toEqual([])
-    expect(listNotices(db, lot.id)).toEqual([])
+    expect(listNotices(db, lot.id)).toMatchObject([{ kind: 'wish_unlinked', actor: 'Art', title: 'Bordspel', token: L, wishId: hers[0]!.id }])
     expect(db.select().from(wishLinks).all()).toEqual([])
     expect(rememberedRows(db)).toBe(0)
     expectOwnersSettled(db)
@@ -266,7 +266,7 @@ describe('undoing a link', () => {
 
     expect(undoLink(db, art.id, A, game.id, lot.id)).toMatchObject({ unused: [] })
     expect(codeOf(() => undoLink(db, art.id, A, game.id, lot.id))).toBe('not_found')
-    expect(listNotices(db, lot.id)).toEqual([])
+    expect(listNotices(db, lot.id)).toHaveLength(1)
     expectOwnersSettled(db)
   })
 

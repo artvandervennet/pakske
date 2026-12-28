@@ -182,7 +182,7 @@ describe('upgrading a database that has data in it', () => {
 
     const after = openDb(before.file)
     const q = (sql: string) => after.$client.prepare(sql).all()
-    expect(q(`SELECT id, mailed_at IS NOT NULL AS mailed FROM notices`)).toEqual([{ id: 'a', mailed: 1 }])
+    expect(q(`SELECT id, mailed_at IS NOT NULL AS mailed FROM notices`)).toEqual([{ id: 'a', mailed: 1 }, { id: 'b', mailed: 1 }])
     expect(q(`SELECT DISTINCT changelog_mailed_to AS v FROM users ORDER BY v`)).toEqual([{ v: null }, { v: '1.12.0' }])
     expect(q(`SELECT gone_told_at > 1 AS told FROM purchases`)).toEqual([{ told: 1 }])
     const rows = after.select().from(received).all()
