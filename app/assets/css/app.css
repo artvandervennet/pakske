@@ -1418,12 +1418,8 @@ artui-toaster:is(artui-toaster)::part(timer) { background: var(--accent); }
 @media (hover: hover) {
   artui-toaster:is(artui-toaster)::part(action):hover { background: var(--accent-wash); color: var(--accent); }
 }
-/* On a phone the words need the room of the cross. With less motion the toast doesn't leave by
-   itself, so there the cross stays. */
-@media (max-width: 40rem) and (prefers-reduced-motion: no-preference) {
-  artui-toaster:is(artui-toaster)::part(close) { display: none; }
-  artui-toaster:is(artui-toaster)::part(toast) { gap: var(--space-2); }
-}
+/* On a phone the words need the room between them and the buttons. */
+@media (max-width: 40rem) { artui-toaster:is(artui-toaster)::part(toast) { gap: var(--space-2); } }
 
 .wish-list.manageable .wish-head {
   -webkit-user-select: none;
