@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { ReceivedInput, ReceivedPatchInput } from '../../shared/schemas/input'
 import type { ReceivedGift } from '../../shared/schemas/list'
 import { dayOf } from '../../shared/utils/day'
@@ -114,7 +114,8 @@ export function insertEach(db: Db, row: Omit<NewReceived, 'quantity'>, count: nu
 
 /**
  * Does something to what one owner got of a wish, and then the same to what its other owners got.
- * Rows of theirs that this owner never had stay. Whoever gave it isn't given it back.
+ * Only what is new or what they have too: what someone got before another became an owner stays
+ * theirs alone, so linking a wish shows nothing of it. Whoever gave it isn't given it back.
  */
 export function together<T>(tx: Db, userId: number, wishId: number | null, work: () => T): T {
   if (wishId === null) return work()
@@ -124,12 +125,14 @@ export function together<T>(tx: Db, userId: number, wishId: number | null, work:
   if (!owners.includes(userId)) return result
   const after = receivedRows(tx, userId, wishId)
   const kept = new Set(after.map(row => row.twin))
+  const had = new Set(before.map(row => row.twin))
+  const fresh = new Set(after.flatMap(row => had.has(row.twin) ? [] : [row.twin]))
   const gone = before.flatMap(row => row.twin !== null && !kept.has(row.twin) ? [row.twin] : [])
-  for (const other of owners) if (other !== userId) giveSame(tx, other, wishId, after, gone)
+  for (const other of owners) if (other !== userId) giveSame(tx, other, wishId, after, gone, fresh)
   return result
 }
 
-function giveSame(tx: Db, userId: number, wishId: number, rows: Row[], gone: string[] = []): void {
+function giveSame(tx: Db, userId: number, wishId: number, rows: Row[], gone: string[], fresh: Set<string | null>): void {
   const theirs = new Map(receivedRows(tx, userId, wishId).map(row => [row.twin, row]))
   for (const twin of gone) {
     const row = theirs.get(twin)
@@ -143,20 +146,13 @@ function giveSame(tx: Db, userId: number, wishId: number, rows: Row[], gone: str
       continue
     }
     if (!row) {
+      if (!fresh.has(same.twin)) continue
       tx.insert(received).values({ ...same, userId }).run()
       continue
     }
     if (same.usedAt !== null || same.useBy !== row.useBy) dropReminder(tx, row.id)
     tx.update(received).set(same).where(eq(received.id, row.id)).run()
   }
-}
-
-/** Someone who becomes an owner of a wish has what the others already got of it. */
-export function shareReceived(tx: Db, wishId: number, userId: number): void {
-  const from = tx.select({ userId: received.userId }).from(received)
-    .innerJoin(wishOwners, and(eq(wishOwners.wishId, received.wishId), eq(wishOwners.userId, received.userId)))
-    .where(and(eq(received.wishId, wishId), ne(received.userId, userId))).get()
-  if (from && receivedRows(tx, userId, wishId).length === 0) giveSame(tx, userId, wishId, receivedRows(tx, from.userId, wishId))
 }
 
 /** Takes this many off, from the newest row on. */

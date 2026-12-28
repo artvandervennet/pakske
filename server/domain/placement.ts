@@ -3,7 +3,6 @@ import type { SQLiteSelect } from 'drizzle-orm/sqlite-core'
 import type { Db } from '../db/client'
 import { listOldTokens, listOwners, listSections, lists, listWishes, wishOwners, wishes } from '../db/schema'
 import { DomainError } from './errors'
-import { shareReceived } from './received'
 
 export const MAX_LIVE_WISHES = 200
 // A deleted wish is kept for a while (server/domain/purge.ts), so a second ceiling stops someone
@@ -126,9 +125,7 @@ export function settleOwners(db: Db, wishIds: number[]): { wishId: number, userI
       db.delete(wishOwners).where(and(eq(wishOwners.wishId, wishId), inArray(wishOwners.userId, leaving))).run()
     }
     for (const userId of shouldOwn) {
-      if (owns.includes(userId)) continue
-      db.insert(wishOwners).values({ wishId, userId }).run()
-      shareReceived(db, wishId, userId)
+      if (!owns.includes(userId)) db.insert(wishOwners).values({ wishId, userId }).run()
     }
     // With nobody left to hide, a later link starts out visible again.
     if (shouldOwn.size < 2) {

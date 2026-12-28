@@ -8,6 +8,7 @@ import { listNotices } from '../server/domain/notices'
 import { putOnList } from '../server/domain/placement'
 import { changeReceived, deleteReceived, listReceived } from '../server/domain/received'
 import { linkWish } from '../server/domain/sharing'
+import { undoLink } from '../server/domain/undo'
 import { deleteUser } from '../server/domain/users'
 import { rememberList } from '../server/domain/visits'
 import { deleteWish } from '../server/domain/wishes'
@@ -153,12 +154,28 @@ describe('what the owners of a linked wish got', () => {
     expect(listReceived(db, sis.id)).toEqual([])
   })
 
-  it('is there for someone who becomes an owner later', () => {
-    const { db, lotte, sis, kerst, lamp } = setup(3)
-    markReceived(db, kerst, lamp.id, lotte.id, 1)
-    linkWish(db, sis.id, kerst, lamp.id, { list: addList(db, sis.id, 'Van zus') })
+  it('shows someone who links a wish nothing of what was got before, and lets them change none of it', () => {
+    const { db, lotte, sis, kerst, lamp } = setup(null)
+    markReceived(db, kerst, lamp.id, lotte.id, 2)
+    const [first, second] = listReceived(db, lotte.id)
+    changeReceived(db, lotte.id, first!.id, { from: 'Oma', useBy: '2030-05-01' })
+    const hers = addList(db, sis.id, 'Van zus')
+    linkWish(db, sis.id, kerst, lamp.id, { list: hers })
+    expect(listReceived(db, sis.id)).toEqual([])
+
+    // What they get from here on is both of theirs. The earlier ones stay as they were.
+    markReceived(db, hers, lamp.id, sis.id, 1)
     expect(listReceived(db, sis.id)).toHaveLength(1)
-    expect(new Set(db.select({ twin: received.twin }).from(received).all().map(row => row.twin)).size).toBe(1)
+    expect(listReceived(db, lotte.id)).toHaveLength(3)
+    changeReceived(db, lotte.id, second!.id, { from: 'Opa' })
+    expect(listReceived(db, sis.id)).toMatchObject([{ from: null }])
+    deleteReceived(db, sis.id, listReceived(db, sis.id)[0]!.id)
+    expect(listReceived(db, lotte.id).map(gift => gift.from).sort()).toEqual(['Oma', 'Opa'])
+
+    undoLink(db, lotte.id, kerst, lamp.id, sis.id)
+    expect(listReceived(db, sis.id)).toEqual([])
+    expect(listReceived(db, lotte.id)).toHaveLength(2)
     expect(db.select().from(notices).where(eq(notices.kind, 'wish_gone')).all()).toEqual([])
+    expect(db.select().from(received).all()).toHaveLength(2)
   })
 })
