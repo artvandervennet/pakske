@@ -226,6 +226,39 @@ describe('deleting what was written', () => {
     expect(db.select().from(listMessages).all()).toHaveLength(1)
     expect(codeOf(() => deleteThread(db, art.id, token, thread))).toBe('not_found')
   })
+
+  it('takes the notice back from every owner once no message is left', () => {
+    const { db, art, lotte, mom, sis, token } = setup()
+    addOwner(db, token, lotte.id)
+    const first = sendMessage(db, mom.id, token, 'Welke maat?')
+    const second = sendMessage(db, sis.id, token, 'Welke kleur?')
+    deleteMessage(db, mom.id, first.id)
+    expect(noticesOf(db, art.id)).toHaveLength(1)
+    deleteMessage(db, sis.id, second.id)
+    expect(noticesOf(db, art.id)).toEqual([])
+    expect(noticesOf(db, lotte.id)).toEqual([])
+  })
+
+  it('takes both notices back when an owner deletes the conversation', () => {
+    const { db, art, mom, token } = setup()
+    const { thread } = sendMessage(db, mom.id, token, 'Welke maat?')
+    sendMessage(db, art.id, token, 'Medium.', thread)
+    deleteThread(db, art.id, token, thread)
+    expect(noticesOf(db, art.id)).toEqual([])
+    expect(noticesOf(db, mom.id)).toEqual([])
+  })
+
+  it('takes the notice about an answer back once no answer is left', () => {
+    const { db, art, mom, token } = setup()
+    const { thread } = sendMessage(db, mom.id, token, 'Welke maat?')
+    const one = sendMessage(db, art.id, token, 'Medium.', thread)
+    const two = sendMessage(db, art.id, token, 'Of large.', thread)
+    deleteMessage(db, art.id, one.id)
+    expect(noticesOf(db, mom.id)).toHaveLength(1)
+    deleteMessage(db, art.id, two.id)
+    expect(noticesOf(db, mom.id)).toEqual([])
+    expect(noticesOf(db, art.id)).toHaveLength(1)
+  })
 })
 
 describe('what happens around a conversation', () => {

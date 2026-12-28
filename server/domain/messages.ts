@@ -1,4 +1,5 @@
 import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
 import type { ListThread, NoticeKind } from '../../shared/schemas/list'
 import type { Db } from '../db/client'
 import { listMessages, listThreads, lists, notices, users } from '../db/schema'
@@ -21,6 +22,19 @@ function liveList(db: Db, token: string) {
 function tell(db: Db, userId: number, kind: NoticeKind, actorId: number, list: { id: number, title: string }): void {
   db.delete(notices).where(and(eq(notices.userId, userId), eq(notices.kind, kind), eq(notices.listId, list.id))).run()
   addNotice(db, { userId, kind, actorId, title: list.title, listId: list.id })
+}
+
+// A notice about a message goes when nothing is left of what it tells: it would open a list without one.
+function untell(db: Db, listId: number, writerId: number | null): void {
+  const said = (...which: SQL[]) => db.select({ id: listMessages.id }).from(listMessages)
+    .innerJoin(listThreads, eq(listThreads.id, listMessages.threadId))
+    .where(and(eq(listThreads.listId, listId), ...which)).get() !== undefined
+  if (!said(eq(listMessages.fromOwner, false))) {
+    db.delete(notices).where(and(eq(notices.kind, 'list_message'), eq(notices.listId, listId))).run()
+  }
+  if (writerId !== null && !said(eq(listMessages.fromOwner, true), eq(listThreads.userId, writerId))) {
+    db.delete(notices).where(and(eq(notices.kind, 'message_answered'), eq(notices.listId, listId), eq(notices.userId, writerId))).run()
+  }
 }
 
 export function sendMessage(db: Db, userId: number, token: string, body: string, threadId?: string): { id: string, thread: string } {
@@ -114,8 +128,10 @@ export function deleteMessage(db: Db, userId: number, messageId: string): void {
     const gone = tx.delete(listMessages).where(and(eq(listMessages.id, messageId), eq(listMessages.userId, userId)))
       .returning({ threadId: listMessages.threadId }).get()
     if (!gone) throw new DomainError('not_found')
+    const thread = tx.select().from(listThreads).where(eq(listThreads.id, gone.threadId)).get()!
     const left = tx.select({ id: listMessages.id }).from(listMessages).where(eq(listMessages.threadId, gone.threadId)).get()
     if (!left) tx.delete(listThreads).where(eq(listThreads.id, gone.threadId)).run()
+    untell(tx, thread.listId, thread.userId)
   }, { behavior: 'immediate' })
 }
 
@@ -123,7 +139,8 @@ export function deleteThread(db: Db, userId: number, token: string, threadId: st
   db.transaction((tx) => {
     const listId = ownedListId(tx, userId, token)
     const gone = tx.delete(listThreads).where(and(eq(listThreads.id, threadId), eq(listThreads.listId, listId)))
-      .returning({ id: listThreads.id }).get()
+      .returning({ userId: listThreads.userId }).get()
     if (!gone) throw new DomainError('not_found')
+    untell(tx, listId, gone.userId)
   }, { behavior: 'immediate' })
 }
