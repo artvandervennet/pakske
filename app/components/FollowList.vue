@@ -51,7 +51,7 @@ async function onPress(event: Event) {
 </script>
 
 <template>
-  <artui-button :pressed="on || undefined" :pending="busy || undefined" @artui-pressed-change="onPress">
-    <button type="button" :aria-pressed="on ? 'true' : 'false'"><AppIcon name="mail" data-artui-icon="unpressed" /><AppIcon name="check" data-artui-icon="pressed" />{{ t('follow.button') }}</button>
+  <artui-button class="follow-button" :pressed="on || undefined" :pending="busy || undefined" @artui-pressed-change="onPress">
+    <button type="button" :aria-pressed="on ? 'true' : 'false'"><AppIcon name="mail" data-artui-icon="unpressed" /><AppIcon name="check" data-artui-icon="pressed" /><span class="follow-words">{{ t('follow.button') }}</span></button>
   </artui-button>
 </template>

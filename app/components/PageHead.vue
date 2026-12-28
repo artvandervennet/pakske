@@ -5,9 +5,14 @@ defineProps<{ title: string, lead?: string | null }>()
 <template>
   <div class="band page-head" data-paint="deep">
     <div class="inner">
-      <slot name="title">
-        <h1>{{ title }}</h1>
-      </slot>
+      <div class="page-head-top">
+        <div class="page-head-title">
+          <slot name="title">
+            <h1>{{ title }}</h1>
+          </slot>
+        </div>
+        <slot name="corner" />
+      </div>
       <slot name="lead">
         <p v-if="lead" class="lead">{{ lead }}</p>
       </slot>

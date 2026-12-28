@@ -32,6 +32,14 @@
 .owner-card-state { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--step--1); font-weight: var(--weight-medium); }
 .owner-card-state:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .page-head .actions { margin-block-start: var(--space-6); }
+.page-head-top { display: flex; align-items: flex-start; gap: var(--space-4); }
+.page-head-title { flex: 1; min-inline-size: 0; }
+.follow-button { flex: none; }
+@media (width < 40rem) {
+  .follow-button > button { padding-inline: 0; inline-size: 2.75rem; min-block-size: 2.75rem; justify-content: center; }
+  /* Still the button's name: only its picture is left to see. */
+  .follow-words { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 .title-edit {
   all: unset;

@@ -182,6 +182,7 @@
   },
   "share": {
     "feed": "Copy feed link",
+    "feedButton": "RSS feed",
     "feedCopied": "Feed link copied",
     "feedManual": "Copy this feed link",
     "copy": "Copy link",
@@ -921,7 +922,6 @@
     "lead": "Every release of Pakske, with what was added and what was fixed.",
     "features": "New",
     "fixes": "Fixed",
-    "feed": "RSS feed",
     "empty": "No release has been written down yet.",
     "mailStarted": "You follow the new versions",
     "mailStartedHint": "When a version comes out, you get an email that evening.",
