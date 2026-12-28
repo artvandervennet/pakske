@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.10.0
+
+### Minor Changes
+
+- 0de58b9: “Op mijn lijst zetten” opens in a sheet, like linking a wish of your own: choose a copy or sharing the wish, choose the list, and add it with one button.
+- 60dfc50: Set a budget on someone else’s list with a slider that has two thumbs, for the lowest and the highest price. The list follows while you drag. The thumbs stop at round amounts, up to the dearest wish on the list. A link with a budget from before still works.
+- 0de58b9: Picking a day opens a calendar in the site's own look and language, and a button beside the day clears it.
+- 018f269: The card of a wish on someone else’s list is shorter and calmer, most of all on a phone. Who else gives it now stands above the button, the frame inside the card is gone, a tap anywhere on “Anoniem geven” switches it, and until someone wrote a note there is only a field to write one.
+- 0de58b9: An opened wish on someone else's list is easier to read. Everything about giving is in one frame: “Ik geef dit” on top, then the day and giving anonymously, each with a line that says what it does, and who else gives. The field for a note opens when you want to write one. “Ik geef dit” also no longer looks pressed after a tick that could not be saved.
+- 0de58b9: On someone else's list, a wish you give is crossed out too once nothing of it is left to give. Yours keeps its colours, with a painted line and a bar beside it; what others give is grey, with a thin line.
+- 1441309: Check off a wish you got. “Gekregen!” replaces “Ik heb dit zelf”: the box lands with a splash of paint, and the wish moves to a folded group at the bottom of your list. It always works, also when someone had ticked the wish, and for a wish you asked for once it fills in who gave it, also when they give anonymously, unless their day is still to come.
+  
+  The first time you check something off, Pakske warns that it can give away who gives it.
+  
+  Of a wish you asked for several times, only what you got moves to “Gekregen” and the rest stays on your list. You say yourself how many came from whom, so nothing gives away what is still to come.
+  
+  The new page “Gekregen” has everything you got, from whom and when, also things that were on no list. Put a last day on a gift voucher and it stands at the top, soonest first; the next three are on the home page too.
+  
+  Whoever ticks a wish on someone else’s list can open it and say when they give it. From the day after, the owner sees that they got it, and from whom.
+- 1a6fda6: Put a wish on more than one of your own lists, and choose whether others see that. You can now also share a wish with someone without the lists saying so.
+- 3d50e55: On someone else's list you can add ideas of your own, under "Jouw ideeën". Only you see them: not the owner of the list, and not the others who give. An idea has what a wish has: a description, links, an amount, a price and a photo. Tick what you give, and it is under "Wat je geeft" on the home page too.
+- 38a4cad: Follow someone else’s list with “Volg via mail” and get one mail on a day wishes are added, with everything new on all the lists you follow, by person, and a link to each wish. Once a year, in early November, Pakske can remind you to update your own list. It is on for existing accounts and off for new ones, unless they tick the box when they register. The changelog page has the same button, for a mail when there is a new version of Pakske, a button that copies the address of its RSS feed, and shows a link in its lines as a link. Settings has a switch for each mail, and every mail has a link to stop it.
+- a5be40e: Whatever you remove can be undone for ten seconds: a message at the bottom says what went, with "Ongedaan maken" beside it and a bar that shrinks as the time runs out, and Ctrl+Z (Cmd+Z on a Mac) does the same. It works for wishes, groups, photos, links, notes, messages, lists, ideas, what is under “Gekregen”, co-owners, friends, friend requests, notices, gifts and names you wrote down yourself, and Secret Santa groups and their members. Going to another page or closing the tab makes the removal final right away.
+
+### Patch Changes
+
+- 3d50e55: In Firefox, and browsers built on it such as Zen, an outlined button like "Alle lijsten bekijken" keeps its words when you point at it. They disappeared since 1.9.0.
+- 1a6fda6: Every question that opens over the page now has a close button.
+- 839ad81: Use Gesso 2.1.0. What changed: https://github.com/artvandervennet/gesso/blob/v2.1.0/CHANGELOG.md
+- a5be40e: On a phone every question, such as the one before you delete a wish, comes up from the bottom of the screen with buttons as wide as the screen, like the other panels there. A press outside a question closes it, on any screen.
+- 8c48de4: A notification about a message goes away when the message is deleted. It used to stay and open a list with no message on it.
+
 ## 1.9.1
 
 ### Patch Changes
