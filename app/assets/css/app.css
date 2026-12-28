@@ -1740,3 +1740,8 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 .follow-again:hover { text-decoration-thickness: 2px; }
 .follow-again:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .follow-again[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+
+/* No ring after a press: a browser draws one on every text field it focuses, and artui on a
+   radio. The keys that move the focus bring it back (app/plugins/focus-ring.client.ts). */
+:root[data-pressed] :is(input, textarea, select, [contenteditable]):is(:focus, :focus-visible) { outline: none !important; }
+:root[data-pressed] artui-number-field:has(> input:focus)::before { outline: none !important; }
