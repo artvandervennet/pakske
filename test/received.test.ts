@@ -379,6 +379,18 @@ describe('a day to give it on', () => {
     expect(got(mom.id)).toEqual([])
   })
 
+  it('shows a joint wish that is in on a list of one\'s own, never on the other owner\'s list', () => {
+    const { db, art, token, wish, sis, check } = setup()
+    const theirs = addList(db, sis.id)
+    linkWish(db, sis.id, token, wish.id, { list: theirs })
+    expect(wishIn(getListView(db, token, sis.id), wish.id)).toMatchObject({ role: 'owner', mine: 0 })
+    check(1)
+    expect(wishIn(getListView(db, token, sis.id), wish.id)).toBeUndefined()
+    expect(wishIn(getListView(db, theirs, sis.id), wish.id)).toMatchObject({ role: 'owner', mine: 1 })
+    expect(wishIn(getListView(db, theirs, art.id), wish.id)).toBeUndefined()
+    expect(wishIn(getListView(db, token, art.id), wish.id)).toMatchObject({ role: 'owner', mine: 1 })
+  })
+
   it('is on the giver\'s own page, and given counts as bought', () => {
     const { db, token, give, mom } = setup()
     rememberList(db, mom.id, token)
