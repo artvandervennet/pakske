@@ -283,10 +283,10 @@
   },
   "follow": {
     "button": "Follow by email",
-    "list": "Follow",
-    "started": "You follow this list",
+    "list": "Notify me of wishes",
+    "started": "Notices are on",
     "startedHint": "When wishes are added, you get a notice.",
-    "stopped": "You no longer follow this list",
+    "stopped": "Notices about this list are off",
     "waits": "Confirm your email address.",
     "again": "Send it again",
     "sentAgain": "The email is on its way again"
@@ -921,8 +921,8 @@
     "changelogMailHint": "One email on a day a version comes out, with what changed.",
     "changelogOn": "You get an email when there is a new version.",
     "changelogOff": "You no longer get emails about new versions.",
-    "followsTitle": "Lists you follow",
-    "followsNone": "You don’t follow a list yet. Open one of someone else’s and choose “Follow”.",
+    "followsTitle": "Lists you get notices about",
+    "followsNone": "None yet. Open someone else’s list and choose “Notify me of wishes”.",
     "followOf": "From {names}",
     "followOn": "You get a notice about new wishes on “{title}”.",
     "followOff": "You no longer get notices about “{title}”."
@@ -1038,7 +1038,7 @@
       "received": "What you got, under “Received”: what it is, who gave it, when, how long you can use it and whether you’ve used it.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
-      "followed": "Which lists of other people you follow, and which new wishes on them you already got a notice about. The owners don’t see that you follow.",
+      "followed": "Which lists of other people you get notices about, and which new wishes you already got one for. The owners don’t see that.",
       "sharing": "The links you made to share wishes or a list, the ones you used, and the notices about who shares a wish or a list with you.",
       "friends": "Who your friends are, the requests and friend links you sent or got, which of your lists you show to which friend, and what you sent a friend: wishes until they answer, an invitation to a list for 30 days at most.",
       "santa": "The Secret Santa groups you are in, which list you put in, and whose name you drew.",
