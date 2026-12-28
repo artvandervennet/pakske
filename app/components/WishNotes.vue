@@ -130,10 +130,12 @@ async function remove(id: string, from: HTMLElement) {
       </li>
     </ul>
 
-    <button v-if="!writing" ref="writeButton" type="button" class="word-button wish-notes-write" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write">
-      <AppIcon name="message" />
-      <span>{{ t('notes.write') }}<span v-if="!wish.notes.length" class="give-row-hint" aria-hidden="true">{{ emptyHint }}</span></span>
-    </button>
+    <div v-if="!writing" class="wish-notes-write">
+      <artui-button>
+        <button ref="writeButton" data-variant="secondary" data-size="s" type="button" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write"><AppIcon name="message" />{{ t('notes.write') }}</button>
+      </artui-button>
+      <p v-if="!wish.notes.length" class="give-row-hint" aria-hidden="true">{{ emptyHint }}</p>
+    </div>
     <form v-else ref="form" class="form" method="post" novalidate @submit.prevent="run">
       <p v-if="message" class="form-message" role="alert">{{ message }}</p>
       <FormField :id="fieldId" v-slot="field" :label="t('notes.editLabel')" :error="errors.body">

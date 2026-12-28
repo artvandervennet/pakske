@@ -1034,10 +1034,9 @@ button.wish-toggle > .wish-title {
 .wish-notes > * { max-inline-size: 100%; }
 .wish-notes > :is(.wish-notes-list, .form) { inline-size: 100%; }
 .wish-notes-head { display: grid; gap: var(--space-1); }
-.wish-notes-write { inline-size: 100%; min-block-size: 3rem; text-align: start; }
-.wish-notes-write .give-row-hint { display: block; font-weight: var(--weight-regular); }
+.wish-notes-write { display: grid; gap: var(--space-2); justify-items: start; }
 @container (inline-size < 40rem) {
-  .buyer > .wish-notes { padding-block-start: var(--space-3); border-block-start: 1px solid var(--rule); }
+  .buyer > .wish-notes { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
 }
 .wish-notes-list { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .wish-notes-list > li { max-inline-size: none; }
