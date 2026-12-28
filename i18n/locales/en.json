@@ -172,6 +172,7 @@
     "list_message": "Someone wrote to you about “{title}”, without a name.",
     "message_answered": "{actor} answered what you wrote on “{title}”.",
     "wishes_added": "New on “{title}” from {actor}: “{wish}”. | {n} new wishes on “{title}” from {actor}.",
+    "gift_expires": "Use “{title}” in time: you can until {day}.",
     "moreWishes": "and {n} more",
     "undo": "Undo",
     "dismiss": "Clear",
@@ -1078,7 +1079,7 @@
       "backups": "Every night an encrypted copy of the database and the pictures goes to {backups}, which can’t read it.",
       "shops": "For a wish with a link, the server fetches the picture that shop shows for it. When you import wishes from a shop, the server also reads the links you paste there: the names of the products, or your wishlist. The shop sees the server, not you. Only when you follow a link yourself are you at the shop.",
       "nobody": "Your data is not sold, and not passed on to anyone who wants it for purposes of their own.",
-      "mails": "The emails about unread notices and new versions and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, and keeps that for 30 days in the United States. An email about notices says what you read under the bell: names of other people, names of lists, wishes and Secret Santa groups, and the links to them. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
+      "mails": "The emails about unread notices and new versions and the yearly reminder go through Resend, an American company. It gets your email address, your name and what the email says, and keeps that for 30 days in the United States. An email about notices says what you read under the bell: names of other people, names of lists, wishes and Secret Santa groups, what you got and until when you can use it, and the links to them. Resend says it takes part in the Data Privacy Framework, and its terms include the European Commission’s standard contractual clauses. Pakske doesn’t track whether you open an email."
     },
     "cookies": {
       "title": "Cookies and your browser",
@@ -1094,7 +1095,7 @@
       "service": "Almost all of it is needed to do what you ask of the site: keep an account, show your lists, and tell buyers what is already taken. Under the GDPR, the European privacy law, that counts as carrying out an agreement with you.",
       "needed": "A name and an email address are needed to have an account. Everything else you choose to put here.",
       "safety": "Counting wrong passwords and new accounts per IP address protects the accounts and the server, and so do the backups and the server’s error log. The GDPR calls that a legitimate interest.",
-      "mails": "The email about unread notices comes with your account and is on until you turn it off, on the ground of a legitimate interest: letting you know that someone shared something with you or asked you something. It only goes to a confirmed address. You get the emails about new versions because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
+      "mails": "The email about unread notices comes with your account and is on until you turn it off, on the ground of a legitimate interest: letting you know that someone shared something with you or asked you something, or that you have a month left to use something. It only goes to a confirmed address. You get the emails about new versions because you asked for them. You get the yearly reminder if you ticked it. If you had an account before that reminder existed, it is on, on the ground of a legitimate interest: reminding you that your list is still there. You stop any of these emails with the link at the bottom, or in your settings."
     },
     "keep": {
       "title": "How long it is kept",

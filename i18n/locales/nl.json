@@ -172,6 +172,7 @@
     "list_message": "Iemand schreef je over “{title}”, zonder naam.",
     "message_answered": "{actor} antwoordde op wat je schreef bij “{title}”.",
     "wishes_added": "Nieuw op “{title}” van {actor}: “{wish}”. | {n} nieuwe wensen op “{title}” van {actor}.",
+    "gift_expires": "Gebruik “{title}” op tijd: dat kan nog tot en met {day}.",
     "moreWishes": "en nog {n}",
     "undo": "Ongedaan maken",
     "dismiss": "Wissen",
@@ -1078,7 +1079,7 @@
       "backups": "Elke nacht gaat een versleutelde kopie van de database en de foto’s naar {backups}, dat die niet kan lezen.",
       "shops": "Bij een wens met een link haalt de server de foto op die de winkel erbij toont. Importeer je wensen uit een winkel, dan leest de server daar ook de links die je plakt: de namen van de producten, of je verlanglijstje. De winkel ziet dan de server, niet jou. Pas als je zelf op een link klikt, ben je bij de winkel.",
       "nobody": "Je gegevens worden niet verkocht, en niet doorgegeven aan iemand die er zelf iets mee wil doen.",
-      "mails": "De mails over ongelezen meldingen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, en houdt dat 30 dagen bij in de Verenigde Staten. In een mail over meldingen staat wat je onder de bel leest: namen van anderen, namen van lijsten, wensen en Secret Santa-groepen, en de links ernaartoe. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
+      "mails": "De mails over ongelezen meldingen en nieuwe versies en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, en houdt dat 30 dagen bij in de Verenigde Staten. In een mail over meldingen staat wat je onder de bel leest: namen van anderen, namen van lijsten, wensen en Secret Santa-groepen, wat je kreeg en tot wanneer je dat kunt gebruiken, en de links ernaartoe. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
     },
     "cookies": {
       "title": "Cookies en je browser",
@@ -1094,7 +1095,7 @@
       "service": "Bijna alles is nodig om te doen wat je van de site vraagt: een account bijhouden, je lijsten tonen en kopers laten zien wat al genomen is. Volgens de AVG, de Europese privacywet, is dat het uitvoeren van een overeenkomst met jou.",
       "needed": "Voor een account zijn een naam en een e-mailadres nodig. Al het andere zet je er zelf op, als je dat wilt.",
       "safety": "Foute wachtwoorden en nieuwe accounts tellen per IP-adres beschermt de accounts en de server, net als de back-ups en het foutenlogboek van de server. De AVG noemt dat een gerechtvaardigd belang.",
-      "mails": "De mail over ongelezen meldingen hoort bij je account en staat aan tot je ze uitzet, op grond van een gerechtvaardigd belang: je laten weten dat iemand iets met je deelde of je iets vroeg. Ze gaat alleen naar een bevestigd adres. De mails over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
+      "mails": "De mail over ongelezen meldingen hoort bij je account en staat aan tot je ze uitzet, op grond van een gerechtvaardigd belang: je laten weten dat iemand iets met je deelde of je iets vroeg, of dat je iets nog maar een maand kunt gebruiken. Ze gaat alleen naar een bevestigd adres. De mails over nieuwe versies krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
     },
     "keep": {
       "title": "Hoe lang het bewaard blijft",

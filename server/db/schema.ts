@@ -152,6 +152,8 @@ export const received = sqliteTable('received', {
   receivedOn: text('received_on'),
   useBy: text('use_by'),
   usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+  // The last day to use it that needs no reminder any more: another day gets one again.
+  remindedFor: text('reminded_for'),
   // Set once the giver's day accounts for this row, so a second giver doesn't.
   byDate: integer('by_date', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
@@ -413,6 +415,7 @@ export const notices = sqliteTable('notices', {
   listId: integer('list_id').references(() => lists.id, { onDelete: 'cascade' }),
   inviteId: integer('invite_id').references(() => invites.id, { onDelete: 'cascade' }),
   santaGroupId: integer('santa_group_id').references(() => santaGroups.id, { onDelete: 'cascade' }),
+  receivedId: text('received_id').references(() => received.id, { onDelete: 'cascade' }),
   createdAt: createdAt(),
   seenAt: integer('seen_at', { mode: 'timestamp_ms' }),
   mailedAt: integer('mailed_at', { mode: 'timestamp_ms' }),

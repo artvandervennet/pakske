@@ -6,6 +6,7 @@ import { plain } from '../../shared/utils/giving'
 import type { Db } from '../db/client'
 import { received, users, wishes, wishOwners } from '../db/schema'
 import { DomainError } from './errors'
+import { dropReminder, remindedAlready } from './gift-reminders'
 
 // What people got. A person's rows are read for that person alone. The one thing that leaves
 // here for others is how many of a wish its owners got, for whoever would still buy it. Who
@@ -17,7 +18,7 @@ type Row = typeof received.$inferSelect
 
 const newest = [desc(received.createdAt), desc(sql`${received}.rowid`)]
 
-export type NewReceived = Pick<Row, 'userId' | 'wishId' | 'title' | 'quantity' | 'receivedOn'> & Partial<Pick<Row, 'fromUserId' | 'fromName' | 'useBy' | 'usedAt' | 'byDate' | 'createdAt'>>
+export type NewReceived = Pick<Row, 'userId' | 'wishId' | 'title' | 'quantity' | 'receivedOn'> & Partial<Pick<Row, 'fromUserId' | 'fromName' | 'useBy' | 'usedAt' | 'remindedFor' | 'byDate' | 'createdAt'>>
 
 const joined = (db: Db) => db.select({ row: received, name: users.displayName, image: wishes.imageFile, asked: wishes.quantity }).from(received)
   .leftJoin(users, eq(users.id, received.fromUserId))
@@ -140,6 +141,7 @@ function joinAlike(tx: Db, userId: number, wishId: number, keep?: string): void 
     tx.update(received).set({
       quantity: all.reduce((sum, row) => sum + row.quantity, 0),
       byDate: all.some(row => row.byDate),
+      remindedFor: all.find(row => row.remindedFor === kept.useBy)?.remindedFor ?? null,
       ...(account === null ? {} : { fromUserId: account, fromName: null }),
     }).where(eq(received.id, kept.id)).run()
   }
@@ -173,7 +175,7 @@ export function receiveGiven(
     }
     else {
       db.update(received).set({ quantity: row.quantity - left }).where(eq(received.id, row.id)).run()
-      insertReceived(db, { userId: owner, wishId: wish.id, title: row.title, quantity: left, useBy: row.useBy, usedAt: row.usedAt, ...filled })
+      insertReceived(db, { userId: owner, wishId: wish.id, title: row.title, quantity: left, useBy: row.useBy, usedAt: row.usedAt, remindedFor: row.remindedFor, ...filled })
     }
     left -= row.quantity
   }
@@ -198,11 +200,11 @@ export function assertReceivedRoom(db: Db, userId: number, adding = 1): void {
   if (count + adding > RECEIVED_MAX) throw new DomainError('received_limit')
 }
 
-export function addReceived(db: Db, userId: number, input: ReceivedInput): ReceivedGift {
+export function addReceived(db: Db, userId: number, input: ReceivedInput, now = new Date()): ReceivedGift {
   return db.transaction((tx) => {
     assertReceivedRoom(tx, userId)
     const { id } = tx.insert(received).values({
-      userId, title: input.title, fromName: input.from, receivedOn: input.receivedOn, useBy: input.useBy,
+      userId, title: input.title, fromName: input.from, receivedOn: input.receivedOn, useBy: input.useBy, remindedFor: remindedAlready(input.useBy ?? null, now),
     }).returning({ id: received.id }).get()
     return toGifts([mine(tx, userId, id)])[0]!
   }, { behavior: 'immediate' })
@@ -217,8 +219,9 @@ export function changeReceived(db: Db, userId: number, id: string, change: Recei
     // The name of an account that comes back as it was stays that account's.
     if (change.from !== undefined && !(name !== null && change.from === name)) Object.assign(set, { fromUserId: null, fromName: change.from })
     if (change.receivedOn !== undefined) set.receivedOn = change.receivedOn
-    if (change.useBy !== undefined) set.useBy = change.useBy
+    if (change.useBy !== undefined && change.useBy !== row.useBy) Object.assign(set, { useBy: change.useBy, remindedFor: remindedAlready(change.useBy, now) })
     if (change.used !== undefined) set.usedAt = change.used ? row.usedAt ?? now : null
+    if (set.useBy !== undefined || change.used) dropReminder(tx, id)
     if (Object.keys(set).length > 0) tx.update(received).set(set).where(eq(received.id, id)).run()
     if (row.wishId !== null) joinAlike(tx, userId, row.wishId, id)
   }, { behavior: 'immediate' })

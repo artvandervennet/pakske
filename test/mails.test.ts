@@ -288,7 +288,7 @@ describe('the evening mail', () => {
     expect(kinds.length).toBeGreaterThan(20)
     for (const kind of kinds) {
       for (const more of [0, 1, 2]) {
-        const line = noticeLine({ kind, actor: 'Lotte', title: 'Kerst', more, wishes: [{ id: 1, title: 'Lego', price: null }] } as NoticeView, wordsOf(locale))
+        const line = noticeLine({ kind, actor: 'Lotte', title: 'Kerst', more, wishes: [{ id: 1, title: 'Lego', price: null }], gift: { id: 'g', useBy: '2027-12-31' }, createdAt: '2027-12-01T10:00:00Z' } as NoticeView, wordsOf(locale), locale)
         expect(line, `${kind} ${more}`).not.toMatch(/[{}|]|undefined/)
         expect(line.length).toBeGreaterThan(10)
       }

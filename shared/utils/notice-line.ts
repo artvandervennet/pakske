@@ -1,12 +1,16 @@
 import type { NoticeView } from '../schemas/list'
+import { dayOf, shortDay } from './day'
 import type { Translate } from './wish-line'
 
-export function noticeLine(notice: NoticeView, t: Translate): string {
-  return t(`notice.${notice.kind}`, { actor: notice.actor, title: notice.title, n: notice.more, ...(notice.wishes?.[0] && { wish: notice.wishes[0].title }) }, notice.more)
+export function noticeLine(notice: NoticeView, t: Translate, locale: string): string {
+  // The year is told from the notice's own day, so the words stay the same however late they are read.
+  const day = notice.gift && shortDay(notice.gift.useBy, dayOf(new Date(notice.createdAt)), locale)
+  return t(`notice.${notice.kind}`, { actor: notice.actor, title: notice.title, n: notice.more, ...(notice.wishes?.[0] && { wish: notice.wishes[0].title }), ...(day && { day }) }, notice.more)
 }
 
 /** The page a notice leads to, without the language in front of it. */
 export function noticePath(notice: NoticeView): string | null {
+  if (notice.gift) return `/received#gift-${notice.gift.id}`
   if (notice.invite) return `/j/${notice.invite}`
   if (notice.santa) return `/s/${notice.santa}`
   if (notice.token && (notice.kind === 'list_message' || notice.kind === 'message_answered')) return `/l/${notice.token}#messages`

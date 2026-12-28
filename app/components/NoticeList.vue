@@ -41,11 +41,12 @@ function destination(notice: NoticeView) {
     </li>
     <li v-for="notice in notices" :key="notice.id" class="notice-item" :class="{ fresh: notice.fresh }">
       <span v-if="notice.kind === 'list_message'" class="person-picture nobody" aria-hidden="true"><AppIcon name="message" /></span>
+      <span v-else-if="notice.kind === 'gift_expires'" class="person-picture nobody" aria-hidden="true"><AppIcon name="gift" /></span>
       <PersonPicture v-else :person="{ id: notice.actorId, picture: notice.picture }" />
       <div class="notice-main">
         <p :id="`notice-${notice.id}`" class="notice-text">
-          <NuxtLink v-if="!notice.invite && destination(notice)" class="notice-link" :to="destination(notice)!">{{ noticeLine(notice, t) }}</NuxtLink>
-          <template v-else>{{ noticeLine(notice, t) }}</template>
+          <NuxtLink v-if="!notice.invite && destination(notice)" class="notice-link" :to="destination(notice)!">{{ noticeLine(notice, t, locale) }}</NuxtLink>
+          <template v-else>{{ noticeLine(notice, t, locale) }}</template>
         </p>
         <ul v-if="notice.wishes && notice.wishes.length > 1 && notice.token" class="notice-wishes">
           <li v-for="wish in notice.wishes.slice(0, SHOWN)" :key="wish.id"><NuxtLink :to="localePath(`/l/${notice.token}#wish-${wish.id}`)">{{ wish.title }}</NuxtLink></li>

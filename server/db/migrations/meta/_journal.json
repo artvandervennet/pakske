@@ -232,6 +232,13 @@
       "when": 1798460982167,
       "tag": "0032_follow_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798466327989,
+      "tag": "0033_gift_reminders",
+      "breakpoints": true
     }
   ]
 }

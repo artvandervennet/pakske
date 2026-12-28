@@ -17,7 +17,7 @@ const part = (format: Intl.DateTimeFormatOptions) => dayWords(useBy.value, local
 </script>
 
 <template>
-  <li class="row deadline-row" :class="{ bought: gift.used }" :data-urgency="gift.used ? undefined : urgency">
+  <li :id="`gift-${gift.id}`" class="row deadline-row" :class="{ bought: gift.used }" :data-urgency="gift.used ? undefined : urgency">
     <time class="day-leaf" :datetime="useBy">
       <span class="visually-hidden">{{ part({ day: 'numeric', month: 'long', year: 'numeric' }) }}</span>
       <span class="day-leaf-month" aria-hidden="true">{{ part({ month: 'short' }) }}</span>

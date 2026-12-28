@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { friendships, listFriends, listOwners, lists, listVisits, listWishes, notices, santaGroups, santaMembers, users, wishes, wishLinks } from '../db/schema'
+import { friendships, listFriends, listOwners, lists, listVisits, listWishes, notices, received, santaGroups, santaMembers, users, wishes, wishLinks } from '../db/schema'
 import type { NoticeKind, NoticeView } from '../../shared/schemas/list'
 import { addedWishes } from './follows'
 import { waitingSend } from './invites'
@@ -24,8 +24,9 @@ export function addNotice(db: Db, notice: {
 }
 
 export function listNotices(db: Db, userId: number): NoticeView[] {
-  const rows = db.select({ notice: notices, actor: users.displayName, imageFile: users.imageFile, friend: friendships.userLow }).from(notices)
+  const rows = db.select({ notice: notices, actor: users.displayName, imageFile: users.imageFile, friend: friendships.userLow, giftId: received.id, useBy: received.useBy }).from(notices)
     .innerJoin(users, eq(users.id, notices.actorId))
+    .leftJoin(received, eq(received.id, notices.receivedId))
     .leftJoin(friendships, or(
       and(eq(friendships.userLow, notices.actorId), eq(friendships.userHigh, notices.userId)),
       and(eq(friendships.userHigh, notices.actorId), eq(friendships.userLow, notices.userId)),
@@ -33,7 +34,7 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
     .where(eq(notices.userId, userId))
     .orderBy(desc(notices.createdAt), desc(sql`${notices}.rowid`))
     .all()
-  return rows.flatMap(({ notice, actor, imageFile, friend }) => {
+  return rows.flatMap(({ notice, actor, imageFile, friend, giftId, useBy }) => {
     const invite = notice.inviteId === null ? null : waitingSend(db, notice.inviteId, userId)
     if (notice.inviteId !== null && invite === null) return []
     const news = notice.kind === 'wishes_added' ? addedWishes(db, userId, notice) : null
@@ -45,7 +46,8 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
         : noticeToken(db, userId, notice.wishId, notice.listId)
     // Someone wrote to the list's owners: that notice says so and names nobody. Its row has the
     // recipient as its actor, so there is no one to name.
-    const nameless = notice.kind === 'list_message'
+    // The same goes for a reminder: it comes from nobody.
+    const nameless = notice.kind === 'list_message' || notice.kind === 'gift_expires'
     const undoable = notice.kind === 'wish_linked' && token !== null && notice.wishId !== null
       && db.select({ id: wishLinks.id }).from(wishLinks)
         .where(and(eq(wishLinks.wishId, notice.wishId), eq(wishLinks.userId, notice.actorId))).get() !== undefined
@@ -60,6 +62,7 @@ export function listNotices(db: Db, userId: number): NoticeView[] {
       token,
       wishId: news ? news.wishes.length === 1 ? news.wishes[0]!.id : null : notice.wishId,
       ...(news && { owners: news.owners, wishes: news.wishes }),
+      ...(giftId !== null && useBy !== null && { gift: { id: giftId, useBy } }),
       invite,
       santa: notice.santaGroupId === null ? null : santaToken(db, userId, notice.santaGroupId),
       canUndo: undoable,
