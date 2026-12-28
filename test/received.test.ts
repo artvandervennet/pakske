@@ -18,6 +18,8 @@ import { dayOf, daysUntil, isDay } from '../shared/utils/day'
 import { byYear, deadlinesOf, urgencyOf } from '../shared/utils/deadlines'
 import type { ReceivedGift } from '../shared/schemas/list'
 import { addList, addUser, addWishTo, codeOf, makeDb, wishIn } from './helpers'
+import type { WishView } from '../shared/schemas/list'
+import { isAllGot } from '../shared/utils/wish-tick'
 
 const DAY = 24 * 60 * 60 * 1000
 const START = new Date('2026-12-20T10:00:00Z')
@@ -154,6 +156,19 @@ describe('checking off a wish of your own', () => {
     const { db, token, wish, sis, check } = setup(null)
     check(5)
     for (const viewer of [null, sis.id]) expect(wishIn(getListView(db, token, viewer), wish.id)).toMatchObject({ quantity: null })
+  })
+})
+
+describe('what goes under "Gekregen" on a list', () => {
+  it('is what an owner of the wish got on any list, and what the owner has for whoever ticked it', () => {
+    const wish = (role: 'owner' | 'buyer' | 'anon', more: object) => ({ role, quantity: 1, mine: 0, bought: 0, received: 0, removed: false, ...more }) as unknown as WishView
+    expect(isAllGot(wish('owner', { mine: 1 }))).toBe(true)
+    expect(isAllGot(wish('owner', { mine: 1, quantity: 2 }))).toBe(false)
+    expect(isAllGot(wish('owner', { mine: 5, quantity: null }))).toBe(false)
+    expect(isAllGot(wish('buyer', { received: 1, mine: 1 }))).toBe(true)
+    expect(isAllGot(wish('buyer', { bought: 1, mine: 1 })), 'ticked is not got').toBe(false)
+    expect(isAllGot(wish('buyer', { received: 1, removed: true }))).toBe(false)
+    expect(isAllGot(wish('anon', { received: 1 }))).toBe(false)
   })
 })
 
