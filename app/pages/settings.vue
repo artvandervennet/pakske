@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { toast } from '~/components/ui/toast-element'
+
 definePageMeta({ middleware: 'auth' })
 
 const { t, te, locale } = useI18n()
@@ -15,9 +17,10 @@ const { data: options } = await useFetch('/api/auth/options', { key: 'auth-optio
 const hasPassword = computed(() => me.value?.hasPassword !== false)
 
 const displayName = ref(me.value?.displayName ?? '')
-const profileSaved = ref('')
 
 const nameChanges = useChanges(refreshMe)
+const nameFold = useTemplateRef('nameFold')
+const passwordFold = useTemplateRef('passwordFold')
 const profileForm = ref<HTMLFormElement>()
 const profileMessage = ref('')
 const profileErrors = ref<Record<string, string>>({})
@@ -26,15 +29,14 @@ const profile = { form: profileForm, message: profileMessage, errors: profileErr
 async function saveName() {
   profileMessage.value = ''
   profileErrors.value = {}
-  const saved = t('settings.saved')
-  profileSaved.value = saved
   const failure = await nameChanges.change('displayName', displayName.value,
     value => $fetch('/api/me', { method: 'PATCH', body: { displayName: value } }))
   if (failure === null) {
     await refreshSession()
+    nameFold.value?.close()
+    toast.show({ type: 'success', title: t('settings.saved') })
     return
   }
-  if (profileSaved.value === saved) profileSaved.value = ''
   const parsed = parse(failure)
   profileMessage.value = parsed.message
   profileErrors.value = parsed.fields
@@ -68,14 +70,13 @@ const emailChange = useForm(async () => {
 
 const currentPassword = ref('')
 const newPassword = ref('')
-const passwordSaved = ref('')
 
 const password = useForm(async () => {
-  passwordSaved.value = ''
   await $fetch('/api/me/password', { method: 'PUT', body: { currentPassword: currentPassword.value, newPassword: newPassword.value } })
   currentPassword.value = ''
   newPassword.value = ''
-  passwordSaved.value = t('settings.passwordSaved')
+  passwordFold.value?.close()
+  toast.show({ type: 'success', title: t('settings.passwordSaved') })
 })
 
 const mailSent = ref('')
@@ -196,12 +197,15 @@ function openDelete() {
   <div>
     <PageHead :title="t('settings.title')" />
 
-    <div class="band wide" data-paint="1">
+    <section class="band section" data-paint="1" aria-labelledby="profile-title">
       <div class="inner">
-        <div class="settings">
-          <section class="settings-section" aria-labelledby="profile-title">
-            <h2 id="profile-title" class="settings-heading">{{ t('settings.profileTitle') }}</h2>
-            <ProfilePicture v-if="me" :person="me" @changed="refreshMe()" />
+        <div class="section-head">
+          <h2 id="profile-title" class="section-title">{{ t('settings.profileTitle') }}</h2>
+        </div>
+        <div class="section-body settings-body">
+          <ProfilePicture v-if="me" :person="me" @changed="refreshMe()" />
+          <ul class="rows">
+            <SettingFold ref="nameFold" :label="t('settings.displayName')" :value="me?.displayName">
             <form :ref="profile.form" class="form" method="post" novalidate :aria-label="t('settings.displayName')" @submit.prevent="profile.run">
               <p v-if="profile.message.value" class="form-message" role="alert">{{ profile.message.value }}</p>
               <FormField id="name" v-slot="field" :label="t('settings.displayName')" :error="profile.errors.value.displayName">
@@ -222,14 +226,10 @@ function openDelete() {
                   <button type="submit">{{ t('settings.save') }}</button>
                 </artui-button>
               </div>
-              <p class="form-message" role="status">{{ profileSaved }}</p>
             </form>
-
+            </SettingFold>
+            <SettingFold :label="t('settings.email')" :value="me?.email">
             <form :ref="emailChange.form" class="form" method="post" novalidate :aria-label="t('settings.email')" @submit.prevent="emailChange.run">
-              <p class="settings-current">
-                <span class="settings-current-label">{{ t('settings.email') }}</span>
-                <span class="settings-current-value">{{ me?.email }}</span>
-              </p>
               <p v-if="emailChange.message.value" class="form-message" role="alert">{{ emailTaken ? t('settings.emailTaken') : emailChange.message.value }}</p>
               <input v-if="hasPassword" type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
               <FormField id="new-email" v-slot="field" :label="t('settings.newEmail')" :hint="t('settings.newEmailHint')" :error="emailChange.errors.value.email">
@@ -255,14 +255,10 @@ function openDelete() {
               </div>
               <p class="form-message" role="status">{{ emailSent }}</p>
             </form>
-          </section>
-
-          <section class="settings-section" aria-labelledby="password-title">
-            <div class="settings-head">
-              <h2 id="password-title" class="settings-heading">{{ hasPassword ? t('settings.passwordTitle') : t('settings.passwordSetTitle') }}</h2>
-              <p class="settings-intro">{{ hasPassword ? t('settings.passwordIntro') : t('settings.passwordSetIntro') }}</p>
-            </div>
-            <form v-if="hasPassword" :ref="password.form" class="form" method="post" novalidate aria-labelledby="password-title" @submit.prevent="password.run">
+            </SettingFold>
+            <SettingFold ref="passwordFold" :label="t('settings.passwordTitle')" :value="t(hasPassword ? 'settings.passwordYes' : 'settings.passwordNo')">
+              <p class="setting-hint">{{ hasPassword ? t('settings.passwordIntro') : t('settings.passwordSetIntro') }}</p>
+            <form v-if="hasPassword" :ref="password.form" class="form" method="post" novalidate :aria-label="t('settings.passwordTitle')" @submit.prevent="password.run">
               <p v-if="password.message.value" class="form-message" role="alert">{{ password.message.value }}</p>
               <input type="email" name="email" autocomplete="username" :value="me?.email" hidden readonly>
               <PasswordField id="current-password" v-model="currentPassword" :label="t('settings.currentPassword')" autocomplete="current-password" :error="password.errors.value.currentPassword" />
@@ -273,9 +269,8 @@ function openDelete() {
                 </artui-button>
                 <NuxtLink class="actions-link" :to="localePath('/forgot')">{{ t('auth.forgotLink') }}</NuxtLink>
               </div>
-              <p class="form-message" role="status">{{ passwordSaved }}</p>
             </form>
-            <form v-else :ref="passwordMail.form" class="form" method="post" novalidate aria-labelledby="password-title" @submit.prevent="passwordMail.run">
+            <form v-else :ref="passwordMail.form" class="form" method="post" novalidate :aria-label="t('settings.passwordTitle')" @submit.prevent="passwordMail.run">
               <p v-if="passwordMail.message.value" class="form-message" role="alert">{{ passwordMail.message.value }}</p>
               <div class="actions">
                 <artui-button>
@@ -284,12 +279,8 @@ function openDelete() {
               </div>
               <p class="form-message" role="status">{{ mailSent }}</p>
             </form>
-          </section>
-
-          <section v-if="options?.google || me?.google" class="settings-section" aria-labelledby="google-title">
-            <div class="settings-head">
-              <h2 id="google-title" class="settings-heading">{{ t('settings.googleTitle') }}</h2>
-            </div>
+            </SettingFold>
+            <SettingFold v-if="options?.google || me?.google" :label="t('settings.googleTitle')" :value="t(me?.google ? 'settings.googleYes' : 'settings.googleNo')" :open="!!(googleSaved || googleMessage)">
             <div class="google-settings">
               <p v-if="googleMessage" class="form-message" role="alert">{{ googleMessage }}</p>
               <template v-if="me?.google">
@@ -301,36 +292,28 @@ function openDelete() {
               <GoogleLogin v-else :from="route.path" link :label="t('settings.googleLink')" />
               <p class="form-message" role="status">{{ googleSaved }}</p>
             </div>
-          </section>
+            </SettingFold>
+          </ul>
+        </div>
+      </div>
+    </section>
 
-          <section class="settings-section" aria-labelledby="giving-title">
-            <h2 id="giving-title" class="settings-heading">{{ t('settings.givingTitle') }}</h2>
-            <div class="switch-field">
-              <label class="switch">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  :checked="anonymousDefault"
-                  :aria-busy="givingBusy || undefined"
-                  aria-describedby="anonymous-default-hint"
-                  @change="onAnonymousDefault"
-                >
-                {{ t('settings.anonymousDefault') }}
-              </label>
-              <p id="anonymous-default-hint" class="switch-hint">{{ t('settings.anonymousDefaultHint') }}</p>
-            </div>
-            <p v-if="givingMessage" class="form-message" role="alert">{{ givingMessage }}</p>
-            <p class="form-message" role="status">{{ givingSaved }}</p>
-          </section>
+    <NoticeSettings v-if="me" :mails="options?.mails ?? false" :me="me" @changed="refreshMe()" />
 
-          <MailSettings v-if="me" :mails="options?.mails ?? false" :me="me" @changed="refreshMe()" />
-
-          <section class="settings-section" aria-labelledby="currency-title">
-            <div class="settings-head">
-              <h2 id="currency-title" class="settings-heading">{{ t('settings.currencyTitle') }}</h2>
-              <p id="currency-intro" class="settings-intro">{{ t('settings.currencyIntro') }}</p>
-            </div>
-            <select
+    <section class="band section" data-paint="3" aria-labelledby="preferences-title">
+      <div class="inner">
+        <div class="section-head">
+          <h2 id="preferences-title" class="section-title">{{ t('settings.preferencesTitle') }}</h2>
+        </div>
+        <div class="section-body settings-body">
+          <ul class="rows">
+            <SettingSwitch :label="t('settings.anonymousDefault')" :hint="t('settings.anonymousDefaultHint')" :checked="anonymousDefault" :busy="givingBusy" @change="onAnonymousDefault" />
+            <li class="setting setting-pair">
+              <div class="setting-text">
+                <span id="currency-title" class="setting-name">{{ t('settings.currencyTitle') }}</span>
+                <span id="currency-intro" class="setting-hint">{{ t('settings.currencyIntro') }}</span>
+              </div>
+              <select
               class="settings-currency"
               :value="currency"
               aria-labelledby="currency-title"
@@ -340,42 +323,49 @@ function openDelete() {
             >
               <option v-for="choice in currencies" :key="choice.code" :value="choice.code">{{ choice.name }}</option>
             </select>
-            <p v-if="currencyMessage" class="form-message" role="alert">{{ currencyMessage }}</p>
-            <p class="form-message" role="status">{{ currencySaved }}</p>
-          </section>
-
-          <section class="settings-section" aria-labelledby="appearance-title">
-            <div class="settings-head">
-              <h2 id="appearance-title" class="settings-heading">{{ t('settings.appearanceTitle') }}</h2>
-              <p id="appearance-intro" class="settings-intro">{{ t('settings.appearanceIntro') }}</p>
-            </div>
-            <SchemeChoice labelledby="appearance-title" describedby="appearance-intro" />
-          </section>
-
-          <section class="settings-section" aria-labelledby="export-title">
-            <div class="settings-head">
-              <h2 id="export-title" class="settings-heading">{{ t('settings.exportTitle') }}</h2>
-              <p id="export-intro" class="settings-intro">{{ t('settings.exportIntro') }}</p>
-            </div>
-            <div class="actions">
-              <a class="button" data-variant="secondary" href="/api/me/export" download="pakske.json" aria-describedby="export-intro">{{ t('settings.exportOpen') }}</a>
-            </div>
-          </section>
-
-          <section class="settings-section" aria-labelledby="delete-title">
-            <div class="settings-head">
-              <h2 id="delete-title" class="settings-heading">{{ t('settings.deleteTitle') }}</h2>
-              <p class="settings-intro">{{ t('settings.deleteIntro') }}</p>
-            </div>
-            <div class="actions settings-quiet-action">
-              <artui-button class="danger">
-                <button data-variant="quiet" type="button" @click="openDelete">{{ t('settings.deleteOpen') }}</button>
-              </artui-button>
-            </div>
-          </section>
+            </li>
+            <li class="setting setting-pair">
+              <div class="setting-text">
+                <span id="appearance-title" class="setting-name">{{ t('settings.appearanceTitle') }}</span>
+                <span id="appearance-intro" class="setting-hint">{{ t('settings.appearanceIntro') }}</span>
+              </div>
+              <SchemeChoice labelledby="appearance-title" describedby="appearance-intro" />
+            </li>
+          </ul>
+          <p v-if="givingMessage || currencyMessage" class="form-message" role="alert">{{ givingMessage || currencyMessage }}</p>
+          <p class="visually-hidden" role="status">{{ givingSaved }}</p>
+          <p class="visually-hidden" role="status">{{ currencySaved }}</p>
         </div>
       </div>
-    </div>
+    </section>
+
+    <section class="band section" data-paint="4" aria-labelledby="account-title">
+      <div class="inner">
+        <div class="section-head">
+          <h2 id="account-title" class="section-title">{{ t('settings.accountTitle') }}</h2>
+        </div>
+        <div class="section-body settings-body">
+          <ul class="rows">
+            <li class="setting setting-pair">
+              <div class="setting-text">
+                <span class="setting-name">{{ t('settings.exportTitle') }}</span>
+                <span id="export-intro" class="setting-hint">{{ t('settings.exportIntro') }}</span>
+              </div>
+              <a class="button" data-variant="secondary" data-size="s" href="/api/me/export" download="pakske.json" aria-describedby="export-intro">{{ t('settings.exportOpen') }}</a>
+            </li>
+            <li class="setting setting-pair">
+              <div class="setting-text">
+                <span class="setting-name">{{ t('settings.deleteTitle') }}</span>
+                <span id="delete-intro" class="setting-hint">{{ t('settings.deleteIntro') }}</span>
+              </div>
+              <artui-button class="danger">
+                <button data-variant="secondary" data-size="s" type="button" aria-describedby="delete-intro" @click="openDelete">{{ t('settings.deleteOpen') }}</button>
+              </artui-button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
     <!-- Cancel has the focus, so Enter or a stray tap deletes nothing; the password field's own
          Enter does submit, as in any form. -->

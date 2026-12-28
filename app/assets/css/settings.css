@@ -1,38 +1,52 @@
-.settings { max-inline-size: 34rem; }
-.settings-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  padding-block: var(--space-8);
-  border-block-start: 1px solid var(--rule);
+/* A setting is a row: its name, what it is now, and at the end what changes it. */
+.settings-body { max-inline-size: 44rem; }
+.settings-lead { font-size: var(--step--1); color: var(--ink-muted); max-inline-size: 20rem; margin: 0; }
+@media (max-width: 60rem) { .settings-lead { max-inline-size: none; margin-block-end: var(--space-6); } }
+.settings-body .form-message { overflow-wrap: anywhere; }
+.settings-body .profile-picture { --picture-size: 6.5rem; margin-block-end: var(--space-8); }
+.settings-sub { font: var(--weight-bold) var(--step-0)/var(--leading-snug) var(--font-body, inherit); margin-block: 0 var(--space-3); }
+:is(.rows, .muted) + .settings-sub { margin-block-start: var(--space-8); }
+
+.setting-text { display: grid; flex: 1 1 14rem; gap: 0.15em; min-inline-size: 0; }
+.setting-name { font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.setting-value { overflow-wrap: anywhere; }
+.setting-hint { margin: 0; font-size: var(--step--1); font-weight: var(--weight-regular); color: var(--ink-muted); }
+
+.setting-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 4rem;
+  padding-block: var(--space-3);
+  list-style: none;
+  cursor: pointer;
 }
-.settings-section:first-child { padding-block-start: 0; border-block-start: 0; }
-.settings-section:last-child { padding-block-end: 0; }
-.settings-section > .form + .form { margin-block-start: var(--space-4); }
-
-.settings-head { display: grid; gap: var(--space-1); }
-.settings-heading {
-  font: var(--weight-regular) var(--step-2)/var(--leading-snug) var(--font-display);
-  letter-spacing: -0.01em;
-  overflow-wrap: break-word;
+.setting-fold > summary::-webkit-details-marker { display: none; }
+.setting-fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.setting-change { flex: none; font-size: var(--step--1); font-weight: var(--weight-bold); color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
+.setting-fold > summary:hover > .setting-change { text-decoration-thickness: 2px; }
+.setting-fold[open] > summary > .setting-change { visibility: hidden; }
+.setting-fold > summary > .icon { flex: none; color: var(--ink-muted); transition: rotate var(--dur-dab) var(--ease-brush); }
+.setting-fold[open] > summary > .icon { rotate: 180deg; }
+.setting-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-2) var(--space-8); }
+/* Browsers that can't size to `auto` in steps open it at once. The clip leaves room for the outline of a field. */
+.setting-fold::details-content { interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 6px; }
+.setting-fold:not([open])::details-content { block-size: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .setting-fold::details-content { transition: block-size var(--dur-fold) var(--ease-brush), content-visibility var(--dur-fold) allow-discrete; }
 }
-.settings-intro { font-size: var(--step--1); color: var(--ink-muted); }
-.settings .form-message { overflow-wrap: anywhere; }
 
-.settings-current { display: grid; gap: var(--space-1); }
-.settings-current-label { font-weight: var(--weight-medium); }
-.settings-current-value { overflow-wrap: anywhere; }
+.switch.setting-switch { display: flex; gap: var(--space-4); min-block-size: 4rem; padding-block: var(--space-3); }
+.setting-switch > .setting-text { flex-basis: 0; }
 
-.settings-section > .switch-field { margin-block-start: calc(-1 * var(--space-3)); }
-
-.settings-quiet-action { margin-inline-start: calc(-1 * var(--space-3)); }
+.setting-pair { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); padding-block: var(--space-4); }
+.setting-pair > :not(.setting-text) { flex: none; max-inline-size: 100%; }
+.settings-currency { inline-size: auto; min-block-size: 2.75rem; }
 
 .settings-gone { display: grid; gap: var(--space-2); padding-inline-start: 1.25em; }
 .dialog .form > .actions { justify-content: flex-end; }
 
-.settings-currency { justify-self: start; inline-size: auto; min-block-size: 2.75rem; }
-
-.mail-waits { display: grid; gap: var(--space-3); justify-items: start; border-inline-start: 4px solid var(--accent); padding-inline-start: var(--space-3); overflow-wrap: anywhere; }
-.mail-follows { display: grid; gap: var(--space-3); }
-.mail-follows h3 { font: var(--weight-medium) var(--step-0)/var(--leading-snug) var(--font-body, inherit); }
-.mail-follows .switch { overflow-wrap: anywhere; }
+.mail-waits { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin-block-end: var(--space-4); padding: var(--space-4); border-radius: var(--radius-chip); background: var(--surface-raised); overflow-wrap: anywhere; }
+.mail-waits > p { margin: 0; }
+.mail-waits > .icon { margin-block-start: 0.15em; }
+.mail-waits > artui-button { grid-column: 2; justify-self: start; }
