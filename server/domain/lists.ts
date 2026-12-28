@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, isNotNull, isNull, max, notInArray, or, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { invites, listFriends, listOldTokens, listOwners, lists, listVisits, listWishes, notices, users, wishes } from '../db/schema'
+import { invites, listFollows, listFriends, listOldTokens, listOwners, lists, listVisits, listWishes, notices, users, wishes } from '../db/schema'
 import type { ListTarget } from '../../shared/schemas/input'
 import type { MyLists, OwnedList } from '../../shared/schemas/list'
 import { DomainError } from './errors'
@@ -161,6 +161,8 @@ export function relinkList(db: Db, userId: number, token: string): { token: stri
     tx.insert(listOldTokens).values({ token, listId }).run()
     tx.update(lists).set({ token: fresh }).where(eq(lists.id, listId)).run()
     tx.delete(listVisits).where(and(eq(listVisits.listId, listId), notInArray(listVisits.userId, owners))).run()
+    // Or a mail would hand the new address to whoever it was meant to keep out.
+    tx.delete(listFollows).where(eq(listFollows.listId, listId)).run()
     endInviteLinks(tx, listId)
     for (const owner of owners) {
       if (owner !== userId) addNotice(tx, { userId: owner, kind: 'list_relinked', actorId: userId, title: list.title, listId })

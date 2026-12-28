@@ -34,7 +34,8 @@ export interface Identity {
   refresh: (refreshToken: string) => Promise<FirebaseLogin | null>
   gone: (refreshToken: string) => Promise<boolean>
   changePassword: (idToken: string, password: string) => Promise<FirebaseLogin>
-  account: (idToken: string) => Promise<{ email: string, providers: string[] }>
+  account: (idToken: string) => Promise<{ email: string, providers: string[], emailVerified: boolean }>
+  sendConfirmation: (idToken: string, options?: { locale?: string, continueUrl?: string }) => Promise<void>
   unlinkGoogle: (idToken: string) => Promise<void>
   setName: (idToken: string, name: string) => Promise<void>
   requestEmailChange: (idToken: string, newEmail: string, options?: { locale?: string, continueUrl?: string }) => Promise<'sent' | 'email_exists' | 'reauth_needed'>
@@ -66,9 +67,39 @@ function withAddress(db: Db, user: User, email: string): User {
   if (!email || email === user.email) return user
   return db.transaction((tx) => {
     if (findUserByEmail(tx, email)) return user
-    tx.update(users).set({ email }).where(eq(users.id, user.id)).run()
-    return { ...user, email }
+    // Whether the new one is confirmed is asked of Firebase again.
+    tx.update(users).set({ email, emailConfirmedAt: null }).where(eq(users.id, user.id)).run()
+    return { ...user, email, emailConfirmedAt: null }
   }, { behavior: 'immediate' })
+}
+
+function markConfirmed(db: Db, user: User): User {
+  if (user.emailConfirmedAt !== null) return user
+  const emailConfirmedAt = new Date()
+  db.update(users).set({ emailConfirmedAt }).where(eq(users.id, user.id)).run()
+  return { ...user, emailConfirmedAt }
+}
+
+/** What Firebase knows of the address: which one it is, and whether its owner followed a link to it. */
+function withFirebase(db: Db, user: User, account: { email: string, emailVerified: boolean }): User {
+  const now = withAddress(db, user, account.email)
+  return account.emailVerified && now.email === account.email ? markConfirmed(db, now) : now
+}
+
+export async function confirmAddress(
+  db: Db,
+  identity: Identity,
+  userId: number,
+  refreshToken: string | undefined,
+  options: { ask: boolean, locale?: string, continueUrl?: string },
+): Promise<'confirmed' | 'sent' | 'waiting'> {
+  const user = db.select().from(users).where(eq(users.id, userId)).get()
+  const login = user && refreshToken ? await identity.refresh(refreshToken) : null
+  if (!user || !login || login.uid !== user.firebaseUid) return 'waiting'
+  if (withFirebase(db, user, await identity.account(login.idToken)).emailConfirmedAt !== null) return 'confirmed'
+  if (!options.ask) return 'waiting'
+  await identity.sendConfirmation(login.idToken, { locale: options.locale, continueUrl: options.continueUrl })
+  return 'sent'
 }
 
 async function tellName(identity: Identity, login: FirebaseLogin, name: string) {
@@ -108,14 +139,14 @@ export async function logIn(db: Db, identity: Identity, email: string, password:
 export async function register(
   db: Db,
   identity: Identity,
-  input: { email: string, displayName: string, password: string, locale?: AccountLocale },
+  input: { email: string, displayName: string, password: string, locale?: AccountLocale, holidayMail?: boolean },
   options: { maxUsers?: number } = {},
 ) {
   if (options.maxUsers !== undefined && db.select({ n: count() }).from(users).get()!.n >= options.maxUsers) throw new DomainError('registration_closed')
   if (findUserByEmail(db, input.email)) throw new DomainError('email_taken')
   const login = await identity.signUp(input.email, input.password, input.displayName)
   if (login === 'email_exists') throw new DomainError('email_taken')
-  const user = createUser(db, { email: input.email, displayName: input.displayName, passwordHash: null, firebaseUid: login.uid }, { ...options, locale: input.locale })
+  const user = createUser(db, { email: input.email, displayName: input.displayName, passwordHash: null, firebaseUid: login.uid, holidayMail: input.holidayMail ? 'on' : 'off' }, { ...options, locale: input.locale })
   return { user, login }
 }
 
@@ -138,14 +169,14 @@ export async function logInWithGoogle(db: Db, identity: Identity, credential: Go
   const known = findByUid(db, login.uid) ?? movedAtFirebase(db, result.googleSub, login.uid)
   if (known) {
     db.update(users).set({ googleSub: result.googleSub }).where(eq(users.id, known.id)).run()
-    const { email } = await identity.account(login.idToken)
+    const account = await identity.account(login.idToken)
     await tellName(identity, login, known.displayName)
-    return { user: withAddress(db, { ...known, googleSub: result.googleSub }, email), login }
+    return { user: withFirebase(db, { ...known, googleSub: result.googleSub }, account), login }
   }
   if (findUserByEmail(db, login.email)) throw new DomainError('google_email_taken')
   if (!result.emailVerified) throw new DomainError('google_unverified')
   const displayName = (result.name?.trim() || login.email.split('@')[0]!).slice(0, 60)
-  const user = createUser(db, { email: login.email, displayName, passwordHash: null, firebaseUid: login.uid, googleSub: result.googleSub }, options)
+  const user = createUser(db, { email: login.email, displayName, passwordHash: null, firebaseUid: login.uid, googleSub: result.googleSub, emailConfirmedAt: new Date() }, options)
   await tellName(identity, login, displayName)
   return { user, login }
 }
@@ -177,9 +208,11 @@ export function knownSignInMethods(user: User) {
 
 export async function signInMethods(db: Db, identity: Identity, user: User, refreshToken: string | undefined) {
   const current = user.firebaseUid && refreshToken ? await identity.refresh(refreshToken) : null
-  if (!current) return { email: user.email, ...knownSignInMethods(user) }
-  const { email, providers } = await identity.account(current.idToken)
-  return { email: withAddress(db, user, email).email, hasPassword: providers.includes('password'), google: providers.includes('google.com') }
+  if (!current) return { email: user.email, confirmed: user.emailConfirmedAt !== null, ...knownSignInMethods(user) }
+  const account = await identity.account(current.idToken)
+  const { providers } = account
+  const now = withFirebase(db, user, account)
+  return { email: now.email, confirmed: now.emailConfirmedAt !== null, hasPassword: providers.includes('password'), google: providers.includes('google.com') }
 }
 
 async function checkPassword(db: Db, identity: Identity, user: User, password: string, checkLegacy: CheckLegacy, refreshToken: string | undefined): Promise<FirebaseLogin> {
@@ -258,7 +291,8 @@ export async function followMailLink(db: Db, identity: Identity, code: string, p
   }
   const applied = await identity.applyMailLink(code)
   if (!applied) return null
-  const user = link.kind === 'verify_email' ? undefined : findByUid(db, applied.uid)
-  if (user) withAddress(db, user, applied.email || link.email)
+  const user = findByUid(db, applied.uid)
+  // The link was in a mail to the address it leaves the account with.
+  if (user) withFirebase(db, user, { email: applied.email || link.email, emailVerified: true })
   return link
 }

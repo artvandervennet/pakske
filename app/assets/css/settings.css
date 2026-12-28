@@ -31,3 +31,8 @@
 .dialog .form > .actions { justify-content: flex-end; }
 
 .settings-currency { justify-self: start; inline-size: auto; min-block-size: 2.75rem; }
+
+.mail-waits { display: grid; gap: var(--space-3); justify-items: start; border-inline-start: 4px solid var(--accent); padding-inline-start: var(--space-3); overflow-wrap: anywhere; }
+.mail-follows { display: grid; gap: var(--space-3); }
+.mail-follows h3 { font: var(--weight-medium) var(--step-0)/var(--leading-snug) var(--font-body, inherit); }
+.mail-follows .switch { overflow-wrap: anywhere; }

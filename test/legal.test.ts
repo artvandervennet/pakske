@@ -39,7 +39,7 @@ const given = (operator: Operator) => [
   ...(operator.backups ? ['backups'] : []),
 ]
 
-const pages = { privacy: privacyOutline, terms: termsOutline, accessibility: accessibilityOutline, about: () => aboutOutline }
+const pages = { privacy: (operator: Operator) => privacyOutline(operator, true), terms: termsOutline, accessibility: accessibilityOutline, about: () => aboutOutline }
 const HEAD = ['title', 'lead', 'updated']
 
 describe.each(Object.entries(pages))('the outline of the %s page', (page, outline) => {
@@ -127,6 +127,15 @@ describe('where the backups go', () => {
     expect(keysOf(privacyOutline(nobody), 'where')).not.toContain('privacy.where.backups')
     expect(keysOf(privacyOutline(nobody), 'keep')).toContain('privacy.keep.backups')
     expect(keysOf(privacyOutline(nobody), 'keep')).not.toContain('privacy.keep.nightly')
+  })
+})
+
+describe('the mails the site sends itself', () => {
+  it('are on the privacy page only when it sends any', () => {
+    for (const id of ['what', 'where', 'why']) {
+      expect(keysOf(privacyOutline(art, true), id)).toContain(`privacy.${id}.mails`)
+      expect(keysOf(privacyOutline(art), id)).not.toContain(`privacy.${id}.mails`)
+    }
   })
 })
 

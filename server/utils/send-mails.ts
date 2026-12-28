@@ -1,0 +1,54 @@
+import { createHash } from 'node:crypto'
+import type { Db } from '../db/client'
+import { digestSent, dueDigests } from '../domain/follows'
+import { dueHolidayMails, holidayMailSent } from '../domain/holiday-mail'
+import { holidayMail, updatesMail, type MailLinks, type MailText } from '../domain/mails'
+import { mailToken, type MailKind } from './mail-token'
+import type { Mailer } from './mailer'
+
+interface Recipient { id: number, email: string, locale: 'nl' | 'en', createdAt: Date }
+
+/** Resend takes ten requests a second. */
+const PAUSE_MS = 150
+
+/**
+ * Sends what is due now. What was sent is written down per person right after, so a restart
+ * halfway goes on where it stopped. `refused` keeps this from trying a mail that Resend turned
+ * down again every quarter of an hour; it lives as long as the server does.
+ */
+export async function sendDueMails(
+  db: Db,
+  mailer: Mailer,
+  settings: { site: string, secret: string, pause?: number },
+  refused: Set<string>,
+  now = new Date(),
+): Promise<number> {
+  let sent = 0
+  const pause = () => new Promise(resolve => setTimeout(resolve, settings.pause ?? PAUSE_MS))
+
+  /** False when there is no point in going on. */
+  async function send(user: Recipient, kind: MailKind, write: (links: MailLinks) => MailText, done: () => void): Promise<boolean> {
+    const token = mailToken({ userId: user.id, createdAt: user.createdAt.getTime(), kind }, settings.secret)
+    const text = write({ site: settings.site, unsubscribe: `${settings.site}${user.locale === 'en' ? '/en' : ''}/mail/${token}` })
+    // Of the words themselves: a try whose answer got lost is the same mail, one with a newer wish is not.
+    const key = createHash('sha256').update(JSON.stringify([user.id, user.email, kind, text])).digest('hex')
+    if (refused.has(key)) return true
+    const result = await mailer({ ...text, to: user.email, unsubscribe: `${settings.site}/mail/${token}`, key })
+    if (result === 'stop') return false
+    if (result === 'refused') refused.add(key)
+    else {
+      done()
+      sent++
+    }
+    await pause()
+    return true
+  }
+
+  for (const digest of dueDigests(db, now)) {
+    if (!await send(digest.user, 'updates', links => updatesMail(digest, links), () => digestSent(db, digest, now))) return sent
+  }
+  for (const user of dueHolidayMails(db, now)) {
+    if (!await send(user, 'holiday', links => holidayMail(user, links), () => holidayMailSent(db, user.id, now))) return sent
+  }
+  return sent
+}

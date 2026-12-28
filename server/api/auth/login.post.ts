@@ -1,5 +1,6 @@
 import { loginInput } from '../../../shared/schemas/input'
 import { logIn } from '../../domain/accounts'
+import { setLocale } from '../../domain/users'
 
 const WINDOW = 15 * 60 * 1000
 
@@ -19,5 +20,6 @@ export default defineEventHandler(async (event) => {
 
   clearHits(accountKey)
   await startSession(event, result.user, result.login)
+  if (input.locale) setLocale(useDb(), result.user.id, input.locale)
   return { displayName: result.user.displayName }
 })

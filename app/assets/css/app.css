@@ -1660,3 +1660,6 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 @media (forced-colors: active) {
   .wish-row.done:is(.got, .mine) .wish-title { text-decoration: line-through; }
 }
+
+.check-field { display: flex; align-items: flex-start; gap: var(--space-3); cursor: pointer; }
+.check-field input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin: 0.15em 0 0; accent-color: var(--accent); cursor: inherit; }

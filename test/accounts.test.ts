@@ -185,7 +185,7 @@ describe('Google in Settings', () => {
     await linkGoogle(db, identity, user.id, login.refreshToken, googleCredential('g-art', 'art.private@gmail.test'))
     expect(findUserById(db, user.id)?.googleSub).toBe('g-art')
     expect((await logInWithGoogle(db, identity, googleCredential('g-art', 'art.private@gmail.test'))).user.id).toBe(user.id)
-    expect(await signInMethods(db, identity, findUserById(db, user.id)!, login.refreshToken)).toEqual({ email: 'art@example.test', hasPassword: true, google: true })
+    expect(await signInMethods(db, identity, findUserById(db, user.id)!, login.refreshToken)).toEqual({ email: 'art@example.test', confirmed: false, hasPassword: true, google: true })
   })
 
   it('refuses a Google account that belongs to another account', async () => {
@@ -207,7 +207,7 @@ describe('Google in Settings', () => {
 
     const lotte = await logInWithGoogle(db, identity, googleCredential('g-1', 'lotte@gmail.test'))
     expect(await rejection(unlinkGoogle(db, identity, lotte.user.id, lotte.login.refreshToken))).toBe('password_needed')
-    expect(await signInMethods(db, identity, lotte.user, lotte.login.refreshToken)).toEqual({ email: 'lotte@gmail.test', hasPassword: false, google: true })
+    expect(await signInMethods(db, identity, lotte.user, lotte.login.refreshToken)).toEqual({ email: 'lotte@gmail.test', confirmed: true, hasPassword: false, google: true })
   })
 })
 

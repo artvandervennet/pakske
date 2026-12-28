@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
 
   countHit(key, HOUR)
   await startSession(event, user, login)
+  if (input.holidayMail && mailSettings()) await askToConfirm(event, user, input.locale, login.refreshToken)
   setResponseStatus(event, 201)
   return { displayName: user.displayName }
 })

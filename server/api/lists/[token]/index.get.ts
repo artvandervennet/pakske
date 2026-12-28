@@ -1,4 +1,5 @@
 import { ownersToBefriend } from '../../../domain/friends'
+import { isFollowing } from '../../../domain/follows'
 import { listIdeas } from '../../../domain/ideas'
 import { getListView, oldLinkView } from '../../../domain/list-view'
 import { coOwnersOf } from '../../../domain/lists'
@@ -29,6 +30,8 @@ export default defineEventHandler(async (event) => {
     drewOwners: viewerId === null ? [] : drawnOwnersOf(db, viewerId, token),
     // Only ever the viewer's own. An owner's answer has no such field, whoever wrote what.
     ideas: viewerId !== null && !view.viewerOwnsList && !view.deleted ? listIdeas(db, viewerId, token) : undefined,
+    // The viewer's own as well: an owner is never told that anyone follows.
+    following: viewerId !== null && !view.viewerOwnsList && !view.deleted && view.owners.length > 0 && mailSettings() ? isFollowing(db, viewerId, token) : undefined,
     threads: viewerId === null ? [] : threadsFor(db, viewerId, token),
   }
 })

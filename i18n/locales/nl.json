@@ -279,6 +279,13 @@
     "leaveRefused": "Je bent niet weggegaan uit “{title}”. {reason}",
     "shareRefused": "Niet gedeeld met {name}. {reason}"
   },
+  "follow": {
+    "start": "Mail mij nieuwe wensen",
+    "stop": "Geen mails meer",
+    "started": "Komen er wensen bij, dan krijg je die dag een mail, samen met het nieuws van de andere lijsten die je volgt.",
+    "confirmFirst": "Bevestig nog je e-mailadres met de link in de mail die we je stuurden. Daarna krijg je een mail op dagen dat er wensen bijkomen.",
+    "stopped": "Je krijgt geen mails meer over deze lijst."
+  },
   "wish": {
     "yours": "Gekregen | {n} gekregen",
     "anonHint": "Log in om te kiezen wat je geeft.",
@@ -619,7 +626,8 @@
     "backToLogin": "Terug naar inloggen",
     "agree": "Door een account te maken ga je akkoord met de {terms}. Op de {privacy} lees je wat de site over je bewaart.",
     "agreeTerms": "voorwaarden",
-    "agreePrivacy": "privacypagina"
+    "agreePrivacy": "privacypagina",
+    "holidayMail": "Stuur me één keer per jaar, voor de feestdagen, een herinnering om mijn lijst bij te werken."
   },
   "mailLink": {
     "goneTitle": "Deze link werkt niet meer",
@@ -645,6 +653,17 @@
     "recoverConfirm": "Adres terugzetten",
     "recoverDone": "Je logt weer in met {email}. Veranderde iemand anders het adres, kies dan ook een nieuw wachtwoord.",
     "recoverReset": "Nieuw wachtwoord kiezen"
+  },
+  "mailStop": {
+    "title": "Mails stopzetten",
+    "updates": "Je krijgt dan geen mails meer over nieuwe wensen, van geen enkele lijst.",
+    "holiday": "Je krijgt dan de jaarlijkse herinnering voor de feestdagen niet meer.",
+    "confirm": "Zet stop",
+    "updatesDone": "Je krijgt geen mails meer over nieuwe wensen.",
+    "holidayDone": "Je krijgt de herinnering voor de feestdagen niet meer.",
+    "goneTitle": "Deze link werkt niet",
+    "gone": "Het account bestaat niet meer, of de link is niet volledig.",
+    "settings": "Naar je instellingen"
   },
   "friends": {
     "title": "Vrienden",
@@ -860,7 +879,22 @@
     "deleteNotes": "Je notities op de lijsten van anderen, waar dan “Iemand anders” bij staat, en wat je aan de eigenaars van een lijst schreef. Beide verdwijnen wanneer die wens of lijst verdwijnt.",
     "deleteAgain": "Maak je later opnieuw een account, ook met hetzelfde e-mailadres, dan begin je leeg: hiervan krijg je niets terug.",
     "deleteConfirm": "Account verwijderen",
-    "deleteCancel": "Annuleren"
+    "deleteCancel": "Annuleren",
+    "mailsTitle": "Mails",
+    "mailsIntro": "Welke mails je van Pakske krijgt. Mails over je wachtwoord of je e-mailadres komen altijd.",
+    "mailWaits": "Bevestig eerst dat {email} van jou is. Tot dan krijg je de mails hieronder niet.",
+    "confirmAgain": "Stuur me de link",
+    "confirmSent": "Er is een mail met een link onderweg naar {email}.",
+    "mailConfirmed": "Je e-mailadres is bevestigd.",
+    "holidayMail": "Herinnering voor de feestdagen",
+    "holidayMailHint": "Eén mail per jaar, begin november.",
+    "holidayOn": "Je krijgt de herinnering elk jaar.",
+    "holidayOff": "Je krijgt de herinnering niet meer.",
+    "followsTitle": "Nieuwe wensen op andermans lijsten",
+    "followsNone": "Je volgt nog geen lijst. Open er een en kies “Mail mij nieuwe wensen”.",
+    "followOf": "Van {names}",
+    "followOn": "Je krijgt mails over “{title}”.",
+    "followOff": "Je krijgt geen mails meer over “{title}”."
   },
   "footer": {
     "label": "Over deze site",
@@ -951,7 +985,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "Wat deze site over je bewaart, wie het te zien krijgt en hoe je het weer weghaalt.",
-    "updated": "Laatst gewijzigd op 27 december 2026.",
+    "updated": "Laatst gewijzigd op 28 december 2026.",
     "who": {
       "title": "Wie je gegevens bewaart",
       "named": "{operator} beheert deze site, beslist wat er gebeurt met wat je erop zet, en is daar verantwoordelijk voor.",
@@ -973,7 +1007,8 @@
       "santa": "De Secret Santa-groepen waar je aan meedoet, welke lijst je erin zette, en wiens naam je trok.",
       "address": "Om foute wachtwoorden en nieuwe accounts te tellen, houdt de server je IP-adres en het e-mailadres dat je intypte hoogstens een uur in zijn geheugen. Geen van beide komt in de database.",
       "errors": "Loopt er iets mis op de server, dan schrijft die de fout op en het adres van de pagina waar het misging. In dat adres kan de link van een lijst staan.",
-      "nothing": "Pakske heeft geen statistieken, geen reclame en geen trackers, en houdt niet bij welke pagina’s je opent."
+      "nothing": "Pakske heeft geen statistieken, geen reclame en geen trackers, en houdt niet bij welke pagina’s je opent.",
+      "mails": "Welke mails je wilt: de lijsten van anderen waarvan je nieuwe wensen gemaild krijgt, tot wanneer dat gebeurde, of je de jaarlijkse herinnering krijgt en wanneer de laatste vertrok, in welke taal, en of je e-mailadres bevestigd is."
     },
     "see": {
       "title": "Wie wat ziet",
@@ -999,7 +1034,8 @@
       "network": "De verbinding met deze site loopt via {network}. Dat ziet je IP-adres en geeft door wat je verstuurt en ontvangt.",
       "backups": "Elke nacht gaat een versleutelde kopie van de database en de foto’s naar {backups}, dat die niet kan lezen.",
       "shops": "Bij een wens met een link haalt de server de foto op die de winkel erbij toont. Importeer je wensen uit een winkel, dan leest de server daar ook de links die je plakt: de namen van de producten, of je verlanglijstje. De winkel ziet dan de server, niet jou. Pas als je zelf op een link klikt, ben je bij de winkel.",
-      "nobody": "Je gegevens worden niet verkocht, en niet doorgegeven aan iemand die er zelf iets mee wil doen."
+      "nobody": "Je gegevens worden niet verkocht, en niet doorgegeven aan iemand die er zelf iets mee wil doen.",
+      "mails": "De mails over nieuwe wensen en de jaarlijkse herinnering gaan via Resend, een Amerikaans bedrijf. Het krijgt je e-mailadres, je naam en wat er in de mail staat, met de links naar de lijsten, en houdt dat 30 dagen bij in de Verenigde Staten. Resend zegt deel te nemen aan het Data Privacy Framework, en zijn voorwaarden bevatten de modelcontractbepalingen van de Europese Commissie. Pakske houdt niet bij of je een mail opent."
     },
     "cookies": {
       "title": "Cookies en je browser",
@@ -1014,7 +1050,8 @@
       "title": "Waarom de site het mag gebruiken",
       "service": "Bijna alles is nodig om te doen wat je van de site vraagt: een account bijhouden, je lijsten tonen en kopers laten zien wat al genomen is. Volgens de AVG, de Europese privacywet, is dat het uitvoeren van een overeenkomst met jou.",
       "needed": "Voor een account zijn een naam en een e-mailadres nodig. Al het andere zet je er zelf op, als je dat wilt.",
-      "safety": "Foute wachtwoorden en nieuwe accounts tellen per IP-adres beschermt de accounts en de server, net als de back-ups en het foutenlogboek van de server. De AVG noemt dat een gerechtvaardigd belang."
+      "safety": "Foute wachtwoorden en nieuwe accounts tellen per IP-adres beschermt de accounts en de server, net als de back-ups en het foutenlogboek van de server. De AVG noemt dat een gerechtvaardigd belang.",
+      "mails": "De mails over nieuwe wensen krijg je omdat je ze vroeg. De jaarlijkse herinnering krijg je als je ze aanvinkte. Had je al een account voor die herinnering bestond, dan staat ze aan, op grond van een gerechtvaardigd belang: je eraan herinneren dat je lijst er nog is. Je zet elke mail stop met de link onderaan of bij je instellingen."
     },
     "keep": {
       "title": "Hoe lang het bewaard blijft",

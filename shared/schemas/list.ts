@@ -168,6 +168,8 @@ export interface ListView {
   threads?: ListThread[]
   /** The viewer's own, and left out for an owner of the list. */
   ideas?: Idea[]
+  /** Whether the viewer gets a mail about new wishes; left out where the site can't send one. */
+  following?: boolean
 }
 
 export interface OpenedList {

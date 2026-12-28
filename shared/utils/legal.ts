@@ -36,14 +36,14 @@ function contact(operator: Operator): (string | LegalBlock)[] {
   return operator.email ? ['mail', { kind: 'mail', address: operator.email }] : ['ask']
 }
 
-export function privacyOutline(operator: Operator): LegalSection[] {
+export function privacyOutline(operator: Operator, mails = false): LegalSection[] {
   return [
     section('privacy', 'who', [operator.name ? 'named' : 'unnamed', ...contact(operator)]),
-    section('privacy', 'what', ['intro', ['account', 'lists', 'giving', 'received', 'messages', 'visited', 'sharing', 'friends', 'santa'], 'address', 'errors', 'nothing']),
+    section('privacy', 'what', ['intro', ['account', 'lists', 'giving', 'received', 'messages', 'visited', 'sharing', 'friends', 'santa', ...(mails ? ['mails'] : [])], 'address', 'errors', 'nothing']),
     section('privacy', 'see', ['link', 'preview', 'feed', 'buyers', 'owners', 'ideas', 'messages', 'picture', 'hidden', 'friends', 'santa']),
-    section('privacy', 'where', ['server', 'firebase', 'transfer', 'passwords', 'google', ...(operator.network ? ['network'] : []), ...(operator.backups ? ['backups'] : []), 'shops', 'nobody']),
+    section('privacy', 'where', ['server', 'firebase', 'transfer', 'passwords', 'google', ...(operator.network ? ['network'] : []), ...(operator.backups ? ['backups'] : []), ...(mails ? ['mails'] : []), 'shops', 'nobody']),
     section('privacy', 'cookies', ['intro', ['login', 'opened', 'google', 'scheme', 'spoiler']]),
-    section('privacy', 'why', ['service', 'needed', 'safety']),
+    section('privacy', 'why', ['service', 'needed', 'safety', ...(mails ? ['mails'] : [])]),
     section('privacy', 'keep', ['until', 'account', 'stays', 'deleted', 'links', 'erase', operator.backups ? 'nightly' : 'backups']),
     section('privacy', 'rights', ['self', 'ask', 'authority']),
   ]

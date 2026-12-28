@@ -21,11 +21,13 @@ const googleMessage = computed(() => {
 const displayName = useFieldValue('name')
 const email = useFieldValue('email')
 const password = useFieldValue('new-password')
+const { data: options } = await useFetch('/api/auth/options', { key: 'auth-options' })
+const holidayMail = ref(false)
 
 const { form, pending, message, errors, run } = useForm(async () => {
   await $fetch('/api/auth/register', {
     method: 'POST',
-    body: { displayName: displayName.value, email: email.value, password: password.value, locale: locale.value },
+    body: { displayName: displayName.value, email: email.value, password: password.value, locale: locale.value, holidayMail: holidayMail.value },
   })
   // A full page load: everything on screen is then rendered for the person who just registered.
   window.location.assign(next.value ?? localePath('/'))
@@ -69,6 +71,10 @@ const { form, pending, message, errors, run } = useForm(async () => {
             >
           </FormField>
           <PasswordField id="new-password" v-model="password" :label="t('auth.password')" :hint="t('auth.passwordHint')" autocomplete="new-password" :minlength="8" :error="errors.password" />
+          <label v-if="options?.mails" class="check-field">
+            <input v-model="holidayMail" type="checkbox" name="holiday-mail">
+            <span>{{ t('auth.holidayMail') }}</span>
+          </label>
           <i18n-t keypath="auth.agree" tag="p" class="form-note" scope="global">
             <template #terms>
               <NuxtLink :to="localePath('/terms')">{{ t('auth.agreeTerms') }}</NuxtLink>

@@ -86,6 +86,15 @@ Only `purchases.ts`, `notes.ts` and `list-view.ts` in `server/domain/` read purc
 
 One limit: an owner can register a second account and open their own list as a buyer. Nothing in the code can stop that.
 
+## Mails about new wishes
+
+Someone who opened another person's list can get its new wishes by mail (`server/domain/follows.ts`). The mail is made from the list's feed, so it holds what a visitor sees and nothing buyers did.
+
+- Only the follower learns that they follow. No owner is told, not in a notice and not as a number.
+- Following is no key. A mail goes out only while the list is on the follower's page. A new link, taking the list off the page, and an owner who stops showing it to a friend each end it, so a mail never hands out an address someone wasn't given.
+- Wishes the follower shares are left out.
+- An unsubscribe link says which kind of mail it stops and nothing else. Whoever has a forwarded mail can use it, and can open the lists in it.
+
 ## What an owner got
 
 There are two ways in which an owner learns who gave something. Both are in `server/domain/purchases.ts`; `server/domain/received.ts` keeps the result (the table `received`) and never reads purchases or notes.

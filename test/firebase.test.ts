@@ -93,8 +93,17 @@ describe('a new address', () => {
 describe('what Firebase holds about an account', () => {
   it('is its address and the ways it logs in', async () => {
     const { identity, calls } = firebase({ users: [{ email: 'Art@New.test', passwordHash: 'x', providerUserInfo: [{ providerId: 'password' }, { providerId: 'google.com' }] }] })
-    expect(await identity.account('id')).toEqual({ email: 'art@new.test', providers: ['password', 'google.com'] })
+    expect(await identity.account('id')).toEqual({ email: 'art@new.test', providers: ['password', 'google.com'], emailVerified: false })
     expect(calls[0]!.url).toContain('/v1/accounts:lookup?key=key')
+  })
+})
+
+describe('the link that confirms an address', () => {
+  it('is asked for with the login of whoever wants it, in their language', async () => {
+    const { identity, calls } = firebase({})
+    await identity.sendConfirmation('id', { locale: 'nl', continueUrl: 'https://pakske.example/login' })
+    expect(calls[0]!.url).toContain('/v1/accounts:sendOobCode?key=key')
+    expect(calls[0]!.body).toEqual({ requestType: 'VERIFY_EMAIL', idToken: 'id', continueUrl: 'https://pakske.example/login' })
   })
 })
 

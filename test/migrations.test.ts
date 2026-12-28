@@ -7,7 +7,7 @@ import { openDb } from '../server/db/client'
 import { linkChanges, listOwners, lists, notes, purchases, received, users, wishes } from '../server/db/schema'
 import { getListView } from '../server/domain/list-view'
 import { LIST_TOKEN } from '../server/domain/tokens'
-import { deleteUser } from '../server/domain/users'
+import { createUser, deleteUser } from '../server/domain/users'
 
 const all = resolve('server/db/migrations')
 const dirs: string[] = []
@@ -159,6 +159,16 @@ describe('upgrading a database that has data in it', () => {
     expect(after.select().from(received).get()!.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(after.select().from(received).all()).toMatchObject([{ userId: art, wishId: lamp, title: 'Lamp', quantity: 1, receivedOn: null, fromUserId: null, fromName: null, useBy: null }])
     expect(after.$client.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('turns the yearly reminder on for who has an account, and off for who comes after', () => {
+    const before = oldDb(29)
+    const art = before.user('art')
+    before.close()
+    const after = openDb(before.file)
+    createUser(after, { email: 'new@example.test', displayName: 'New', passwordHash: null })
+    expect(after.select({ id: users.id, holidayMail: users.holidayMail, locale: users.locale }).from(users).orderBy(users.id).all())
+      .toEqual([{ id: art, holidayMail: 'before', locale: 'nl' }, { id: art + 1, holidayMail: 'off', locale: 'nl' }])
   })
 
   it('keeps every note when the notes table is rebuilt, and from then on a note outlives its writer', () => {
