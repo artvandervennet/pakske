@@ -921,14 +921,13 @@
     "lead": "Elke versie van Pakske, met wat erbij kwam en wat hersteld is. De regels zelf zijn in het Engels.",
     "features": "Nieuw",
     "fixes": "Hersteld",
-    "follow": "Wil je een nieuwe versie in een feedlezer zien, geef die dan het adres van deze pagina of de {link}.",
     "feed": "RSS-feed",
     "empty": "Er is nog geen versie opgeschreven.",
     "mailStarted": "Je volgt de nieuwe versies",
     "mailStartedHint": "Komt er een versie bij, dan krijg je die avond een mail.",
     "mailStopped": "Je volgt de nieuwe versies niet meer",
     "mailWaitsHint": "Klik op de link in de mail die we je stuurden. Daarna hoor je van nieuwe versies.",
-    "mailLogin": "Liever een mail bij elke nieuwe versie? {link}.",
+    "mailLogin": "Wil je een mail bij elke nieuwe versie? {link}.",
     "mailLoginLink": "Log in om ze te volgen"
   },
   "about": {

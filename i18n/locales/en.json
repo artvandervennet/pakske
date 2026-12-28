@@ -921,14 +921,13 @@
     "lead": "Every release of Pakske, with what was added and what was fixed.",
     "features": "New",
     "fixes": "Fixed",
-    "follow": "To hear of a release in a feed reader, give it this page’s address or the {link}.",
     "feed": "RSS feed",
     "empty": "No release has been written down yet.",
     "mailStarted": "You follow the new versions",
     "mailStartedHint": "When a version comes out, you get an email that evening.",
     "mailStopped": "You no longer follow the new versions",
     "mailWaitsHint": "Click the link in the email we sent you. After that you hear about new versions.",
-    "mailLogin": "Rather get an email with every new version? {link}.",
+    "mailLogin": "Want an email with every new version? {link}.",
     "mailLoginLink": "Log in to follow them"
   },
   "about": {
