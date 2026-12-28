@@ -16,6 +16,7 @@ The site listens on port 3000. Data lives in the Docker volume `pakske-data`.
 | `NUXT_APP_SECRET` | none, required | Seals the login cookies. At least 32 characters. The server refuses to start without it. Changing it logs everyone out. |
 | `NUXT_SESSION_COOKIE_SECURE` | `true` | The login cookie is only sent over HTTPS. Set `false` only when you open the site as plain `http://` on your home network; otherwise logging in silently fails there. |
 | `NUXT_TRUST_PROXY` | `false` | Set `true` behind a tunnel or reverse proxy, so the rate limits see each visitor's own address. Leave `false` when the port is reached directly. |
+| `NUXT_NOINDEX` | `false` | Set `true` on a copy that search engines should leave alone altogether, such as [staging](#a-staging-site). |
 | `NUXT_MAX_USERS` | `200` | Registration closes at this many accounts. |
 | `NUXT_FIREBASE_API_KEY` | none, required | The Web API key of your Firebase project. Firebase Authentication holds the passwords and sends the mails. Without it nobody can log in. |
 | `NUXT_FIREBASE_AUTH_EMULATOR_HOST` | empty | `host:port` of the Firebase emulator, to try logging in locally without the real project. |
@@ -152,7 +153,7 @@ docker compose up -d --build
 
 ## Without Docker: auto-deploy on the Pi
 
-pakske.vandervennet.art runs this way, beside two other sites on the same Pi. Only releases go live: tags named `vMAJOR.MINOR.PATCH`, not `main`. A systemd timer runs `deploy/deploy.sh` every minute. When GitHub has a newer release than the live one, it builds that release and switches the site over once the new build answers on `/api/health`. The site keeps running from the old build until then, and a build that fails or doesn't answer leaves it there. A release that failed is not tried again until the next release, or `deploy/deploy.sh --force`. A tag with more after the version, such as `v1.2.0-rc.1`, is never deployed.
+pakske.vandervennet.art runs this way, beside two other sites on the same Pi. Only releases go live there: tags named `vMAJOR.MINOR.PATCH`, not `main`, which goes to [staging](#a-staging-site). A systemd timer runs `deploy/deploy.sh` every minute. When GitHub has a newer release than the live one, it builds that release and switches the site over once the new build answers on `/api/health`. The site keeps running from the old build until then, and a build that fails or doesn't answer leaves it there. A release that failed is not tried again until the next release, or `deploy/deploy.sh --force`. A tag with more after the version, such as `v1.2.0-rc.1`, is never deployed.
 
 ### Making a release
 
@@ -187,6 +188,41 @@ systemctl --user daemon-reload && systemctl --user enable --now pakske-deploy.ti
 pm2 must already start at boot (`pm2 startup`), and the user needs lingering (`loginctl enable-linger`) for the timer to run without anyone logged in. Then point a Cloudflare Tunnel hostname at `http://localhost:3030`.
 
 `tail ~/.local/share/pakske/deploy.log` shows what each deploy did. `RELEASE=v1.2.0 ~/pakske/deploy/deploy.sh --force` builds and deploys one release by hand, but the timer puts the newest release back a minute later. To go back for good, take the release back as above.
+
+### A staging site
+
+pakske-staging.vandervennet.art is a second copy on the same Pi that follows `main`: every push is live there within a few minutes, before it is in a release. It has its own checkout, settings, database, builds and pm2 process, all named `pakske-staging`, so nothing it does reaches the real site. The two never build at the same time; one waits for the other.
+
+It is the same `deploy/deploy.sh`, told by `deploy/pakske-staging-deploy.service` which copy it deploys (`PAKSKE_SITE`), that it follows a branch (`BRANCH`) and that an empty database gets the example data (`SEED`).
+
+```sh
+git clone https://github.com/artvandervennet/pakske.git ~/pakske-staging
+cp ~/pakske-staging/deploy/env.example ~/.config/pakske-staging.env && chmod 600 ~/.config/pakske-staging.env
+# fill it in, see below
+mkdir -p ~/.local/share/pakske-staging
+cp ~/pakske-staging/deploy/pakske-staging-deploy.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now pakske-staging-deploy.timer
+```
+
+Then point a tunnel hostname at its port. In `~/.config/pakske-staging.env` these must differ from the real site's:
+
+- `PORT`, such as 3031, and `NUXT_DATA_DIR`, such as `/home/<you>/pakske-staging-data`. With the real site's folder, staging would run unreleased migrations on the real database;
+- `NUXT_APP_SECRET`, or a login on one site would be one on the other;
+- `NUXT_FIREBASE_API_KEY` and the three `NUXT_OAUTH_GOOGLE_*`: those of [the development project](#a-second-project-for-development). Add the staging address to that project's authorised domains, and `https://<staging address>/auth/google` to its OAuth client's redirect URIs;
+- `NUXT_MAIL_SITE_URL`: the staging address. The key can be the same one, and then both sites share the day's 100 mails;
+- `NUXT_NOINDEX=true`.
+
+The example data (`scripts/seed/`) is made up: fourteen people with lists, gifts, notes, messages and two Secret Santa groups. You are `me@vandervennet.art`, with the password from `AGENTS.md`; the others are `me+lotte@vandervennet.art` and so on, with the same one. Only the first address counts as confirmed, so the site mails nobody else. Deploys leave the data alone, so new migrations run over it as they will on the real site. To start over:
+
+```sh
+pm2 stop pakske-staging
+rm -r ~/pakske-staging-data
+PAKSKE_SITE=pakske-staging BRANCH=main SEED=1 WATCH_ENV_FILE=/dev/null ~/pakske-staging/deploy/deploy.sh --force
+```
+
+The last line does nothing while another deploy runs; try it again then.
+
+`tail ~/.local/share/pakske-staging/deploy.log` shows what each deploy did.
 
 ### Backing up from the Pi
 

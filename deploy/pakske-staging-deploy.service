@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy Pakske's staging site when main has changed
+
+[Service]
+Type=oneshot
+Environment=PAKSKE_SITE=pakske-staging BRANCH=main SEED=1
+# No reports to healthchecks.io: a failed build shows in GitHub's CI and in the log.
+Environment=WATCH_ENV_FILE=/dev/null
+ExecStart=%h/pakske-staging/deploy/deploy.sh
+StandardOutput=append:%h/.local/share/pakske-staging/deploy.log
+StandardError=append:%h/.local/share/pakske-staging/deploy.log
