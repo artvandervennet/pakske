@@ -28,13 +28,9 @@ export function linkNames(urls: readonly string[]): string[] {
 
 /** An owner never sees how many are left: that would tell them what others bought. */
 export function wishLine(wish: WishView, t: Translate): string {
-  if (wish.role === 'owner' && wish.mine > 0) {
+  // What is still wanted says nothing of what is in: each of those is a row under "Gekregen".
+  if (wish.role === 'owner' && wish.quantity !== null && wish.mine >= wish.quantity) {
     const names = [...new Set(wish.got.flatMap(gift => gift.from ?? []))].join(', ')
-    if (wish.quantity !== null && wish.mine < wish.quantity) {
-      const n = { n: wish.mine, quantity: wish.quantity }
-      return names ? t('wish.yoursPartFrom', { ...n, names }) : t('wish.yoursPart', n)
-    }
-    if (wish.quantity === null && !names) return t('wish.yoursSoFar', { n: wish.mine })
     return names ? t('wish.yoursFrom', { n: wish.mine, names }, wish.mine) : t('wish.yours', wish.mine)
   }
   if (wish.role === 'buyer') {

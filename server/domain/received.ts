@@ -104,6 +104,12 @@ export function insertReceived(db: Db, row: NewReceived): void {
   db.insert(received).values(row).run()
 }
 
+/** A row for each: until someone says who gave them, nothing tells that they belong together. */
+export function insertEach(db: Db, row: Omit<NewReceived, 'quantity'>, count: number): void {
+  assertReceivedRoom(db, row.userId, count)
+  db.insert(received).values(Array.from({ length: count }, () => ({ ...row, quantity: 1 }))).run()
+}
+
 /** Takes this many off, from the newest row on. */
 export function lowerReceived(db: Db, rows: Row[], count: number): void {
   for (const row of rows) {
@@ -187,9 +193,9 @@ function mine(db: Db, userId: number, id: string): Joined {
   return found
 }
 
-export function assertReceivedRoom(db: Db, userId: number): void {
+export function assertReceivedRoom(db: Db, userId: number, adding = 1): void {
   const { count } = db.select({ count: sql<number>`count(*)` }).from(received).where(eq(received.userId, userId)).get()!
-  if (count >= RECEIVED_MAX) throw new DomainError('received_limit')
+  if (count + adding > RECEIVED_MAX) throw new DomainError('received_limit')
 }
 
 export function addReceived(db: Db, userId: number, input: ReceivedInput): ReceivedGift {
@@ -227,11 +233,13 @@ function setQuantity(tx: Db, { row, asked }: Joined, quantity: number): void {
   const ofWish = row.wishId === null ? [row] : receivedRows(tx, row.userId, row.wishId)
   if (quantity > mostOf({ row, asked, name: null, image: null }, ofWish)) throw new DomainError('quantity_exceeded')
   if (quantity > row.quantity) lowerReceived(tx, ofWish.filter(other => other.id !== row.id && isOpen(other)), quantity - row.quantity)
-  else {
-    assertReceivedRoom(tx, row.userId)
-    insertReceived(tx, { userId: row.userId, wishId: row.wishId, title: row.title, quantity: row.quantity - quantity, receivedOn: row.receivedOn, createdAt: row.createdAt })
-  }
+  else insertEach(tx, { userId: row.userId, wishId: row.wishId, title: row.title, receivedOn: row.receivedOn, createdAt: row.createdAt }, row.quantity - quantity)
   tx.update(received).set({ quantity }).where(eq(received.id, row.id)).run()
+}
+
+/** Takes one off a gift of several, which keeps what is written with it. The last one takes the gift along. */
+export function deleteOneReceived(db: Db, userId: number, id: string): void {
+  db.transaction(tx => lowerReceived(tx, [mine(tx, userId, id).row], 1), { behavior: 'immediate' })
 }
 
 export function deleteReceived(db: Db, userId: number, id: string): void {

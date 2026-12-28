@@ -501,17 +501,21 @@ button.wish-toggle > .wish-title {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  inline-size: 1.4rem;
-  block-size: 1.4rem;
-  border: 2px solid var(--rule-strong);
-  border-radius: var(--radius-chip);
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--radius-round);
+  box-shadow: inset 0 0 0 2px var(--rule-strong);
+  color: var(--accent);
 }
-.tick-more-box > .icon { flex: none; inline-size: 1.1rem; block-size: 1.1rem; stroke-width: 2.6; color: var(--on-accent); opacity: 0; }
-.tick-more.on > .tick-more-box { background: var(--accent); border-color: var(--accent); }
-.tick-more.on > .tick-more-box > .icon { opacity: 1; }
+.tick-more-box > .icon { grid-area: 1 / 1; inline-size: 1.1rem; block-size: 1.1rem; stroke-width: 2.6; }
+.tick-more-box > .icon + .icon { color: var(--on-accent); opacity: 0; }
+.tick-more:is(.on, .less) > .tick-more-box { background: var(--accent); box-shadow: none; color: var(--on-accent); }
+.tick-more.on > .tick-more-box > .icon { opacity: 0; }
+.tick-more.on > .tick-more-box > .icon + .icon { opacity: 1; }
+.tick-more:hover:not([aria-disabled="true"], .on, .less) > .tick-more-box { box-shadow: inset 0 0 0 2px var(--accent); }
 .tick-more:focus-visible > .tick-more-box { outline: 3px solid var(--focus); outline-offset: 2px; }
 .tick-more[aria-disabled="true"] { cursor: not-allowed; }
-.tick-more[aria-disabled="true"]:not(.on) { opacity: 0.4; }
+.tick-more[aria-disabled="true"]:not(.on, .less) { opacity: 0.4; }
 .tick-count {
   all: unset;
   box-sizing: border-box;
@@ -817,11 +821,13 @@ button.wish-toggle > .wish-title {
     animation: tick-draw var(--dur-wash) linear;
   }
   [data-tick="off"] > .tick-box > input { animation: tick-press var(--dur-dab) var(--ease-settle); }
-  /* One more is in and more is wanted: the check shows for a moment, then the box is empty again. */
+  /* One more is in and more is wanted: the check shows for a moment, then the plus is back. */
   :is([data-tick="on"], [data-tick="up"]) > .tick-more:not(.on) > .tick-more-box { animation: tick-more-box 900ms linear; }
-  :is([data-tick="on"], [data-tick="up"]) > .tick-more:not(.on) > .tick-more-box > .icon { animation: tick-more-check 900ms linear; }
+  :is([data-tick="on"], [data-tick="up"]) > .tick-more:not(.on) > .tick-more-box > .icon { animation: tick-more-plus 900ms linear; }
+  :is([data-tick="on"], [data-tick="up"]) > .tick-more:not(.on) > .tick-more-box > .icon + .icon { animation-name: tick-more-check; }
   :is([data-tick="on"], [data-tick="up"]) > .tick-more.on > .tick-more-box { animation: tick-land var(--dur-fold) var(--ease-settle); }
-  @keyframes tick-more-box { 0%, 65% { background: var(--accent); border-color: var(--accent); } }
+  @keyframes tick-more-box { 0%, 65% { background: var(--accent); } }
+  @keyframes tick-more-plus { 0%, 65% { opacity: 0; } }
   @keyframes tick-more-check { 0%, 65% { opacity: 1; } }
   [data-tick] .tick-count-number { overflow: clip; }
   /* On the fold's own curve: on --ease-settle the number before is gone in two frames. */
@@ -1621,9 +1627,8 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   :is(.list-chooser-option, .share-mode):has(input:focus-visible) { outline: 3px solid CanvasText; outline-offset: 2px; }
   .tick-count:focus-visible .tick-count-number { outline: 3px solid CanvasText; outline-offset: 2px; }
   .tick-count.on .tick-count-number { outline-color: Highlight; outline-width: 3px; outline-offset: -3px; }
-  :is(.tick-box.drawn > input, .tick-more-box) { border-color: CanvasText; }
-  .tick-more.on > .tick-more-box { background: Highlight; border-color: Highlight; }
-  .tick-more.on > .tick-more-box > .icon { color: HighlightText; }
+  .tick-box.drawn > input { border-color: CanvasText; }
+  .tick-more-box { outline: 1px solid CanvasText; outline-offset: -1px; }
   .tick-box.drawn > input:checked { background: Highlight; border-color: Highlight; }
   .tick-box.drawn > .icon { color: HighlightText; }
   .wish-row.mine:not(.open) { border-inline-start: 4px solid Highlight; }

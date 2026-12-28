@@ -8,7 +8,7 @@ import { getListFeed } from '../server/domain/list-feed'
 import { getListView } from '../server/domain/list-view'
 import { deliverGifts, listGiven, markReceived, removePurchase, setPurchase } from '../server/domain/purchases'
 import { purge } from '../server/domain/purge'
-import { addReceived, changeReceived, deleteReceived, listReceived, receivedNames } from '../server/domain/received'
+import { addReceived, changeReceived, deleteOneReceived, deleteReceived, listReceived, receivedNames } from '../server/domain/received'
 import { linkWish } from '../server/domain/sharing'
 import { deleteUser } from '../server/domain/users'
 import { rememberList } from '../server/domain/visits'
@@ -80,7 +80,7 @@ describe('checking off a wish of your own', () => {
       check(1)
       expect(got()).toEqual([[null, 1, '2026-12-20']])
       check(2)
-      expect(got()).toEqual([[null, 2, '2026-12-20']])
+      expect(got()).toEqual([[null, 1, '2026-12-20'], [null, 1, '2026-12-20']])
     }
   })
 
@@ -169,7 +169,7 @@ describe('how many one person gave', () => {
 
   it('is written once for all of them', () => {
     const { gifts, change, counts } = start(2, 2)
-    change(gifts()[0]!.id, { from: 'Oma' })
+    change(gifts()[0]!.id, { from: 'Oma', quantity: 2 })
     expect(counts()).toEqual([['Oma', 2, 2]])
   })
 
@@ -220,10 +220,37 @@ describe('how many one person gave', () => {
     give(mom, 3, '2026-12-20')
     check(3)
     changeReceived(db, art.id, listReceived(db, art.id)[0]!.id, { from: 'Mom', quantity: 1 })
-    expect(got()).toHaveLength(2)
+    expect(got()).toHaveLength(3)
     goTo('2026-12-21')
     deliverGifts(db)
     expect(got()).toEqual([['Mom', 3, '2026-12-20']])
+  })
+
+  it('is a gift of its own for each one checked off, so taking one off leaves the others', () => {
+    for (const asked of [3, null]) {
+      const { db, art, token, wish, gifts, counts } = start(asked, 3)
+      expect(counts().map(([from, quantity]) => [from, quantity])).toEqual([[null, 1], [null, 1], [null, 1]])
+      deleteReceived(db, art.id, gifts()[1]!.id)
+      expect(wishIn(getListView(db, token, art.id), wish.id)).toMatchObject({ mine: 2 })
+    }
+  })
+
+  it('loses one at a time when it is of several, and keeps who gave them', () => {
+    const { db, art, mom, gifts, change, counts } = start(3, 3)
+    const { id } = gifts()[0]!
+    change(id, { from: 'Oma', quantity: 3 })
+    expect(codeOf(() => deleteOneReceived(db, mom.id, id))).toBe('not_found')
+    deleteOneReceived(db, art.id, id)
+    expect(counts()).toEqual([['Oma', 2, 3]])
+    deleteOneReceived(db, art.id, id)
+    deleteOneReceived(db, art.id, id)
+    expect(gifts()).toEqual([])
+  })
+
+  it('adds no more than there is room for', () => {
+    const { check, gifts } = start(null, 999)
+    expect(codeOf(() => check(1001))).toBe('received_limit')
+    expect(gifts()).toHaveLength(999)
   })
 
   it('goes back to the wish when it is taken off, and only that', () => {

@@ -56,9 +56,14 @@ describe("a row's second line", () => {
 
   it('tells an owner who got it themselves that they did', () => {
     expect(wishLine(owner(1, 1), t)).toBe('[wish.yours 1]')
-    expect(wishLine(owner(3, 2), t)).toBe('[wish.yoursPart n=2 quantity=3]')
     expect(wishLine(owner(3, 3), t)).toBe('[wish.yours 3]')
-    expect(wishLine(owner(null, 1), t)).toBe('[wish.yoursSoFar n=1]')
+  })
+
+  it('says nothing of what is in while more is wanted', () => {
+    for (const quantity of [3, null]) {
+      expect(wishLine(owner(quantity, 2), t)).toBe('')
+      expect(wishLine(owner(quantity, 2, { description: 'Maat 42' }), t)).toBe('Maat 42')
+    }
   })
 
   it('says who it came from once that is filled in, each name once', () => {

@@ -15,17 +15,18 @@ const id = useId()
 const open = ref(false)
 const gone = ref(false)
 const error = ref('')
+const busy = ref(false)
 const hydrated = ref(false)
 onMounted(() => (hydrated.value = true))
 
 const gift = computed(() => props.got.gift)
 const line = computed(() => giftLine(gift.value, today.value, locale.value, t))
 
-async function send(options: { method: 'PATCH' | 'DELETE', body?: object }): Promise<boolean> {
+async function send(options: { method: 'PATCH' | 'DELETE', body?: object }, query = ''): Promise<boolean> {
   error.value = ''
   let done = true
   try {
-    await changes.track($fetch<unknown>(`/api/received/${gift.value.id}`, options).catch(options.method === 'DELETE' ? notFoundIsDone : (failure) => { throw failure }))
+    await changes.track($fetch<unknown>(`/api/received/${gift.value.id}${query}`, options).catch(options.method === 'DELETE' ? notFoundIsDone : (failure) => { throw failure }))
   }
   catch (failure) {
     done = false
@@ -37,6 +38,11 @@ async function send(options: { method: 'PATCH' | 'DELETE', body?: object }): Pro
 const save = (change: ReceivedPatchInput) => send({ method: 'PATCH', body: change })
 
 let asking = false
+async function takeOne() {
+  if (busy.value) return
+  busy.value = true
+  await send({ method: 'DELETE' }, '?one').finally(() => (busy.value = false))
+}
 async function takeOff() {
   if (asking || gone.value) return
   if (gift.value.detailed) {
@@ -58,7 +64,18 @@ function onBox(event: Event) {
   <li :id="`got-${gift.id}`" class="wish-row got got-row" :class="{ done: !gone, open }" :data-order-key="`got-${gift.id}`">
     <div class="wish-head">
       <div class="wish-tick">
-        <label class="tick-box drawn">
+        <!-- Unchecking a gift of several would take them all off at once. -->
+        <button
+          v-if="gift.quantity > 1"
+          type="button"
+          class="tick-more less"
+          :aria-label="t('got.takeOne', { title: gift.title })"
+          :aria-disabled="!hydrated || busy || undefined"
+          @click="takeOne"
+        >
+          <span class="tick-more-box" aria-hidden="true"><AppIcon name="minus" /></span>
+        </button>
+        <label v-else class="tick-box drawn">
           <input type="checkbox" :checked="!gone" :disabled="!hydrated || undefined" @click="onBox">
           <AppIcon name="check" />
           <span class="visually-hidden">{{ t('got.box', { title: gift.title }) }}</span>
