@@ -25,8 +25,8 @@ defineExpose({ close })
           <span class="setting-name">{{ label }}</span>
           <span v-if="value" class="setting-value">{{ value }}</span>
         </span>
-        <span class="setting-change">{{ t('settings.change') }}</span>
-        <AppIcon name="chevron" />
+        <span class="setting-change when-shut">{{ t('settings.change') }}</span>
+        <span class="setting-change when-open">{{ t('share.close') }}</span>
       </summary>
       <div class="setting-body"><slot /></div>
     </details>
