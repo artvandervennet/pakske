@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.1
+
+### Patch Changes
+
+- 612afc0: A wish you share with someone moves to “Gekregen” on their list too once it is in, and so does a wish you ticked that its owner has since got. Before, it stayed between the open wishes there.
+
 ## 1.13.0
 
 ### Minor Changes
