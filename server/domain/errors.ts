@@ -37,8 +37,12 @@ export type DomainErrorCode
     | 'santa_limit'
 
 export class DomainError extends Error {
-  constructor(public readonly code: DomainErrorCode) {
+  // A field of its own and not a parameter property, so Node can run this file as it is (scripts/seed/).
+  readonly code: DomainErrorCode
+
+  constructor(code: DomainErrorCode) {
     super(code)
+    this.code = code
     this.name = 'DomainError'
   }
 }

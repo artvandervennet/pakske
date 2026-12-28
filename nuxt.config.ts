@@ -42,6 +42,7 @@ export default defineNuxtConfig({
     dataDir: '.data',
     maxUsers: 200,
     trustProxy: false,
+    noindex: false,
     firebase: {
       apiKey: '',
       authEmulatorHost: '',

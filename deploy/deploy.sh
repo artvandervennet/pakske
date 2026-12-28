@@ -1,25 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-$HOME/pakske}"
-ENV_FILE="${ENV_FILE:-$HOME/.config/pakske.env}"
-STATE_DIR="${STATE_DIR:-$HOME/.local/share/pakske}"
+# Another name is another copy of the site, with its own checkout, settings, builds and pm2 process.
+export PAKSKE_SITE="${PAKSKE_SITE:-pakske}"
+APP_DIR="${APP_DIR:-$HOME/$PAKSKE_SITE}"
+ENV_FILE="${ENV_FILE:-$HOME/.config/$PAKSKE_SITE.env}"
+STATE_DIR="${STATE_DIR:-$HOME/.local/share/$PAKSKE_SITE}"
 RELEASE="${RELEASE:-}"
+# With a branch, every push to it goes live, and no release does.
+BRANCH="${BRANCH:-}"
+# With SEED=1, a site without a database starts with the example data.
+SEED="${SEED:-}"
 KEEP_RELEASES=3
 FORCE="${1:-}"
 
 mkdir -p "$STATE_DIR/releases" "$STATE_DIR/node"
 cd "$APP_DIR"
 
-# one deploy at a time: a build takes longer than the minute between checks
-exec 9>"$STATE_DIR/deploy.lock"
+# One deploy at a time: a build takes longer than the minute between checks. Every copy of the site
+# waits for the same lock, because the Pi has no memory for two builds at once.
+mkdir -p "$HOME/.local/share/pakske"
+exec 9>"$HOME/.local/share/pakske/deploy.lock"
 flock -n 9 || exit 0
 
 # --force: a tag that was moved on GitHub moves here too; --prune-tags: a deleted one goes
 git fetch --quiet --force --prune --prune-tags --tags origin
-tag="${RELEASE:-$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)}"
-[ -n "$tag" ] || exit 0
-target="$(git rev-parse --verify "$tag^{commit}")"
+if [ -n "$BRANCH" ]; then
+  tag="$BRANCH"
+  target="$(git rev-parse --verify "refs/remotes/origin/$BRANCH^{commit}")"
+else
+  tag="${RELEASE:-$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)}"
+  [ -n "$tag" ] || exit 0
+  target="$(git rev-parse --verify "$tag^{commit}")"
+fi
 live="$(basename "$(readlink "$STATE_DIR/current" 2>/dev/null || echo none)")"
 if [ "$FORCE" != "--force" ]; then
   # a release folder is named after its commit, with a suffix when --force rebuilt that commit
@@ -41,9 +54,9 @@ fi
 subject="$(git log -1 --format=%s "$target")"
 echo "$(date '+%F %T') Deploying $tag (${target:0:7}): $subject"
 fail() {
-  echo "$(date '+%F %T') FAILED $tag (${target:0:7}): $1. The live site stays on ${live:0:7}."
+  echo "$(date '+%F %T') FAILED $tag (${target:0:7}): $1. The site stays on ${live:0:7}."
   echo "$target" > "$STATE_DIR/failed"
-  report pakske-deploy fail "$tag (${target:0:7}, $subject): $1. The live site stays on ${live:0:7}."
+  report "$PAKSKE_SITE-deploy" fail "$tag (${target:0:7}, $subject): $1. The site stays on ${live:0:7}."
   exit 1
 }
 
@@ -78,6 +91,11 @@ fi
 pnpm install --frozen-lockfile || fail "pnpm install failed"
 pnpm build || fail "the build failed"
 
+data_dir="$(sed -n 's/^NUXT_DATA_DIR=//p' "$ENV_FILE")"
+if [ -n "$SEED" ] && [ ! -e "$data_dir/pakske.db" ]; then
+  node --no-warnings --env-file="$ENV_FILE" scripts/seed/seed.mjs || fail "the example data could not be made"
+fi
+
 # What the server reads from disk besides .output: the same files the Dockerfile copies.
 release="$STATE_DIR/releases/$target"
 # never write into the release the site is running from
@@ -103,7 +121,7 @@ for _ in $(seq 30); do
       rm -rf "${STATE_DIR:?}/releases/$old"
     done
     echo "$(date '+%F %T') Deployed $tag (${target:0:7})"
-    report pakske-deploy ok "Deployed $tag (${target:0:7}): $subject"
+    report "$PAKSKE_SITE-deploy" ok "Deployed $tag (${target:0:7}): $subject"
     exit 0
   fi
   sleep 2

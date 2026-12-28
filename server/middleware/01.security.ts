@@ -22,7 +22,7 @@ export default defineEventHandler((event) => {
     // Pages and API answers depend on who is asking. Nothing in between may keep a copy.
     setResponseHeader(event, 'Cache-Control', 'private, no-store')
     appendResponseHeader(event, 'Vary', 'Cookie')
-    if (!indexedPage(path)) setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
+    if (config.noindex === true || !indexedPage(path)) setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
   }
   setResponseHeader(event, 'X-Content-Type-Options', 'nosniff')
   setResponseHeader(event, 'Referrer-Policy', 'same-origin')
