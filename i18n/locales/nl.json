@@ -282,11 +282,11 @@
     "shareRefused": "Niet gedeeld met {name}. {reason}"
   },
   "follow": {
-    "button": "Volg via mail",
-    "list": "Meld nieuwe wensen",
-    "started": "Meldingen staan aan",
+    "button": "Abonneren",
+    "on": "Geabonneerd",
+    "started": "Je bent geabonneerd",
     "startedHint": "Komen er wensen bij, dan krijg je een melding.",
-    "stopped": "Meldingen over deze lijst staan uit",
+    "stopped": "Je bent niet meer geabonneerd",
     "waits": "Bevestig nog je e-mailadres.",
     "again": "Stuur opnieuw",
     "sentAgain": "De mail is opnieuw onderweg"
@@ -921,8 +921,8 @@
     "changelogMailHint": "Eén mail op een dag dat er een versie bij komt, met wat er veranderd is.",
     "changelogOn": "Je krijgt een mail bij een nieuwe versie.",
     "changelogOff": "Je krijgt geen mails meer over nieuwe versies.",
-    "followsTitle": "Lijsten waarvan je meldingen krijgt",
-    "followsNone": "Nog geen. Open een lijst van iemand anders en kies “Meld nieuwe wensen”.",
+    "followsTitle": "Abonnementen",
+    "followsNone": "Nog geen. Open een lijst van iemand anders en kies “Abonneren”.",
     "followOf": "Van {names}",
     "followOn": "Je krijgt een melding bij nieuwe wensen op “{title}”.",
     "followOff": "Je krijgt geen meldingen meer over “{title}”."
@@ -952,12 +952,12 @@
     "fixes": "Hersteld",
     "feed": "RSS-feed",
     "empty": "Er is nog geen versie opgeschreven.",
-    "mailStarted": "Je volgt de nieuwe versies",
+    "mailStarted": "Je bent geabonneerd",
     "mailStartedHint": "Komt er een versie bij, dan krijg je die avond een mail.",
-    "mailStopped": "Je volgt de nieuwe versies niet meer",
+    "mailStopped": "Je bent niet meer geabonneerd",
     "mailWaitsHint": "Klik op de link in de mail die we je stuurden. Daarna hoor je van nieuwe versies.",
     "mailLogin": "Wil je een mail bij elke nieuwe versie? {link}.",
-    "mailLoginLink": "Log in om ze te volgen"
+    "mailLoginLink": "Log in om je te abonneren"
   },
   "about": {
     "title": "Over Pakske",
@@ -1045,7 +1045,7 @@
       "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
-      "followed": "Van welke lijsten van anderen je meldingen krijgt, en over welke nieuwe wensen je er al een kreeg. De eigenaars zien dat niet.",
+      "followed": "Op welke lijsten van anderen je geabonneerd bent, en over welke nieuwe wensen je daarvan al een melding kreeg. De eigenaars zien niet dat je geabonneerd bent.",
       "sharing": "De links die je maakte om wensen of een lijst te delen, de links die je gebruikte, en de meldingen over wie een wens of een lijst met je deelt.",
       "friends": "Wie je vrienden zijn, de verzoeken en vriendenlinks die je verstuurde of kreeg, welke van je lijsten je aan welke vriend laat zien, en wat je een vriend stuurde: wensen tot die erop antwoordt, een uitnodiging voor een lijst hoogstens 30 dagen.",
       "santa": "De Secret Santa-groepen waar je aan meedoet, welke lijst je erin zette, en wiens naam je trok.",

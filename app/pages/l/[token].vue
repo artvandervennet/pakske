@@ -1095,7 +1095,7 @@ async function addSection() {
         <artui-button v-if="!list.deleted && !list.old">
           <button data-variant="secondary" type="button" @click="openListShare('share', $event)"><AppIcon name="share" />{{ t('share.open') }}</button>
         </artui-button>
-        <FollowList v-if="list.following !== undefined && !gone" icon="bell" :label="t('follow.list')" :url="`/api/lists/${list.token}/follow`" :following="list.following" :words="{ started: t('follow.started'), startedHint: t('follow.startedHint'), stopped: t('follow.stopped') }" />
+        <FollowList v-if="list.following !== undefined && !gone" icon="bell" :url="`/api/lists/${list.token}/follow`" :following="list.following" :words="{ started: t('follow.started'), startedHint: t('follow.startedHint'), stopped: t('follow.stopped') }" />
         <template v-if="canManage">
           <artui-button v-if="!editing">
             <button data-variant="secondary" ref="editButton" type="button" @click="startEditing()"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>

@@ -2,7 +2,7 @@
 import { toast } from '~/components/ui/toast-element'
 import type { ToastHandle, ToastOptions } from '~/components/ui/toast-element'
 
-const props = defineProps<{ url: string, following: boolean, label: string, icon: 'mail' | 'bell', words: { started: string, startedHint: string, stopped: string } }>()
+const props = defineProps<{ url: string, following: boolean, icon: 'mail' | 'bell', words: { started: string, startedHint: string, stopped: string } }>()
 /** Only for what comes by mail alone: that waits for a confirmed address. */
 const waits = defineModel<boolean>('waits', { default: false })
 
@@ -54,6 +54,11 @@ async function onPress(event: Event) {
 
 <template>
   <artui-button :pressed="on || undefined" :pending="busy || undefined" @artui-pressed-change="onPress">
-    <button type="button" :aria-pressed="on ? 'true' : 'false'"><AppIcon :name="icon" data-artui-icon="unpressed" /><AppIcon name="check" data-artui-icon="pressed" />{{ label }}</button>
+    <button type="button" :aria-pressed="on ? 'true' : 'false'">
+      <!-- The words change with the state. A screen reader gets one name, and hears the state from aria-pressed. -->
+      <span class="visually-hidden">{{ t('follow.button') }}</span>
+      <AppIcon v-if="on" :name="icon" />
+      <span aria-hidden="true">{{ on ? t('follow.on') : t('follow.button') }}</span>
+    </button>
   </artui-button>
 </template>

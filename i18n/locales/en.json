@@ -282,11 +282,11 @@
     "shareRefused": "Not shared with {name}. {reason}"
   },
   "follow": {
-    "button": "Follow by email",
-    "list": "Notify me of wishes",
-    "started": "Notices are on",
+    "button": "Subscribe",
+    "on": "Subscribed",
+    "started": "You’re subscribed",
     "startedHint": "When wishes are added, you get a notice.",
-    "stopped": "Notices about this list are off",
+    "stopped": "You’re no longer subscribed",
     "waits": "Confirm your email address.",
     "again": "Send it again",
     "sentAgain": "The email is on its way again"
@@ -921,8 +921,8 @@
     "changelogMailHint": "One email on a day a version comes out, with what changed.",
     "changelogOn": "You get an email when there is a new version.",
     "changelogOff": "You no longer get emails about new versions.",
-    "followsTitle": "Lists you get notices about",
-    "followsNone": "None yet. Open someone else’s list and choose “Notify me of wishes”.",
+    "followsTitle": "Subscriptions",
+    "followsNone": "None yet. Open someone else’s list and choose “Subscribe”.",
     "followOf": "From {names}",
     "followOn": "You get a notice about new wishes on “{title}”.",
     "followOff": "You no longer get notices about “{title}”."
@@ -952,12 +952,12 @@
     "fixes": "Fixed",
     "feed": "RSS feed",
     "empty": "No release has been written down yet.",
-    "mailStarted": "You follow the new versions",
+    "mailStarted": "You’re subscribed",
     "mailStartedHint": "When a version comes out, you get an email that evening.",
-    "mailStopped": "You no longer follow the new versions",
+    "mailStopped": "You’re no longer subscribed",
     "mailWaitsHint": "Click the link in the email we sent you. After that you hear about new versions.",
     "mailLogin": "Want an email with every new version? {link}.",
-    "mailLoginLink": "Log in to follow them"
+    "mailLoginLink": "Log in to subscribe"
   },
   "about": {
     "title": "About Pakske",
@@ -1045,7 +1045,7 @@
       "received": "What you got, under “Received”: what it is, who gave it, when, how long you can use it and whether you’ve used it.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
-      "followed": "Which lists of other people you get notices about, and which new wishes you already got one for. The owners don’t see that.",
+      "followed": "Which lists of other people you’re subscribed to, and which new wishes on them you already got a notice about. The owners don’t see that you’re subscribed.",
       "sharing": "The links you made to share wishes or a list, the ones you used, and the notices about who shares a wish or a list with you.",
       "friends": "Who your friends are, the requests and friend links you sent or got, which of your lists you show to which friend, and what you sent a friend: wishes until they answer, an invitation to a list for 30 days at most.",
       "santa": "The Secret Santa groups you are in, which list you put in, and whose name you drew.",
