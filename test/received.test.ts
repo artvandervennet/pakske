@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { friendships, purchases, received } from '../server/db/schema'
 import { exportAccount } from '../server/domain/export'
 import { giverNames } from '../server/domain/friends'
+import { getListFeed } from '../server/domain/list-feed'
 import { getListView } from '../server/domain/list-view'
 import { deliverGifts, listGiven, markReceived, removePurchase, setPurchase } from '../server/domain/purchases'
 import { purge } from '../server/domain/purge'
@@ -114,13 +115,45 @@ describe('checking off a wish of your own', () => {
     expect(codeOf(() => markReceived(db, token, wish.id, mom.id, 1))).toBe('not_found')
   })
 
-  it('tells buyers that it is there, so nobody buys it as well', () => {
-    const { db, token, wish, mom, sis, give, check } = setup()
+  it('takes it off the list for others, but not for whoever ticked it, and nobody buys it as well', () => {
+    const { db, art, token, wish, mom, sis, give, check } = setup()
+    const seen = (viewer: { id: number } | null) => wishIn(getListView(db, token, viewer && viewer.id), wish.id)
     give(mom)
+    expect(seen(sis)).toBeDefined()
     check(1)
-    expect(wishIn(getListView(db, token, sis.id), wish.id)).toMatchObject({ bought: 1, received: 1 })
+    expect(seen(null)).toBeUndefined()
+    expect(seen(sis)).toBeUndefined()
+    expect(getListFeed(db, token)!.wishes).toEqual([])
+    expect(seen(mom)).toMatchObject({ bought: 1, received: 1, mine: 1, removed: false })
+    expect(seen(art)).toMatchObject({ role: 'owner', mine: 1 })
     removePurchase(db, token, wish.id, mom.id)
+    expect(seen(mom)).toBeUndefined()
     expect(codeOf(() => give(sis))).toBe('quantity_exceeded')
+  })
+
+  it('puts it back for others when the check goes', () => {
+    const { db, token, wish, sis, check } = setup()
+    check(1)
+    check(0)
+    for (const viewer of [null, sis.id]) expect(wishIn(getListView(db, token, viewer), wish.id)).toMatchObject({ quantity: 1 })
+    expect(getListFeed(db, token)!.wishes).toHaveLength(1)
+  })
+
+  it('keeps it on the list for others while more of it is wanted', () => {
+    const { db, token, wish, sis, check } = setup(3)
+    const seen = (viewer: number | null) => wishIn(getListView(db, token, viewer), wish.id)
+    check(2)
+    expect(seen(null)).toMatchObject({ quantity: 1 })
+    expect(seen(sis.id)).toMatchObject({ quantity: 3, received: 2 })
+    expect(getListFeed(db, token)!.wishes).toHaveLength(1)
+    check(3)
+    expect([seen(null), seen(sis.id)]).toEqual([undefined, undefined])
+  })
+
+  it('never takes a wish without a limit off the list', () => {
+    const { db, token, wish, sis, check } = setup(null)
+    check(5)
+    for (const viewer of [null, sis.id]) expect(wishIn(getListView(db, token, viewer), wish.id)).toMatchObject({ quantity: null })
   })
 })
 

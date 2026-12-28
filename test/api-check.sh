@@ -312,10 +312,13 @@ req art PUT "/api/lists/$TOKEN/wishes/$BOOK/received" '{"quantity":1}'; check "a
 req art GET "/api/lists/$TOKEN"; has "… and his list shows that he got it" '"mine":1'; same "… from nobody in particular" ".wishes.find(w=>w.id===$BOOK).got[0].from" null
 req art GET /api/home; same "… and his home page doesn't count it as something he gives" ".given.length" 0
 req mom PUT "/api/lists/$TOKEN/wishes/$BOOK/received" '{"quantity":1}'; check "mom can't check it off for him" 404
+req mom GET "/api/lists/$TOKEN"; same "… who no longer sees it on his list" ".wishes.some(w=>w.id===$BOOK)" false
+req anon GET "/api/lists/$TOKEN"; same "… nor does a visitor" ".wishes.some(w=>w.id===$BOOK)" false
 req art PUT "/api/lists/$TOKEN/wishes/$SOCKS/received" '{"quantity":1}'; check "art checks off the socks mom gives" 204
 req art GET /api/received; check "art reads what he got" 200; same "… with mom's name on the socks" ".gifts[0].from" Moeke
 GOT=$(json ".gifts[0].id")
 req art PATCH "/api/received/$GOT" '{"useBy":"2099-06-30"}'; check "… puts a last day on them" 204
+req mom GET "/api/lists/$TOKEN"; same "… and mom, who gave them, still sees them" ".wishes.find(w=>w.id===$SOCKS).received" 1
 req art PATCH "/api/received/$GOT" '{"useBy":"2099-02-30"}'; check "… but no day that doesn't exist" 422
 req art GET /api/home; same "… and his home page has it as a deadline" ".deadlines.map(g=>g.useBy).join()" 2099-06-30
 req mom PATCH "/api/received/$GOT" '{"used":true}'; check "mom can't change what art got" 404
@@ -586,9 +589,12 @@ CHANGED=$(diff <(lines "$TMP/lot-before") <(lines "$TMP/lot-after") | grep '^[<>
 if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "lot's list differs only by her own check"; else bad "lot's list changed by: $CHANGED"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done
 req anon GET "/api/lists/$XMAS"
-if cmp -s "$BODY" "$TMP/xmas-anon-before"; then ok "a visitor gets art's list byte for byte as before"; else bad "the visitor's view of art's list changed"; fi
+one_less() { node -e 'const fs=require("fs"),v=JSON.parse(fs.readFileSync(process.argv[1]));v.wishes.find(w=>w.id===+process.argv[2]).quantity--;fs.writeFileSync(process.argv[1],JSON.stringify(v))' "$1" "$TRAIN"; }
+one_less "$TMP/xmas-anon-before"; one_less "$TMP/lot-anon-before"
+same_json() { node -e 'const fs=require("fs"),[a,b]=process.argv.slice(1).map(f=>JSON.stringify(JSON.parse(fs.readFileSync(f))));process.exit(a===b?0:1)' "$1" "$2"; }
+if same_json "$BODY" "$TMP/xmas-anon-before"; then ok "a visitor sees one train fewer wanted on art's list, and nothing else"; else bad "the visitor's view of art's list changed"; fi
 req anon GET "/api/lists/$LOTLIST"
-if cmp -s "$BODY" "$TMP/lot-anon-before"; then ok "… and lot's list"; else bad "the visitor's view of lot's list changed"; fi
+if same_json "$BODY" "$TMP/lot-anon-before"; then ok "… and on lot's list"; else bad "the visitor's view of lot's list changed"; fi
 for who in mom sis; do
   [ "$who" = mom ] && list=$XMAS || list=$LOTLIST
   req $who GET "/api/lists/$list"; check "$who opens the list she bought through" 200

@@ -296,7 +296,7 @@
     "removedIntroNobody": "Dit is van de lijst gehaald nadat je het kocht. Alleen wie het kocht, ziet het nog, tot {days} dagen daarna, zodat jullie het kunnen afspreken.",
     "unlimited": "Onbeperkt",
     "wanted": "{n} gevraagd",
-    "stillWanted": "nog {n} van {quantity} gevraagd",
+    "stillWanted": "nog {n} gevraagd",
     "price": "Prijs:",
     "priceOriginal": "({price})",
     "removed": "Van de lijst gehaald",
@@ -319,6 +319,9 @@
     "withSecret": "met {names}, in het geheim",
     "alsoOn": "ook op {names}",
     "yoursFrom": "Gekregen van {names} | {n} gekregen, van {names}",
+    "yoursSoFar": "al {n} gekregen",
+    "yoursPart": "{n} van de {quantity} gekregen",
+    "yoursPartFrom": "{n} van de {quantity} gekregen, van {names}",
     "received": "Al gekregen | Al {n} gekregen"
   },
   "budget": {
@@ -957,7 +960,7 @@
       "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren uit een winkel”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
       "note": "Onder “Wensen” is plaats voor een notitie voor iedereen die de lijst opent: je maat, of wat je liever niet krijgt.",
       "groups": "Je kunt wensen in groepen met een naam zetten, zoals “Spelletjes” of “Boeken”. Druk je op de kop van een groep, dan vouw je hem dicht of open op je eigen scherm, voor niemand anders. Kies je bij “Bewerken” in het menu van de groep “Dichtgevouwen tonen”, dan is hij dicht voor iedereen die de lijst opent, met zijn naam en hoeveel wensen erin zitten. Wie wil, klapt hem open.",
-      "got": "Kreeg je een wens, dan vink je hem aan en gaat hij naar “Gekregen”, onderaan de lijst. Had iemand hem aangevinkt met zijn naam erbij, dan zet Pakske erbij van wie je hem kreeg; anders vul je dat zelf in als je wilt. Vroeg je er meer dan één, dan gaat alleen wat je kreeg naar “Gekregen” en zeg je zelf hoeveel je van wie kreeg. Op de pagina “Gekregen” vind je alles terug, en zet je bij een cadeaubon tot wanneer je hem kunt gebruiken.",
+      "got": "Kreeg je een wens, dan vink je hem aan en gaat hij naar “Gekregen”, onderaan de lijst. Anderen zien hem dan niet meer op je lijst, behalve wie hem aanvinkte. Had iemand hem aangevinkt met zijn naam erbij, dan zet Pakske erbij van wie je hem kreeg; anders vul je dat zelf in als je wilt. Vroeg je er meer dan één, dan gaat alleen wat je kreeg naar “Gekregen” en zeg je zelf hoeveel je van wie kreeg. Op de pagina “Gekregen” vind je alles terug, en zet je bij een cadeaubon tot wanneer je hem kunt gebruiken.",
       "more": "Je kunt meer dan één lijst hebben, bijvoorbeeld een voor je verjaardag en een voor de feestdagen."
     },
     "share": {

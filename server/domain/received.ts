@@ -90,6 +90,12 @@ export function receivedCounts(db: Db, wishIds: number[]): Map<number, number> {
   return most
 }
 
+/** The wishes of which everything that was asked for is in: other people no longer see them on a list. */
+export function allReceived(db: Db, rows: { id: number, quantity: number | null }[]): Set<number> {
+  const got = receivedCounts(db, rows.map(row => row.id))
+  return new Set(rows.filter(row => row.quantity !== null && (got.get(row.id) ?? 0) >= row.quantity).map(row => row.id))
+}
+
 export function receivedRows(db: Db, userId: number, wishId: number): Row[] {
   return db.select().from(received).where(and(eq(received.userId, userId), eq(received.wishId, wishId))).orderBy(...newest).all()
 }

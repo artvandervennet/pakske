@@ -56,7 +56,9 @@ describe("a row's second line", () => {
 
   it('tells an owner who got it themselves that they did', () => {
     expect(wishLine(owner(1, 1), t)).toBe('[wish.yours 1]')
-    expect(wishLine(owner(3, 2), t)).toBe('[wish.yours 2]')
+    expect(wishLine(owner(3, 2), t)).toBe('[wish.yoursPart n=2 quantity=3]')
+    expect(wishLine(owner(3, 3), t)).toBe('[wish.yours 3]')
+    expect(wishLine(owner(null, 1), t)).toBe('[wish.yoursSoFar n=1]')
   })
 
   it('says who it came from once that is filled in, each name once', () => {
@@ -67,6 +69,7 @@ describe("a row's second line", () => {
 
   it('tells a buyer it was received, but not the one whose gift that was', () => {
     expect(wishLine(buyer(1, [], { received: 1 }), t)).toBe('[wish.received 1]')
+    expect(wishLine(buyer(3, [], { received: 2 }), t)).toBe('')
     expect(wishLine(buyer(1, [{ name: 'Art', quantity: 1, mine: true, anonymous: false }], { received: 1, given: true }), t)).toBe('')
   })
 

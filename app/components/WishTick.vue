@@ -12,6 +12,9 @@ const own = computed(() => props.wish.role === 'owner')
 const splash = computed(() => own.value && (motion.value === 'on' || motion.value === 'up')
   && isCheckedOff({ ...props.wish, mine: props.tick.mine } as WishView))
 
+// The number an owner got stands in the row's line: in here it would read as how many they want.
+const full = computed(() => !props.tick.raisable && props.tick.mine > 0)
+
 const root = useTemplateRef<HTMLElement>('root')
 const { motion, was, mark: move, still, onAnimationDone } = useTickMotion(() => root.value)
 const mark = (before: number) => move(before, props.tick.mine)
@@ -62,14 +65,14 @@ async function onCount() {
     <template v-else>
       <button
         type="button"
-        class="tick-count"
-        :class="{ on: tick.mine > 0 }"
+        :class="own ? ['tick-more', { on: full }] : ['tick-count', { on: tick.mine > 0 }]"
         :aria-label="t(own ? 'tick.ownMore' : 'tick.more', { title: wish.title })"
         :aria-disabled="!tick.raisable || tick.blocked || undefined"
         :aria-describedby="tick.describedBy ? `${countId} ${tick.describedBy}` : countId"
         @click="onCount"
       >
-        <span class="tick-count-number" aria-hidden="true">
+        <span v-if="own" class="tick-more-box" aria-hidden="true"><AppIcon name="check" /></span>
+        <span v-else class="tick-count-number" aria-hidden="true">
           <span :key="tick.mine" class="tick-count-figure" :data-was="motion ? was : undefined">{{ tick.mine }}</span>
         </span>
       </button>

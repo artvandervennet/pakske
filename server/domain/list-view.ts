@@ -5,7 +5,7 @@ import type { Db } from '../db/client'
 import { listOldTokens, listOwners, listSections, lists, listWishes, notes, purchases, users, wishOwners, wishes } from '../db/schema'
 import { inListOrder, onListNow } from './placement'
 import { livePublicWishes, toPublicWish } from './public-wishes'
-import { receivedCounts, receivedOf } from './received'
+import { allReceived, receivedCounts, receivedOf } from './received'
 import { sectionsOf } from './sections'
 import { mayUnlink } from './sharing'
 
@@ -76,13 +76,17 @@ function hiddenOwners(db: Db, wishIds: number[]): Set<number> {
 }
 
 function anonWishes(db: Db, listId: number, listOwnerIds: Set<number>): AnonWish[] {
-  const live = livePublicWishes(db, listId)
+  const all = livePublicWishes(db, listId)
+  const gone = allReceived(db, all.map(({ wish }) => wish))
+  const live = all.filter(({ wish }) => !gone.has(wish.id))
   const ids = live.map(({ wish }) => wish.id)
+  const received = receivedCounts(db, ids)
   const joint = jointDetails(db, listId, ids)
   const sharedWith = namesBeyondList(joint, listOwnerIds, null)
   const hidden = hiddenOwners(db, ids)
   return live.map(({ wish, section }) => ({
     ...wish,
+    quantity: wish.quantity === null ? null : wish.quantity - (received.get(wish.id) ?? 0),
     role: 'anon',
     sharedWith: hidden.has(wish.id) ? [] : sharedWith(wish.id),
     alsoOn: listsNamed(joint(wish.id), listOwnerIds).map(list => list.title),
@@ -156,10 +160,12 @@ function buyerWishes(
     .all()
 
   const received = receivedCounts(db, ids)
+  const gone = allReceived(db, rows.map(({ wish }) => wish))
   return rows.flatMap(({ wish: row, section, removed }) => {
     const wishPurchases = bought.filter(p => p.wishId === row.id)
     const own = wishPurchases.find(p => p.userId === viewerId)
-    if (removed && !wishPurchases.some(p => p.userId === viewerId)) return []
+    // Whoever ticked it goes on seeing it: they may have the gift at home.
+    if ((removed || gone.has(row.id)) && !own) return []
     return [{
       ...toPublicWish(row),
       role: 'buyer',

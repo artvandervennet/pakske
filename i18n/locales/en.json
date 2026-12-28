@@ -296,7 +296,7 @@
     "removedIntroNobody": "This was taken off the list after you bought it. Only those who bought it still see it, for {days} days after that, so you can sort it out.",
     "unlimited": "No limit",
     "wanted": "{n} wanted",
-    "stillWanted": "{n} of {quantity} still wanted",
+    "stillWanted": "{n} still wanted",
     "price": "Price:",
     "priceOriginal": "({price})",
     "removed": "Taken off the list",
@@ -319,6 +319,9 @@
     "withSecret": "with {names}, in secret",
     "alsoOn": "also on {names}",
     "yoursFrom": "Received from {names} | {n} received, from {names}",
+    "yoursSoFar": "{n} received so far",
+    "yoursPart": "{n} of {quantity} received",
+    "yoursPartFrom": "{n} of {quantity} received, from {names}",
     "received": "Already received | {n} already received"
   },
   "budget": {
@@ -957,7 +960,7 @@
       "import": "If you already have a wishlist at bol.com or Amazon, “Import from a shop” brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
       "groups": "You can put wishes in groups with a name, like “Games” or “Books”. Pressing a group’s heading folds or opens it on your own screen, for nobody else. Choose “Show folded” in the group’s menu under “Edit”, and it is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
-      "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher.",
+      "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. Other people no longer see it on your list, except whoever ticked it. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher.",
       "more": "You can have more than one list, say one for your birthday and one for the holidays."
     },
     "share": {

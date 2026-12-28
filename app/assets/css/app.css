@@ -488,6 +488,30 @@ button.wish-toggle > .wish-title {
 .tick-box.drawn > input:checked { background: var(--accent); border-color: var(--accent); }
 .tick-box.drawn > .icon { inline-size: 1.1rem; block-size: 1.1rem; stroke-width: 2.6; color: var(--on-accent); opacity: 0; pointer-events: none; }
 .tick-box.drawn > :checked + .icon { opacity: 1; }
+.tick-more {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  cursor: pointer;
+}
+.tick-more-box {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-chip);
+}
+.tick-more-box > .icon { flex: none; inline-size: 1.1rem; block-size: 1.1rem; stroke-width: 2.6; color: var(--on-accent); opacity: 0; }
+.tick-more.on > .tick-more-box { background: var(--accent); border-color: var(--accent); }
+.tick-more.on > .tick-more-box > .icon { opacity: 1; }
+.tick-more:focus-visible > .tick-more-box { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tick-more[aria-disabled="true"] { cursor: not-allowed; }
+.tick-more[aria-disabled="true"]:not(.on) { opacity: 0.4; }
 .tick-count {
   all: unset;
   box-sizing: border-box;
@@ -793,6 +817,12 @@ button.wish-toggle > .wish-title {
     animation: tick-draw var(--dur-wash) linear;
   }
   [data-tick="off"] > .tick-box > input { animation: tick-press var(--dur-dab) var(--ease-settle); }
+  /* One more is in and more is wanted: the check shows for a moment, then the box is empty again. */
+  :is([data-tick="on"], [data-tick="up"]) > .tick-more:not(.on) > .tick-more-box { animation: tick-more-box 900ms linear; }
+  :is([data-tick="on"], [data-tick="up"]) > .tick-more:not(.on) > .tick-more-box > .icon { animation: tick-more-check 900ms linear; }
+  :is([data-tick="on"], [data-tick="up"]) > .tick-more.on > .tick-more-box { animation: tick-land var(--dur-fold) var(--ease-settle); }
+  @keyframes tick-more-box { 0%, 65% { background: var(--accent); border-color: var(--accent); } }
+  @keyframes tick-more-check { 0%, 65% { opacity: 1; } }
   [data-tick] .tick-count-number { overflow: clip; }
   /* On the fold's own curve: on --ease-settle the number before is gone in two frames. */
   [data-tick] .tick-count-figure { position: relative; animation: tick-roll var(--dur-fold) var(--ease-brush); }
@@ -1593,7 +1623,9 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   :is(.list-chooser-option, .share-mode):has(input:focus-visible) { outline: 3px solid CanvasText; outline-offset: 2px; }
   .tick-count:focus-visible .tick-count-number { outline: 3px solid CanvasText; outline-offset: 2px; }
   .tick-count.on .tick-count-number { outline-color: Highlight; outline-width: 3px; outline-offset: -3px; }
-  .tick-box.drawn > input { border-color: CanvasText; }
+  :is(.tick-box.drawn > input, .tick-more-box) { border-color: CanvasText; }
+  .tick-more.on > .tick-more-box { background: Highlight; border-color: Highlight; }
+  .tick-more.on > .tick-more-box > .icon { color: HighlightText; }
   .tick-box.drawn > input:checked { background: Highlight; border-color: Highlight; }
   .tick-box.drawn > .icon { color: HighlightText; }
   .wish-row.mine:not(.open) { border-inline-start: 4px solid Highlight; }
