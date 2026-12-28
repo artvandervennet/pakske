@@ -8,7 +8,7 @@ import { listOwners, lists, listWishes, purchases, users, wishOwners, wishes } f
 import { DomainError } from './errors'
 import { listsOnPageOf } from './lists-on-page'
 import { ownedWishOnList, ownsWish, wishOnList } from './placement'
-import { insertEach, isOpen, lowerReceived, receivedCounts, receivedRows, receiveGiven } from './received'
+import { insertEach, isOpen, lowerReceived, receivedCounts, receivedRows, receiveGiven, together } from './received'
 import { drewAnOwnerOf } from './santa'
 
 /**
@@ -110,9 +110,8 @@ export function deliverGifts(db: Db, now = new Date()): void {
       // Off every list it has no owners. If it comes back to one, they see it then.
       if (owners.length === 0) continue
       const giver = { id: purchase.userId, name }
-      for (const { userId } of owners) {
-        receiveGiven(tx, userId, wish, { giver, quantity: purchase.quantity - purchase.givenQuantity, day: purchase.giveOn! })
-      }
+      const first = owners[0]!.userId
+      together(tx, first, wish.id, () => receiveGiven(tx, first, wish, { giver, quantity: purchase.quantity - purchase.givenQuantity, day: purchase.giveOn! }))
       tx.update(purchases).set({ givenQuantity: purchase.quantity, inHand: true }).where(eq(purchases.id, purchase.id)).run()
     }
   }, { behavior: 'immediate' })
@@ -129,25 +128,30 @@ export function markReceived(db: Db, token: string, wishId: number, userId: numb
   const today = dayOf(now)
   db.transaction((tx) => {
     const wish = ownedWishOnList(tx, userId, token, wishId)
-    const rows = receivedRows(tx, userId, wishId)
-    const have = rows.reduce((sum, row) => sum + row.quantity, 0)
-    if (quantity <= have) return lowerReceived(tx, [...rows.filter(isOpen), ...rows.filter(row => !isOpen(row))], have - quantity)
-    // The wish's own number and nothing else, so the refusal says nothing about buyers.
-    if (wish.quantity !== null && quantity > wish.quantity) throw new DomainError('quantity_exceeded')
-    const added = { userId, wishId, title: wish.title, receivedOn: today }
-
-    // Of a wish asked for more than once or without a limit the ticks are not even read: a name
-    // on the first one would tell what is still to come.
-    if (wish.quantity === 1) {
-      const givers = tx.select().from(purchases)
-        .where(and(eq(purchases.wishId, wishId), ne(purchases.userId, userId))).all()
-        .filter(row => row.giveOn === null || row.giveOn <= today)
-      if (givers.length === 1) {
-        return insertEach(tx, { ...added, fromUserId: givers[0]!.userId }, 1)
-      }
-    }
-    insertEach(tx, added, quantity - have)
+    together(tx, userId, wishId, () => setReceived(tx, wish, userId, quantity, today))
   }, { behavior: 'immediate' })
+}
+
+function setReceived(tx: Db, wish: typeof wishes.$inferSelect, userId: number, quantity: number, today: string): void {
+  const wishId = wish.id
+  const rows = receivedRows(tx, userId, wishId)
+  const have = rows.reduce((sum, row) => sum + row.quantity, 0)
+  if (quantity <= have) return lowerReceived(tx, [...rows.filter(isOpen), ...rows.filter(row => !isOpen(row))], have - quantity)
+  // The wish's own number and nothing else, so the refusal says nothing about buyers.
+  if (wish.quantity !== null && quantity > wish.quantity) throw new DomainError('quantity_exceeded')
+  const added = { userId, wishId, title: wish.title, receivedOn: today }
+
+  // Of a wish asked for more than once or without a limit the ticks are not even read: a name
+  // on the first one would tell what is still to come.
+  if (wish.quantity === 1) {
+    const givers = tx.select().from(purchases)
+      .where(and(eq(purchases.wishId, wishId), ne(purchases.userId, userId))).all()
+      .filter(row => row.giveOn === null || row.giveOn <= today)
+    if (givers.length === 1) {
+      return insertEach(tx, { ...added, fromUserId: givers[0]!.userId }, 1)
+    }
+  }
+  insertEach(tx, added, quantity - have)
 }
 
 /** A group of `listGiven`, with the accounts it is for. The ids stay on the server. */

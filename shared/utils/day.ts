@@ -28,6 +28,13 @@ export function dayWords(day: string, locale: string, format: Intl.DateTimeForma
   return new Intl.DateTimeFormat(locale, { ...format, timeZone: 'UTC' }).format(at(day))
 }
 
+/** The same day a month earlier, or that month's last day when it is shorter. */
+export function monthBefore(day: string): string {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number]
+  const last = new Date(Date.UTC(year, month - 1, 0)).getUTCDate()
+  return new Date(Date.UTC(year, month - 2, Math.min(date, last))).toISOString().slice(0, 10)
+}
+
 /** With the year only when it isn't this one. */
 export function shortDay(day: string, today: string, locale: string): string {
   return dayWords(day, locale, { day: 'numeric', month: 'long', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })

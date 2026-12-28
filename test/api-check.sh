@@ -583,10 +583,13 @@ req mom POST "/api/lists/$XMAS/wishes/$TRAIN/notes" '{"body":"Ik regel de bel, f
 req sis POST "/api/lists/$LOTLIST/wishes/$TRAIN/notes" '{"body":"Ik neem de rails, verrassingsplan."}'; check "sis writes a note" 201
 req lot PUT "/api/lists/$LOTLIST/wishes/$TRAIN/received" '{"quantity":1}'; check "lot checks one off herself" 204
 req art GET "/api/lists/$XMAS"
-if cmp -s "$BODY" "$TMP/xmas-art-before"; then ok "art's list is byte for byte what it was"; else bad "art's list changed after others bought, ticked and wrote"; fi
+without_got() { node -e 'const fs=require("fs"),v=JSON.parse(fs.readFileSync(process.argv[1]));for(const w of v.wishes)if(w.got)w.got=[];fs.writeFileSync(process.argv[2],JSON.stringify(v))' "$1" "$2"; }
+without_got "$BODY" "$TMP/xmas-art-after"
+CHANGED=$(diff <(lines "$TMP/xmas-art-before") <(lines "$TMP/xmas-art-after") | grep '^[<>]' | tr -d ' ,\n')
+if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "art's list differs only by what lot checked off: they got it together"; else bad "art's list changed by: $CHANGED"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done
 req lot GET "/api/lists/$LOTLIST"
-node -e 'const fs=require("fs"),v=JSON.parse(fs.readFileSync(process.argv[1]));for(const w of v.wishes)if(w.got)w.got=[];fs.writeFileSync(process.argv[2],JSON.stringify(v))' "$BODY" "$TMP/lot-after"
+without_got "$BODY" "$TMP/lot-after"
 CHANGED=$(diff <(lines "$TMP/lot-before") <(lines "$TMP/lot-after") | grep '^[<>]' | tr -d ' ,\n')
 if [ "$CHANGED" = '<"mine":0>"mine":1' ]; then ok "lot's list differs only by her own check"; else bad "lot's list changed by: $CHANGED"; fi
 for secret in purchases notes bought Moeke Zus fluistertip verrassingsplan; do lacks "… and has no '$secret'" "$secret"; done

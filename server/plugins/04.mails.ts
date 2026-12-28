@@ -1,9 +1,12 @@
 import { tellFollowers } from '../domain/follows'
+import { remindOfGifts } from '../domain/gift-reminders'
+import { tellBuyers } from '../domain/gone-wishes'
 
 const QUARTER = 15 * 60 * 1000
 
-// The notices about new wishes on followed lists, and then the mails: the evening's holds those
-// notices. A site without mail settings makes the notices all the same.
+// The notices about new wishes on followed lists, about ticked wishes that were removed and about
+// gifts to use soon, and then the mails:
+// the evening's holds those notices. A site without mail settings makes the notices all the same.
 export default defineNitroPlugin((nitro) => {
   const settings = mailSettings()
   const { appSecret, public: { operator } } = useRuntimeConfig()
@@ -22,6 +25,8 @@ export default defineNitroPlugin((nitro) => {
     if (busy) return
     busy = true
     await attempt('notices about new wishes', () => tellFollowers(useDb()))
+    await attempt('notices about removed wishes', () => tellBuyers(useDb()))
+    await attempt('reminders of gifts', () => remindOfGifts(useDb()))
     if (settings && mailer) await attempt('mails', async () => sendDueMails(useDb(), mailer, { site: settings.site, secret: String(appSecret), releases: await useChangelog() }, refused))
     busy = false
   }

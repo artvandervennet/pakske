@@ -106,13 +106,13 @@ export function noticesMail(news: { user: Pick<NoticeNews['user'], 'displayName'
   const price = (wish: NewWish) => wish.price ? formatPrice(wish.price, locale) : ''
 
   const added = notices.flatMap(notice => notice.wishes?.length && notice.token
-    ? [{ line: oneLine(noticeLine(notice, t)), list: url(`/l/${notice.token}`), owners: notice.owners ?? [], wishes: notice.wishes }]
+    ? [{ line: oneLine(noticeLine(notice, t, locale)), list: url(`/l/${notice.token}`), owners: notice.owners ?? [], wishes: notice.wishes }]
     : [])
   const other = [
     ...requests.map(request => ({ line: oneLine(t('friends.wants', { name: request.from })), href: url('/friends') })),
     ...notices.filter(notice => !notice.wishes?.length).map((notice) => {
       const path = noticePath(notice)
-      return { line: oneLine(noticeLine(notice, t)), href: path === null ? null : url(path) }
+      return { line: oneLine(noticeLine(notice, t, locale)), href: path === null ? null : url(path) }
     }),
   ]
   const people = [...new Set(added.flatMap(block => block.owners.map(oneLine)))]

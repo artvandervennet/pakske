@@ -423,7 +423,9 @@ describe('what someone got of a wish they are unlinked from', () => {
     for (const token of [L, other.token]) {
       expect(getListView(db, token, lot.id)!.wishes.filter(wish => wish.title === 'Puzzels')).toMatchObject([{ role: 'owner', mine: 2 }])
     }
-    expect(wishIn(getListView(db, A, art.id), puzzles.id)).toMatchObject({ mine: 0 })
+    expect(wishIn(getListView(db, A, art.id), puzzles.id), 'they got it together').toMatchObject({ mine: 2 })
+    markReceived(db, A, puzzles.id, art.id, 0)
+    expect(getListView(db, L, lot.id)!.wishes.find(wish => wish.title === 'Puzzels'), 'and go their own way from there').toMatchObject({ mine: 2 })
   })
 })
 

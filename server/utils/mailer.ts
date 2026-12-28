@@ -4,7 +4,7 @@ export interface Mail extends MailText {
   to: string
   /** The address a mail program posts to for its own unsubscribe button. */
   unsubscribe: string
-  /** The same mail sent twice under one key arrives once. */
+  /** Two mails under one key within a day arrive once: the first of them. */
   key: string
 }
 
@@ -40,6 +40,8 @@ export function resendMailer(settings: { key: string, from: string, replyTo?: st
     if (response.ok) return 'sent'
     // The name of the error only: its message can repeat an address.
     const answer = await response.json().catch(() => null) as { name?: unknown } | null
+    // The key was used for other words: that mail went out, and only its answer got lost.
+    if (response.status === 409 && answer?.name === 'invalid_idempotent_request') return 'sent'
     console.error('[pakske] mail failed:', response.status, typeof answer?.name === 'string' ? answer.name : '')
     return [401, 403, 409, 429].includes(response.status) || response.status >= 500 ? 'stop' : 'refused'
   }

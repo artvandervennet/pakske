@@ -161,6 +161,39 @@ describe('upgrading a database that has data in it', () => {
     expect(after.$client.pragma('foreign_key_check')).toEqual([])
   })
 
+  it('mails and tells nothing from before, and gives the owners of a linked wish what one of them got', () => {
+    const before = oldDb(32)
+    const [art, lot, mom] = [before.user('art'), before.user('lot'), before.user('mom')]
+    const [A, L] = [before.list(art, 'A'.repeat(22)), before.list(lot, 'L'.repeat(22))]
+    const [lamp, vase, both] = ['Lamp', 'Vaas', 'Bord'].map(title => before.wish(art, A, title))
+    for (const id of [lamp!, both!]) before.alsoOn(id, L, 1, lot)
+    before.purchase(vase!, mom)
+    before.close()
+    const between = openDb(before.file, migrationsUpTo(32))
+    const run = (sql: string, ...values: (string | number)[]) => between.$client.prepare(sql).run(...values)
+    run(`UPDATE wishes SET deleted_at = 1 WHERE id = ?`, vase!)
+    run(`UPDATE users SET changelog_mailed_to = '1.10.0' WHERE id = ?`, art)
+    run(`INSERT INTO notices (id, user_id, kind, actor_id, title, created_at) VALUES ('a', ?, 'list_shown', ?, 'x', 1), ('b', ?, 'list_removed', ?, 'x', 1)`, art, lot, art, lot)
+    const got = `INSERT INTO received (id, user_id, wish_id, title, from_name, use_by, created_at) VALUES (?, ?, ?, 'x', 'Oma', ?, 1)`
+    run(got, 'one', lot, lamp!, '2020-01-01')
+    run(got, 'two', art, both!, '2999-01-01')
+    run(got, 'three', lot, both!, '2999-01-01')
+    between.$client.close()
+
+    const after = openDb(before.file)
+    const q = (sql: string) => after.$client.prepare(sql).all()
+    expect(q(`SELECT id, mailed_at IS NOT NULL AS mailed FROM notices`)).toEqual([{ id: 'a', mailed: 1 }, { id: 'b', mailed: 1 }])
+    expect(q(`SELECT DISTINCT changelog_mailed_to AS v FROM users ORDER BY v`)).toEqual([{ v: null }, { v: '1.12.0' }])
+    expect(q(`SELECT gone_told_at > 1 AS told FROM purchases`)).toEqual([{ told: 1 }])
+    const rows = after.select().from(received).all()
+    expect(rows).toHaveLength(4)
+    const copy = rows.find(row => row.userId === art && row.wishId === lamp)!
+    expect(copy.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(copy).toMatchObject({ fromName: 'Oma', useBy: '2020-01-01', remindedFor: '2020-01-01', twin: rows.find(row => row.id === 'one')!.twin })
+    expect(rows.find(row => row.id === 'two')).toMatchObject({ remindedFor: null, twin: rows.find(row => row.id === 'three')!.twin })
+    expect(after.$client.pragma('foreign_key_check')).toEqual([])
+  })
+
   it('turns the yearly reminder on for who has an account, and off for who comes after', () => {
     const before = oldDb(29)
     const art = before.user('art')
