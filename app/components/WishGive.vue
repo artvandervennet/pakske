@@ -20,10 +20,13 @@ const press = computed(() => ({
     <!-- aria-disabled instead of disabled: a button that turns disabled under the keyboard
          loses the focus, and the person pressing it would have to find their place again. -->
     <template v-if="tick.once">
-      <artui-button v-if="!own">
+      <!-- `controlled`: the wish is also ticked in its row, or by a list that arrives, and artui
+           would go on from the last press on this button. -->
+      <artui-button v-if="!own" controlled :pressed="tick.mine > 0">
         <button v-bind="press" @click="tick.flip()">
           <span class="give-box" aria-hidden="true"><AppIcon v-if="tick.mine > 0" name="check" /></span>
           {{ t('tick.give') }}
+          <span v-if="tick.mine > 0" class="give-back" aria-hidden="true">{{ t('tick.giveNot') }}</span>
         </button>
       </artui-button>
       <button v-else v-bind="press" class="give-own" @click="tick.flip()">

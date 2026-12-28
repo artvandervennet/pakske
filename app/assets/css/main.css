@@ -5,6 +5,7 @@
 @import "@vandervennet/gesso/decor.css";
 @import "../../lib/artui/artui-tokens.css";
 @import "../../components/ui/button.css";
+@import "../../components/ui/datepicker.css";
 @import "../../components/ui/nav.css";
 @import "../../components/ui/password.css";
 @import "../../components/ui/share.css";

@@ -92,8 +92,8 @@ export function setInHand(db: Db, wishId: number, userId: number, inHand: boolea
 
 /**
  * The one way a tick reaches the owners by itself: the day its buyer chose is over. Only ticks
- * with such a day are read, so any other one changes nothing for anybody. A buyer who gives
- * without their name is not named here either.
+ * with such a day are read, so any other one changes nothing for anybody. Giving without a name
+ * hides it from the other buyers, and from the owners until they got it: here they read it.
  */
 export function deliverGifts(db: Db, now = new Date()): void {
   const due = (tx: Db) => tx.select({ purchase: purchases, wish: wishes, name: users.displayName }).from(purchases)
@@ -109,7 +109,7 @@ export function deliverGifts(db: Db, now = new Date()): void {
         .where(and(eq(wishOwners.wishId, wish.id), ne(wishOwners.userId, purchase.userId))).all()
       // Off every list it has no owners. If it comes back to one, they see it then.
       if (owners.length === 0) continue
-      const giver = purchase.anonymous ? null : { id: purchase.userId, name }
+      const giver = { id: purchase.userId, name }
       for (const { userId } of owners) {
         receiveGiven(tx, userId, wish, { giver, quantity: purchase.quantity - purchase.givenQuantity, day: purchase.giveOn! })
       }
@@ -120,9 +120,9 @@ export function deliverGifts(db: Db, now = new Date()): void {
 
 /**
  * How many of their own wish someone got. It is never refused for what buyers did. When they
- * asked for one, whoever ticked it is filled in as the giver. Someone who gives without their
- * name, or whose day is still to come, is left out of the answer, which then reads as if they
- * had ticked nothing. When they asked for more, who gave what is theirs to fill in.
+ * asked for one, whoever ticked it is filled in as the giver, also when they give
+ * without their name. Someone whose day is still to come is left out of the answer, which then
+ * reads as if they had ticked nothing. When they asked for more, who gave what is theirs to fill in.
  */
 export function markReceived(db: Db, token: string, wishId: number, userId: number, quantity: number, now = new Date()): void {
   if (!Number.isInteger(quantity) || quantity < 0) throw new DomainError('validation')
@@ -147,7 +147,7 @@ export function markReceived(db: Db, token: string, wishId: number, userId: numb
     if (wish.quantity === 1) {
       const givers = tx.select().from(purchases)
         .where(and(eq(purchases.wishId, wishId), ne(purchases.userId, userId))).all()
-        .filter(row => !row.anonymous && (row.giveOn === null || row.giveOn <= today))
+        .filter(row => row.giveOn === null || row.giveOn <= today)
       if (givers.length === 1) {
         return insertReceived(tx, { userId, wishId, title: wish.title, quantity: left, receivedOn: today, fromUserId: givers[0]!.userId })
       }

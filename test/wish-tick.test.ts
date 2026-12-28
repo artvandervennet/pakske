@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnonWish, BuyerWish, OwnerWish } from '../shared/schemas/list'
-import { anonymousShown, canRaise, givenByMe, isCheckedOff, isCrossedOut, tickBody, tickCeiling, tickQuestion, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
+import { anonymousShown, canRaise, givenByMe, isCheckedOff, tickBody, tickCeiling, tickQuestion, tickRefusal, tickState, withMine } from '../shared/utils/wish-tick'
 
 const base = {
   id: 1,
@@ -64,13 +64,13 @@ describe('what the owners got, for a buyer', () => {
   it('counts as taken when nobody ticked it', () => {
     expect(canRaise(buyer(1, 0, 0, { received: 1 }), 0)).toBe(false)
     expect(tickCeiling(buyer(3, 0, 0, { received: 2 }))).toBe(1)
-    expect(isCrossedOut(buyer(1, 0, 0, { received: 1 }))).toBe(true)
+    expect(isCheckedOff(buyer(1, 0, 0, { received: 1 }))).toBe(true)
   })
 
   it('is not counted on top of what buyers gave: it can be the same', () => {
     expect(tickCeiling(buyer(3, 1, 0, { received: 1 }))).toBe(2)
     expect(tickCeiling(buyer(3, 1, 1, { received: 1 }))).toBe(3)
-    expect(isCrossedOut(buyer(1, 1, 1, { received: 1 }))).toBe(false)
+    expect(isCheckedOff(buyer(1, 1, 1, { received: 1 }))).toBe(true)
   })
 })
 
@@ -214,24 +214,24 @@ describe('what the viewer gives themselves', () => {
 
 describe('when a row is greyed and crossed out', () => {
   it('is when others took everything and the viewer gives none of it', () => {
-    expect(isCrossedOut(buyer(1, 1, 0))).toBe(true)
-    expect(isCrossedOut(buyer(3, 3, 0))).toBe(true)
+    expect(isCheckedOff(buyer(1, 1, 0))).toBe(true)
+    expect(isCheckedOff(buyer(3, 3, 0))).toBe(true)
   })
 
-  it('never is a row the viewer gives, even when the wish is fully taken', () => {
-    expect(isCrossedOut(buyer(1, 1, 1))).toBe(false)
-    expect(isCrossedOut(buyer(3, 3, 1))).toBe(false)
+  it('also is a row the viewer gives, once nothing is left', () => {
+    expect(isCheckedOff(buyer(1, 1, 1))).toBe(true)
+    expect(isCheckedOff(buyer(3, 3, 1))).toBe(true)
   })
 
   it('is not while some are left', () => {
-    expect(isCrossedOut(buyer(3, 2, 0))).toBe(false)
-    expect(isCrossedOut(buyer(null, 9, 0))).toBe(false)
+    expect(isCheckedOff(buyer(3, 2, 0))).toBe(false)
+    expect(isCheckedOff(buyer(null, 9, 0))).toBe(false)
   })
 
   it('stays as it was for an owner: by their own ticks only', () => {
-    expect(isCrossedOut(owner(1, 1))).toBe(true)
-    expect(isCrossedOut(owner(3, 2))).toBe(false)
-    expect(isCrossedOut(owner(1, 0))).toBe(false)
+    expect(isCheckedOff(owner(1, 1))).toBe(true)
+    expect(isCheckedOff(owner(3, 2))).toBe(false)
+    expect(isCheckedOff(owner(1, 0))).toBe(false)
   })
 })
 
@@ -310,11 +310,11 @@ describe('a buyer’s row while their tick is ahead of the list', () => {
     const served = buyer(2, 2, 1, { purchases: [moeke, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
     const shown = withMine(served, 0, art)
     expect(shown).toMatchObject({ mine: 0, bought: 1, purchases: [moeke] })
-    expect(isCrossedOut(shown)).toBe(false)
+    expect(isCheckedOff(shown)).toBe(false)
     const full = buyer(2, 2, 1, { purchases: [{ ...moeke, quantity: 1 }, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
-    expect(isCrossedOut(withMine(full, 0, art))).toBe(false)
+    expect(isCheckedOff(withMine(full, 0, art))).toBe(false)
     const othersTookAll = buyer(1, 2, 1, { purchases: [moeke, { name: 'Art', quantity: 1, mine: true, anonymous: false }] })
-    expect(isCrossedOut(withMine(othersTookAll, 0, art))).toBe(true)
+    expect(isCheckedOff(withMine(othersTookAll, 0, art))).toBe(true)
   })
 
   it('changes their own number in place, and their line follows the switch', () => {

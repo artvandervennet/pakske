@@ -391,6 +391,8 @@
   },
   "add": {
     "open": "Op mijn lijst zetten",
+    "title": "“{title}” op je lijst zetten",
+    "how": "Hoe wil je deze wens?",
     "which": "Op welke lijst?",
     "newList": "Een nieuwe lijst",
     "newListName": "Naam van de nieuwe lijst",
@@ -463,15 +465,17 @@
   },
   "purchase": {
     "title": "Wie geeft dit?",
-    "nobody": "Nog niemand.",
+    "titleOthers": "Wie geeft er nog?",
+    "nobody": "Nog niemand geeft dit.",
     "you": "Jij",
     "gives": "{name} geeft er {n}",
     "givesThis": "{name} geeft dit",
-    "youAnonymous": "Jij (anoniem)",
     "someone": "Iemand anders",
     "someoneGives": "Iemand anders geeft er {n}",
     "someoneGivesThis": "Iemand anders geeft dit",
-    "anonymous": "Anoniem geven"
+    "anonymous": "Anoniem geven",
+    "anonymousHint": "De andere gevers zien je naam niet. {names} ziet die pas na het geven. | De andere gevers zien je naam niet. {names} zien die pas na het geven.",
+    "anonymousHintNobody": "De andere gevers zien je naam niet. De eigenaar ziet die pas na het geven."
   },
   "tick": {
     "box": "Ik geef {title}",
@@ -483,6 +487,7 @@
     "ownCount": "Je kreeg er {n}",
     "ownCountOf": "Je kreeg er {n} van {quantity}",
     "give": "Ik geef dit",
+    "giveNot": "Toch niet",
     "giveSome": "Ik geef er",
     "giveGroup": "Hoeveel je geeft van {title}",
     "own": "Gekregen!",
@@ -518,8 +523,8 @@
     "pictureRemoveBody": "Ze verdwijnt van je idee."
   },
   "notes": {
-    "title": "Notities",
-    "label": "Notitie voor de anderen",
+    "titleOthers": "Notities voor de andere gevers",
+    "write": "Notitie schrijven",
     "hint": "{names} ziet dit niet | {names} zien dit niet",
     "add": "Notitie plaatsen",
     "edit": "Notitie bewerken",
@@ -909,10 +914,10 @@
     "give": {
       "title": "Geven",
       "tick": "Je vinkt aan wat je geeft. Bij een wens die meer dan één keer gevraagd wordt, kies je hoeveel.",
-      "day": "Zeg je erbij op welke dag je het geeft, dan ziet de eigenaar vanaf de dag erna dat het gekregen is, en van wie. Geef je anoniem, dan staat je naam er niet bij. Zonder dag ziet de eigenaar niets tot die de wens zelf aanvinkt.",
+      "day": "Zeg je erbij op welke dag je het geeft, dan ziet de eigenaar vanaf de dag erna dat het gekregen is, en van wie. Dat is ook zo als je anoniem geeft. Zonder dag ziet de eigenaar niets tot die de wens zelf aanvinkt.",
       "budget": "Op de lijst van iemand anders kun je een budget instellen. De lijst toont dan de wensen die niet meer kosten, met daaronder de wensen zonder prijs.",
       "currency": "Elke prijs zie je in je eigen munt: euro, of de munt die je in je instellingen kiest. Een prijs in een andere munt wordt omgerekend tegen de koers van de dag van de Europese Centrale Bank; in de geopende wens staat ook de prijs zoals de eigenaar hem zette.",
-      "anonymous": "Met “Anoniem geven” zien de anderen niet dat jij het bent. In je instellingen maak je dat de standaard.",
+      "anonymous": "Met “Anoniem geven” zien de andere gevers niet dat jij het bent. Wie het krijgt, ziet je naam wel zodra die het kreeg. In je instellingen maak je dat de standaard.",
       "notes": "Bij een wens schrijf je een notitie voor de andere gevers, om bijvoorbeeld samen te leggen. De eigenaars van de lijst zien die niet.",
       "ideas": "Heb je zelf een idee dat niet op de lijst staat, dan zet je het onder “Jouw ideeën” op die lijst, met een link, een prijs of een foto. Alleen jij ziet het.",
       "message": "Een vraag voor de eigenaars schrijf je onderaan hun lijst. Zij zien niet van wie het bericht komt.",
@@ -976,7 +981,7 @@
       "preview": "Stuurt iemand de link van een lijst in een chatapp, dan haalt die app de pagina op om die bij het bericht te tonen: de naam van de lijst, de namen van de eigenaars en hoeveel wensen erop staan. Dat blijft in de chat staan, ook nadat de lijst gewijzigd of verwijderd is.",
       "feed": "Elke lijst heeft op haar link een feed, voor een feedlezer: de naam en de notitie van de lijst, en elke wens erop met beschrijving, links, foto en groep, zoals een bezoeker zonder account ze ziet. Er staat niet in wie wat geeft. Een lezer houdt bij wat hij ophaalde, ook nadat een wens van de lijst is gehaald, en een lezer die als dienst draait haalt de link van de lijst op vanaf zijn eigen servers. Met een nieuwe link stopt ook de feed.",
       "buyers": "Wie ingelogd is, ziet bij andermans wensen wie wat geeft, met naam en notities. Geef je anoniem, dan staat er “Iemand anders” waar je naam zou staan.",
-      "owners": "De eigenaars van een wens zien niet wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is. Daar zijn twee uitzonderingen op. Kies je een dag waarop je het geeft, dan zien zij vanaf de dag erna dat ze het kregen, en van wie. En vinkt een eigenaar een wens die één keer gevraagd is zelf aan als gekregen, dan ziet die wie hem gaf, tenzij de dag die je koos nog moet komen. Geef je anoniem, dan staat je naam er in geen van beide gevallen bij.",
+      "owners": "De eigenaars van een wens zien niet wie hem geeft, hoeveel er al genomen zijn of wat erover geschreven is. Daar zijn twee uitzonderingen op. Kies je een dag waarop je het geeft, dan zien zij vanaf de dag erna dat ze het kregen, en van wie. En vinkt een eigenaar een wens die één keer gevraagd is zelf aan als gekregen, dan ziet die wie hem gaf, tenzij de dag die je koos nog moet komen. Je naam staat er in beide gevallen ook bij als je anoniem geeft. Alleen als je je account verwijdert, verdwijnt hij daar.",
       "ideas": "Een idee dat je bij andermans lijst zet, toont de site alleen aan jou: niet aan de eigenaars, en niet aan de andere gevers. Ook de foto ervan opent voor niemand anders. Het staat wel in de database.",
       "messages": "Schrijf je naar de eigenaars van een lijst, dan lezen zij dat zonder je naam: de site zegt hun nooit wie het schreef. Wie het schreef, staat wel in de database, en je eigen woorden kunnen je verraden. Hun antwoord komt met hun naam.",
       "picture": "De foto van een wens heeft een eigen, willekeurig adres. Wie dat adres heeft, kan de foto openen.",
@@ -1199,10 +1204,18 @@
     "invalid_price": "Vul een bedrag in, zoals 49,99.",
     "invalid": "Dat klopt niet."
   },
+  "day": {
+    "open": "Kalender openen",
+    "close": "Kalender sluiten",
+    "previous": "Vorige maand",
+    "next": "Volgende maand",
+    "clear": "Dag wissen"
+  },
   "giveDay": {
-    "label": "Wanneer geef je het?",
-    "hint": "Dat hoeft niet. {names} ziet vanaf de dag erna dat jij het gaf, of alleen dat het gekregen is als je anoniem geeft. | Dat hoeft niet. {names} zien vanaf de dag erna dat jij het gaf, of alleen dat het gekregen is als je anoniem geeft.",
-    "hintNobody": "Dat hoeft niet. De eigenaar ziet vanaf de dag erna dat het gekregen is.",
+    "label": "Wanneer?",
+    "pick": "Dag kiezen",
+    "hint": "Niet verplicht. {names} ziet vanaf de dag erna dat jij het gaf. | Niet verplicht. {names} zien vanaf de dag erna dat jij het gaf.",
+    "hintNobody": "Niet verplicht. De eigenaar ziet vanaf de dag erna dat jij het gaf.",
     "past": "Kies vandaag of een dag die nog komt.",
     "on": "je geeft het op {day}",
     "given": "gegeven op {day}"

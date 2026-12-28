@@ -36,14 +36,13 @@ const { isAnonymous } = useBuyAnonymously()
 const shownWish = computed(() => withMine(props.wish, tick.mine, { name: user.value?.displayName ?? null, anonymous: isAnonymous(props.wish) }))
 
 const detailsId = computed(() => `wish-${props.wish.id}-details`)
-const addId = computed(() => `wish-${props.wish.id}-add`)
 const line = computed(() => lineOf(shownWish.value))
 const amount = computed(() => amountTag(props.wish))
 const shownPriceOf = useShownPrice()
 const price = computed(() => (props.wish.price ? shownPriceOf(props.wish.price).text : null))
 const removed = computed(() => props.wish.role === 'buyer' && props.wish.removed && !props.bare)
 const mine = computed(() => givenByMe(shownWish.value))
-const crossedOut = computed(() => isCrossedOut(shownWish.value))
+const crossedOut = computed(() => isCheckedOff(shownWish.value))
 const got = computed(() => props.wish.role === 'owner' && crossedOut.value)
 const today = useToday()
 const giveDay = computed(() => {
@@ -51,13 +50,6 @@ const giveDay = computed(() => {
   if (wish.role !== 'buyer' || !wish.mine || !wish.giveOn) return null
   return t(wish.given ? 'giveDay.given' : 'giveDay.on', { day: shortDay(wish.giveOn, today.value, locale.value) })
 })
-// The question comes with a tick made here and now, not on every row that was ticked before.
-const justTicked = ref(false)
-watch(() => tick.mine, (mine, before) => {
-  if (mine === 0) justTicked.value = false
-  else if (before === 0) justTicked.value = true
-})
-const askDay = computed(() => justTicked.value && !props.bare && !props.editMode)
 const ownerTag = computed(() => {
   const tag = wishOwnerTag(props.wish, props.viewerOwnsList)
   if (!tag) return null
@@ -110,22 +102,13 @@ async function toggle() {
 
 const canAdd = computed(() => props.wish.role === 'buyer' && !props.wish.removed)
 const hasOwners = computed(() => props.owners.length > 0 || props.wish.sharedWith.length > 0)
-const adding = ref(false)
-const addButton = useTemplateRef<HTMLButtonElement>('addButton')
-
-async function onAdded(list: { token: string, title: string }) {
-  adding.value = false
-  await nextTick()
-  addButton.value?.focus()
-  emit('added', list)
-}
+const addDialog = useTemplateRef<{ open: () => void }>('addDialog')
 
 const toggleButton = useTemplateRef<HTMLButtonElement>('toggleButton')
 const foldButton = useTemplateRef<HTMLButtonElement>('foldButton')
 watch(() => props.open, async (open) => {
   // Asked before the head is replaced: afterwards the focus has already dropped to the page.
   const inside = row.value?.contains(document.activeElement)
-  if (!open) adding.value = false
   await nextTick()
   if (inside) (open ? foldButton : toggleButton).value?.focus()
 })
@@ -181,7 +164,7 @@ defineExpose({ settle })
       >
         <span class="wish-title"><span class="wish-title-words">{{ wish.title }}</span></span>
         <span v-if="line" class="wish-line">{{ line }}</span>
-        <span v-if="giveDay && !askDay" class="wish-line">{{ giveDay }}</span>
+        <span v-if="giveDay" class="wish-line">{{ giveDay }}</span>
       </button>
       <div v-if="amount || removed || ownerTag || listsTag || price || (got && !filed)" class="wish-tags">
         <span v-if="got && !filed" class="tape got-stamp">{{ t('got.stamp') }}</span>
@@ -193,7 +176,6 @@ defineExpose({ settle })
       </div>
       <span v-if="!editMode" class="wish-chevron"><AppIcon name="chevron" /></span>
       <slot name="end" />
-      <GiveDay v-if="askDay && shownWish.role === 'buyer'" class="wish-give-day" :wish="shownWish" :tick="tick" :owners="owners" />
       <p v-if="tick.message" :id="tick.messageId" class="wish-tick-message" role="alert">{{ tick.message }}</p>
     </div>
 
@@ -218,12 +200,10 @@ defineExpose({ settle })
         </button>
         <button
           v-if="canAdd"
-          ref="addButton"
           type="button"
           class="icon-button worded"
-          :aria-expanded="adding ? 'true' : 'false'"
-          :aria-controls="addId"
-          @click="adding = !adding"
+          aria-haspopup="dialog"
+          @click="addDialog?.open()"
         >
           <AppIcon name="add-to-list" />
           <span class="icon-button-words">{{ t('add.open') }}</span>
@@ -245,9 +225,7 @@ defineExpose({ settle })
     <div :id="detailsId" ref="details" class="wish-details" :hidden="!shown" :inert="motion === 'closing' || undefined">
       <div v-if="shown" class="wish-details-content">
         <slot name="message" />
-        <div v-if="canAdd" :id="addId" class="wish-card-add" :hidden="!adding">
-          <AddToMyList v-if="adding && wish.role === 'buyer'" :wish="wish" :token="token" :can-link="hasOwners" @added="onAdded" @removed="emit('removed')" />
-        </div>
+        <AddToMyList v-if="canAdd && wish.role === 'buyer'" ref="addDialog" :wish="wish" :token="token" :can-link="hasOwners" @added="list => emit('added', list)" @removed="emit('removed')" />
         <WishEditor v-if="ownWish" :wish="ownWish" :saving="saving" :tick="tick" :token="token" :owns-list="viewerOwnsList" @changed="emit('changed')" @link="emit('link')" @delete="clear => emit('delete', clear)" />
         <WishBuyerDetails v-else :wish="shownWish" :token="token" :owners="owners" :tick="tick" :bare="bare" @changed="emit('changed')" />
       </div>

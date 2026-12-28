@@ -9,26 +9,43 @@ const { t } = useI18n()
 const { parse } = useApiError()
 const id = useId()
 
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const heading = useTemplateRef<HTMLElement>('heading')
 const mine = ref<MyLists | null>(null)
 const target = ref<ListTarget | null>(null)
+const mode = ref<'copy' | 'link'>('copy')
+const modes = computed(() => [
+  { value: 'copy', name: t('add.copy'), hint: t('add.copyHint') },
+  { value: 'link', name: t('add.linked'), hint: t('add.linkedHint') },
+])
+const way = computed(() => (props.canLink ? mode.value : 'copy'))
 const shown = ref(true)
 const busy = ref(false)
 const message = ref('')
 const nameError = ref('')
 const chooser = useTemplateRef<{ focus: () => void }>('chooser')
+let opening = 0
 
-onMounted(async () => {
-  try {
-    mine.value = await $fetch<MyLists>('/api/me/lists')
-  }
-  catch (error) {
-    message.value = parse(error).message
-  }
-})
+async function open() {
+  if (!dialog.value || dialog.value.open) return
+  mine.value = null
+  target.value = null
+  mode.value = 'copy'
+  shown.value = true
+  message.value = ''
+  nameError.value = ''
+  const at = ++opening
+  $fetch<MyLists>('/api/me/lists')
+    .then((answer) => { if (at === opening) mine.value = answer })
+    .catch((error) => { if (at === opening) message.value = parse(error).message })
+  await nextTick()
+  dialog.value.showModal()
+  heading.value?.focus()
+}
 
 watch(target, () => (nameError.value = ''))
 
-async function add(way: 'link' | 'copy') {
+async function add() {
   if (busy.value || !mine.value) return
   if (!target.value) {
     nameError.value = t('fields.required')
@@ -36,17 +53,22 @@ async function add(way: 'link' | 'copy') {
     return
   }
   busy.value = true
+  const at = opening
   message.value = ''
   try {
     const landed = await $fetch<{ token: string, title: string }>(
-      `/api/lists/${props.token}/wishes/${props.wish.id}/${way}`,
-      { method: 'POST', body: way === 'link' ? { ...target.value, hidden: !shown.value } : target.value },
+      `/api/lists/${props.token}/wishes/${props.wish.id}/${way.value}`,
+      { method: 'POST', body: way.value === 'link' ? { ...target.value, hidden: !shown.value } : target.value },
     )
+    if (at === opening) dialog.value?.close()
     emit('added', { token: landed.token, title: landed.title })
   }
   catch (error) {
     const parsed = parse(error)
-    if (parsed.code === 'wish_removed') return emit('removed')
+    if (parsed.code === 'wish_removed') {
+      dialog.value?.close()
+      return emit('removed')
+    }
     if (parsed.fields.newList) {
       nameError.value = parsed.fields.newList
       chooser.value?.focus()
@@ -57,34 +79,51 @@ async function add(way: 'link' | 'copy') {
     busy.value = false
   }
 }
+function onClick(event: MouseEvent) {
+  if (event.target === dialog.value) dialog.value?.close()
+}
+
+defineExpose({ open })
 </script>
 
 <template>
-  <div class="add-to-list" role="group" :aria-label="t('add.open')">
-    <template v-if="mine">
-      <ListChooser ref="chooser" v-model="target" :lists="mine.lists" :last="mine.last" :legend="t('add.which')" :error="nameError" />
-      <ul class="add-to-list-ways">
-        <li v-if="canLink">
+  <dialog ref="dialog" class="dialog sheet" :aria-labelledby="`${id}-title`" @click="onClick">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <h2 :id="`${id}-title`" ref="heading" tabindex="-1">{{ t('add.title', { title: wish.title }) }}</h2>
+        <button type="button" class="icon-button" :aria-label="t('share.close')" @click="dialog?.close()">
+          <AppIcon name="close" />
+        </button>
+      </div>
+
+      <form class="sheet-form" novalidate @submit.prevent="add">
+        <fieldset v-if="canLink" class="share-modes">
+          <legend class="share-modes-legend">{{ t('add.how') }}</legend>
+          <label v-for="one in modes" :key="one.value" class="share-mode">
+            <input v-model="mode" type="radio" :name="`${id}-mode`" :value="one.value">
+            <span class="share-mode-name">{{ one.name }}</span>
+            <span class="share-mode-hint">{{ one.hint }}</span>
+          </label>
+        </fieldset>
+        <p v-else class="switch-hint">{{ t('add.copyHint') }}</p>
+
+        <ListChooser v-if="mine" ref="chooser" v-model="target" :lists="mine.lists" :last="mine.last" :legend="t('add.which')" :error="nameError" />
+
+        <div v-if="way === 'link'" class="switch-field">
+          <label class="switch">
+            <input v-model="shown" type="checkbox" role="switch" :aria-describedby="`${id}-shown`">
+            {{ t('share.show') }}
+          </label>
+          <p :id="`${id}-shown`" class="switch-hint">{{ t('share.showHint') }}</p>
+        </div>
+
+        <p v-if="message" class="form-message" role="alert">{{ message }}</p>
+        <div class="sheet-action">
           <artui-button>
-            <button data-size="s" type="button" :aria-describedby="`${id}-linked`" :aria-disabled="busy || undefined" @click="add('link')">{{ t('add.linked') }}</button>
+            <button type="submit" :aria-disabled="busy || !mine || undefined">{{ t('add.open') }}</button>
           </artui-button>
-          <p :id="`${id}-linked`" class="add-to-list-hint">{{ t('add.linkedHint') }}</p>
-          <div class="switch-field">
-            <label class="switch">
-              <input v-model="shown" type="checkbox" role="switch" :aria-describedby="`${id}-shown`">
-              {{ t('share.show') }}
-            </label>
-            <p :id="`${id}-shown`" class="switch-hint">{{ t('share.showHint') }}</p>
-          </div>
-        </li>
-        <li>
-          <artui-button>
-            <button data-size="s" type="button" :aria-describedby="`${id}-copy`" :aria-disabled="busy || undefined" @click="add('copy')">{{ t('add.copy') }}</button>
-          </artui-button>
-          <p :id="`${id}-copy`" class="add-to-list-hint">{{ t('add.copyHint') }}</p>
-        </li>
-      </ul>
-    </template>
-    <p v-if="message" class="form-message" role="alert">{{ message }}</p>
-  </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
 </template>
