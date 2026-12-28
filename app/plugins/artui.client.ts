@@ -4,6 +4,7 @@ import '~/components/ui/button-element'
 import '~/components/ui/datepicker-element'
 import '~/components/ui/nav-element'
 import '~/components/ui/share-element'
+import '~/components/ui/slider-element'
 import '~/components/ui/toast-element'
 
 export default defineNuxtPlugin(() => {})

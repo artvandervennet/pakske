@@ -91,6 +91,8 @@ describe('a price as the page shows it', () => {
     expect(plain(formatPrice({ cents: 4999, currency: 'EUR' }, 'en'))).toBe('€49.99')
     expect(plain(formatPrice({ cents: 129900, currency: 'EUR' }, 'nl'))).toBe('€ 1.299,00')
     expect(plain(formatPrice({ cents: 1500, currency: 'JPY' }, 'en'))).toBe('¥1,500')
+    expect(plain(formatPrice({ cents: 2000, currency: 'EUR' }, 'nl', { whole: true }))).toBe('€ 20')
+    expect(plain(formatPrice({ cents: 1250, currency: 'EUR' }, 'nl', { whole: true }))).toBe('€ 12,50')
   })
 
   it('is the bare amount in the field an owner types in', () => {

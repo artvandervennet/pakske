@@ -1,4 +1,4 @@
-import { decimalsOf, DEFAULT_CURRENCY, type Price } from './price'
+import { decimalsOf, DEFAULT_CURRENCY, PRICE_MAX_CENTS, priceCents, type Price } from './price'
 import { PRICE_CURRENCIES } from './wish-edit'
 
 export function viewerCurrency(chosen: string | null | undefined): string {
@@ -41,12 +41,64 @@ export function shownPrice(price: Price, currency: string, rates: Rates | null):
   return own ? { price: own, converted: true } : { price: { cents: price.cents, currency: price.currency }, converted: false }
 }
 
-export type Fit = 'fits' | 'unknown' | 'over'
+/** In cents of the viewer's currency, both ends included. Null is no limit on that side. */
+export interface BudgetRange { from: number | null, to: number | null }
 
-export function fitOf(price: Price | null, budget: Price, rates: Rates | null): Fit {
+export type Budget = BudgetRange & { currency: string }
+
+/** `30` is up to 30, `20-50` between the two, `20-` from 20. */
+export function readBudget(written: unknown, currency: string): BudgetRange {
+  const none = { from: null, to: null }
+  if (typeof written !== 'string' || !written.trim()) return none
+  const parts = written.split('-').map(part => part.trim())
+  if (parts.length > 2) return none
+  const cents = parts.map(part => (part ? priceCents(part, currency) : null))
+  if (parts.some((part, index) => part && cents[index] === null)) return none
+  const [from, to] = parts.length === 1 ? [null, cents[0]!] : [cents[0]!, cents[1]!]
+  return from !== null && to !== null && from > to ? { from: to, to: from } : { from: from || null, to }
+}
+
+export function writeBudget({ from, to }: BudgetRange, currency: string): string | undefined {
+  const amount = (cents: number) => String(cents / 10 ** decimalsOf(currency))
+  if (from === null) return to === null ? undefined : amount(to)
+  return `${amount(from)}-${to === null ? '' : amount(to)}`
+}
+
+const ROUND = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5]
+
+/**
+ * The amounts a budget's thumbs stop at: round ones, further apart as they grow, from nothing up
+ * to the first that covers the dearest wish. `also` are amounts that came with the address.
+ */
+export function budgetStops(dearest: number, currency: string, also: (number | null)[] = []): number[] {
+  const one = 10 ** decimalsOf(currency)
+  const stops = [0]
+  if (dearest <= 10 * one) {
+    for (let n = 1; stops.at(-1)! < dearest || n <= 2; n++) stops.push(n * one)
+  }
+  else {
+    // A currency such as the yen counts in hundreds where the euro counts in ones.
+    const start = (one === 1 && dearest > 1000 ? 1000 : 10) * one
+    stops.push(start / 2)
+    for (let size = start; stops.at(-1)! < dearest; size *= 10) {
+      for (const step of ROUND) if (stops.at(-1)! < dearest) stops.push(step * size)
+    }
+  }
+  const top = stops.at(-1)!
+  return [...new Set([...stops, ...also.filter(cents => cents !== null && cents < top) as number[]])].sort((a, b) => a - b)
+}
+
+export function dearestOf(wishes: { price: Price | null }[], currency: string, rates: Rates | null): number | null {
+  const all = wishes.flatMap(({ price }) => (price && priceIn(price, currency, rates)?.cents) || [])
+  return all.length ? Math.min(Math.max(...all), PRICE_MAX_CENTS) : null
+}
+
+export type Fit = 'fits' | 'unknown' | 'outside'
+
+export function fitOf(price: Price | null, budget: Budget, rates: Rates | null): Fit {
   const own = price ? priceIn(price, budget.currency, rates) : null
   if (own === null) return 'unknown'
-  return own.cents <= budget.cents ? 'fits' : 'over'
+  return own.cents >= (budget.from ?? 0) && own.cents <= (budget.to ?? Infinity) ? 'fits' : 'outside'
 }
 
 export function needsRates(wishes: { price: Price | null }[], currency: string): boolean {
@@ -61,14 +113,14 @@ export interface Budgeted<T> {
 
 export function withinBudget<T extends { id: number, price: Price | null }>(
   wishes: T[],
-  budget: Price,
+  budget: Budget,
   rates: Rates | null,
   keep: (id: number) => boolean = () => false,
 ): Budgeted<T> {
-  const by: Record<Fit, T[]> = { fits: [], unknown: [], over: [] }
+  const by: Record<Fit, T[]> = { fits: [], unknown: [], outside: [] }
   for (const wish of wishes) by[fitOf(wish.price, budget, rates)].push(wish)
   return {
-    wishes: [...by.fits, ...by.unknown, ...by.over.filter(wish => keep(wish.id))],
+    wishes: [...by.fits, ...by.unknown, ...by.outside.filter(wish => keep(wish.id))],
     fits: by.fits.length,
     unknown: by.unknown.length,
   }

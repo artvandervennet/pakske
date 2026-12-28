@@ -57,9 +57,11 @@ export function plainAmount(price: Price): string {
   return (price.cents / 10 ** decimalsOf(price.currency)).toFixed(decimalsOf(price.currency))
 }
 
-export function formatPrice(price: Price, locale: string): string {
+/** `whole` leaves the cents out where there are none: € 20 and not € 20,00. */
+export function formatPrice(price: Price, locale: string, how: { whole?: boolean } = {}): string {
   const decimals = decimalsOf(price.currency)
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: price.currency }).format(price.cents / 10 ** decimals)
+  const short = how.whole && price.cents % 10 ** decimals === 0 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: price.currency, ...short }).format(price.cents / 10 ** decimals)
 }
 
 export function priceText(price: Price, locale: string): string {
