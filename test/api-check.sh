@@ -1123,7 +1123,7 @@ req anon PUT "/api/lists/$FOLLOWED/follow" '{}'; check "a visitor can't follow i
 if [ "$MAILS" = true ]; then
   req mom GET "/api/lists/$FOLLOWED"; same "she doesn't follow it yet" .following false
   req mom PUT "/api/lists/$FOLLOWED/follow" '{"locale":"nl"}'; check "mom follows it" 200; has "… and has to confirm her address" '"confirmed":false'
-  req mom GET "/api/lists/$FOLLOWED"; same "… which the list then says" .following true
+  req mom GET "/api/lists/$FOLLOWED"; same "… which the list then says" .following true; same "… and that it waits for her address" .followingWaits true
   req mom GET /api/me; has "… and her settings" '"title":"Volgen"'
   req art GET "/api/lists/$FOLLOWED"; lacks "its owner reads nothing about it" following
   req art PUT "/api/lists/$FOLLOWED/follow" '{}'; check "an owner can't follow their own list" 403

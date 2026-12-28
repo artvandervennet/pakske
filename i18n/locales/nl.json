@@ -280,11 +280,14 @@
     "shareRefused": "Niet gedeeld met {name}. {reason}"
   },
   "follow": {
-    "start": "Mail mij nieuwe wensen",
-    "stop": "Geen mails meer",
-    "started": "Komen er wensen bij, dan krijg je die dag een mail, samen met het nieuws van de andere lijsten die je volgt.",
-    "confirmFirst": "Bevestig nog je e-mailadres met de link in de mail die we je stuurden. Daarna krijg je een mail op dagen dat er wensen bijkomen.",
-    "stopped": "Je krijgt geen mails meer over deze lijst."
+    "button": "Volg via mail",
+    "started": "Je volgt deze lijst",
+    "startedHint": "Komen er wensen bij, dan krijg je die avond een mail.",
+    "stopped": "Je volgt deze lijst niet meer",
+    "waits": "Bevestig nog je e-mailadres.",
+    "waitsHint": "Klik op de link in de mail die we je stuurden. Daarna krijg je bericht van nieuwe wensen.",
+    "again": "Stuur opnieuw",
+    "sentAgain": "De mail is opnieuw onderweg"
   },
   "wish": {
     "yours": "Gekregen | {n} gekregen",
@@ -891,7 +894,7 @@
     "holidayOn": "Je krijgt de herinnering elk jaar.",
     "holidayOff": "Je krijgt de herinnering niet meer.",
     "followsTitle": "Nieuwe wensen op andermans lijsten",
-    "followsNone": "Je volgt nog geen lijst. Open er een en kies “Mail mij nieuwe wensen”.",
+    "followsNone": "Je volgt nog geen lijst. Open er een en kies “Volg via mail”.",
     "followOf": "Van {names}",
     "followOn": "Je krijgt mails over “{title}”.",
     "followOff": "Je krijgt geen mails meer over “{title}”."

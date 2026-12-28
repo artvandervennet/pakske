@@ -170,6 +170,8 @@ export interface ListView {
   ideas?: Idea[]
   /** Whether the viewer gets a mail about new wishes; left out where the site can't send one. */
   following?: boolean
+  /** They follow it, but no mail goes out before they confirm their address. */
+  followingWaits?: boolean
 }
 
 export interface OpenedList {

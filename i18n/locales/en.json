@@ -280,11 +280,14 @@
     "shareRefused": "Not shared with {name}. {reason}"
   },
   "follow": {
-    "start": "Email me new wishes",
-    "stop": "Stop the emails",
-    "started": "When wishes are added, you get an email that day, together with news from the other lists you follow.",
-    "confirmFirst": "Confirm your email address with the link in the email we sent you. After that you get an email on days when wishes are added.",
-    "stopped": "You no longer get emails about this list."
+    "button": "Follow by email",
+    "started": "You follow this list",
+    "startedHint": "When wishes are added, you get an email that evening.",
+    "stopped": "You no longer follow this list",
+    "waits": "Confirm your email address.",
+    "waitsHint": "Click the link in the email we sent you. After that you hear about new wishes.",
+    "again": "Send it again",
+    "sentAgain": "The email is on its way again"
   },
   "wish": {
     "yours": "Received | {n} received",
@@ -891,7 +894,7 @@
     "holidayOn": "You get the reminder every year.",
     "holidayOff": "You no longer get the reminder.",
     "followsTitle": "New wishes on other people’s lists",
-    "followsNone": "You don’t follow a list yet. Open one and choose “Email me new wishes”.",
+    "followsNone": "You don’t follow a list yet. Open one and choose “Follow by email”.",
     "followOf": "From {names}",
     "followOn": "You get emails about “{title}”.",
     "followOff": "You no longer get emails about “{title}”."

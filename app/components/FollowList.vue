@@ -1,35 +1,49 @@
 <script setup lang="ts">
+import { toast } from '~/components/ui/toast-element'
+import type { ToastHandle, ToastOptions } from '~/components/ui/toast-element'
+
 const props = defineProps<{ token: string, following: boolean }>()
+const waits = defineModel<boolean>('waits', { required: true })
 
 const { t, locale } = useI18n()
 const { parse } = useApiError()
 
 const on = ref(props.following)
 const busy = ref(false)
-const said = ref('')
-const problem = ref('')
 watch(() => props.following, following => (on.value = busy.value ? on.value : following))
 
-async function toggle() {
+// One at a time: “you follow” above “you no longer follow” says nothing.
+let said: ToastHandle | null = null
+function say(options: ToastOptions) {
+  said?.dismiss()
+  said = toast.show(options)
+}
+
+// The button shows the new state right away, and goes back when the server refuses.
+async function onPress(event: Event) {
+  event.preventDefault()
   if (busy.value) return
+  const wanted = !on.value
+  on.value = wanted
   busy.value = true
-  said.value = ''
-  problem.value = ''
+  said?.dismiss()
   const url = `/api/lists/${props.token}/follow`
   try {
-    if (on.value) {
-      await $fetch(url, { method: 'DELETE' })
-      on.value = false
-      said.value = t('follow.stopped')
+    if (wanted) {
+      const { confirmed } = await $fetch<{ confirmed: boolean }>(url, { method: 'PUT', body: { locale: locale.value } })
+      waits.value = !confirmed
+      // Whoever has to confirm first reads that under the button, where it stays.
+      if (confirmed) say({ type: 'success', title: t('follow.started'), description: t('follow.startedHint') })
     }
     else {
-      const { confirmed } = await $fetch<{ confirmed: boolean }>(url, { method: 'PUT', body: { locale: locale.value } })
-      on.value = true
-      said.value = t(confirmed ? 'follow.started' : 'follow.confirmFirst')
+      await $fetch(url, { method: 'DELETE' })
+      waits.value = false
+      say({ title: t('follow.stopped') })
     }
   }
   catch (error) {
-    problem.value = parse(error).message
+    on.value = !wanted
+    say({ type: 'error', title: parse(error).message })
   }
   finally {
     busy.value = false
@@ -38,9 +52,7 @@ async function toggle() {
 </script>
 
 <template>
-  <artui-button>
-    <button data-variant="secondary" type="button" :aria-disabled="busy || undefined" @click="toggle"><AppIcon name="bell" />{{ t(on ? 'follow.stop' : 'follow.start') }}</button>
+  <artui-button :pressed="on || undefined" :pending="busy || undefined" @artui-pressed-change="onPress">
+    <button type="button" :aria-pressed="on ? 'true' : 'false'"><AppIcon name="mail" data-artui-icon="unpressed" /><AppIcon name="check" data-artui-icon="pressed" />{{ t('follow.button') }}</button>
   </artui-button>
-  <p v-if="problem" class="form-message" role="alert">{{ problem }}</p>
-  <p class="form-message" role="status">{{ said }}</p>
 </template>
