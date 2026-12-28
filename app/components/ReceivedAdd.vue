@@ -23,6 +23,12 @@ const { form, pending, message, errors, run } = useForm(async () => {
 
 onMounted(() => titleField.value?.focus())
 
+function clearDay(field: 'receivedOn' | 'useBy') {
+  if (field === 'receivedOn') receivedOn.value = ''
+  else useBy.value = ''
+  document.getElementById(`${id}-${field === 'receivedOn' ? 'on' : 'by'}`)?.focus()
+}
+
 function onKeydown(event: KeyboardEvent) {
   // With an input method, Escape acts on the characters being composed.
   if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229 || pending.value) return
@@ -43,10 +49,14 @@ function onKeydown(event: KeyboardEvent) {
         <GiverChips :names="names" :typed="from" @pick="name => (from = name)" />
       </FormField>
       <FormField :id="`${id}-on`" v-slot="field" :label="t('got.receivedOn')" :error="errors.receivedOn">
-        <input :id="`${id}-on`" v-model="receivedOn" class="day-input" name="receivedOn" type="date" max="2999-12-31" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
+        <DayPicker :filled="!!receivedOn" @clear="clearDay('receivedOn')">
+          <input :id="`${id}-on`" v-model="receivedOn" class="day-input" name="receivedOn" type="date" max="2999-12-31" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
+        </DayPicker>
       </FormField>
       <FormField :id="`${id}-by`" v-slot="field" :label="t('got.useBy')" :error="errors.useBy">
-        <input :id="`${id}-by`" v-model="useBy" class="day-input" name="useBy" type="date" max="2999-12-31" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
+        <DayPicker :filled="!!useBy" @clear="clearDay('useBy')">
+          <input :id="`${id}-by`" v-model="useBy" class="day-input" name="useBy" type="date" max="2999-12-31" :aria-describedby="field.describedBy" :aria-invalid="field.invalid">
+        </DayPicker>
       </FormField>
     </div>
     <div class="actions">

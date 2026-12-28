@@ -802,24 +802,27 @@ describe('a tick with a day on it', () => {
     expect(JSON.stringify(after)).not.toContain('Sis')
   })
 
-  it('names nobody when it is given without a name', () => {
+  it('names a giver without a name to the owner from the day after, and never to another buyer', () => {
     const w = dated(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, true, today))
+    const [before] = both(w)
+    expect(JSON.stringify(before)).not.toContain('Mom')
     vi.setSystemTime(START.getTime() + DAY)
     const [after] = both(w)
-    expect(wishIn(after!, w.book.id)).toMatchObject({ mine: 1, got: [{ from: null, receivedOn: today }] })
-    expect(JSON.stringify(after)).not.toContain('Mom')
+    expect(wishIn(after!, w.book.id)).toMatchObject({ mine: 1, got: [{ from: 'Mom', receivedOn: today }] })
+    expect(wishIn(getListView(w.db, w.token, w.sis.id), w.book.id)).toMatchObject({ purchases: [{ name: null, anonymous: true }] })
   })
 
-  it('reads as if nobody ticked it when the owner checks off a wish given without a name, or on a day to come', () => {
+  it('reads as if nobody ticked it when the owner checks off a wish given on a day to come', () => {
     const check = (give: (w: ReturnType<typeof world>) => void) => {
       const w = dated(give)
       markReceived(w.db, w.token, w.book.id, w.art.id, 1)
       return both(w)
     }
     const nobody = check(() => {})
-    expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, true))).toEqual(nobody)
-    expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, false, tomorrow))).toEqual(nobody)
-    expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1))).not.toEqual(nobody)
+    for (const anonymous of [false, true]) {
+      expect(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, anonymous, tomorrow))).toEqual(nobody)
+      expect(JSON.stringify(check(({ db, token, book, mom }) => setPurchase(db, token, book.id, mom.id, 1, anonymous)))).toContain('Mom')
+    }
   })
 
   it('says nothing of any giver when a wish asked for more than once is checked off', () => {

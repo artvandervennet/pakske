@@ -24,7 +24,7 @@ export function tickCeiling(wish: WishView): number | null {
   return Math.max(wish.mine, leftFor(wish.quantity, wish.bought - wish.mine, wish.received, wish.mine))
 }
 
-/** An owner only by their own ticks: anything else would tell them what buyers did. */
+/** Nothing of it is left to give, so its name is crossed out. An owner only by their own ticks: anything else would tell them what buyers did. */
 export function isCheckedOff(wish: WishView): boolean {
   if (wish.quantity === null || wish.role === 'anon') return false
   if (wish.role === 'owner') return wish.mine >= wish.quantity
@@ -33,10 +33,6 @@ export function isCheckedOff(wish: WishView): boolean {
 
 export function givenByMe(wish: WishView): boolean {
   return wish.role === 'buyer' && wish.mine > 0
-}
-
-export function isCrossedOut(wish: WishView): boolean {
-  return isCheckedOff(wish) && !givenByMe(wish)
 }
 
 export function withMine(wish: WishView, mine: number, own: { name: string | null, anonymous: boolean }): WishView {

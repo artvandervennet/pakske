@@ -8,6 +8,8 @@ const { t, locale } = useI18n()
 const names = useNames()
 const { parse } = useApiError()
 const body = ref('')
+// An empty field on every wish asks for something nobody came for: it opens at a press.
+const writing = ref(false)
 const fieldId = computed(() => `note-${props.wish.id}`)
 const hint = computed(() => props.hiddenFrom.length
   ? t('notes.hint', { names: names(props.hiddenFrom) }, props.hiddenFrom.length)
@@ -24,6 +26,7 @@ const { form, pending, message, errors, run } = useForm(async () => {
   body.value = ''
   refusal.value = null
   void changes.addNote(props.wish.id, text, props.wish.title)
+  await stop()
 })
 
 useRefusedDraft({
@@ -35,12 +38,31 @@ useRefusedDraft({
     refusal.value = { reason: last.reason, onField: last.onField }
     message.value = last.onField ? '' : last.reason
     errors.value = last.onField ? { body: last.reason } : {}
+    writing.value = true
     body.value = aboveTyped(refused.map(one => one.text), body.value)
   },
   held: () => (refusal.value && body.value.trim() ? [{ text: body.value, ...refusal.value, about: props.wish.title }] : []),
 })
 
 const root = useTemplateRef<HTMLElement>('root')
+const writeButton = useTemplateRef<HTMLButtonElement>('writeButton')
+async function write() {
+  writing.value = true
+  await nextTick()
+  document.getElementById(fieldId.value)?.focus()
+}
+async function stop() {
+  writing.value = false
+  await nextTick()
+  writeButton.value?.focus()
+}
+function cancel() {
+  body.value = ''
+  message.value = ''
+  errors.value = {}
+  refusal.value = null
+  void stop()
+}
 const edits = useCommentEdit(() => root.value, (id, text) => changes.editNote(props.wish.id, id, text))
 const confirm = useTemplateRef('confirm')
 async function remove(id: string, from: HTMLElement) {
@@ -57,7 +79,10 @@ async function remove(id: string, from: HTMLElement) {
 
 <template>
   <div ref="root" class="wish-notes">
-    <h4 v-if="wish.notes.length" :id="`${fieldId}-title`" class="wish-label">{{ t('notes.title') }}</h4>
+    <div class="wish-notes-head">
+      <h4 :id="`${fieldId}-title`" class="wish-label">{{ t('notes.titleOthers') }}</h4>
+      <p v-if="hint" :id="`${fieldId}-seen`" class="give-row-hint">{{ hint }}</p>
+    </div>
     <ul v-if="wish.notes.length" class="wish-notes-list" :aria-labelledby="`${fieldId}-title`">
       <li v-for="note in wish.notes" :key="changes.keyOf(note.id)" class="note">
         <header>
@@ -103,9 +128,12 @@ async function remove(id: string, from: HTMLElement) {
       </li>
     </ul>
 
-    <form ref="form" class="form" method="post" novalidate @submit.prevent="run">
+    <button v-if="!writing" ref="writeButton" type="button" class="word-button" :aria-describedby="hint ? `${fieldId}-seen` : undefined" @click="write">
+      <AppIcon name="plus" />{{ t('notes.write') }}
+    </button>
+    <form v-else ref="form" class="form" method="post" novalidate @submit.prevent="run">
       <p v-if="message" class="form-message" role="alert">{{ message }}</p>
-      <FormField :id="fieldId" v-slot="field" :label="t('notes.label')" :hint="hint" :error="errors.body">
+      <FormField :id="fieldId" v-slot="field" :label="t('notes.editLabel')" :error="errors.body">
         <textarea
           :id="fieldId"
           v-model="body"
@@ -120,6 +148,9 @@ async function remove(id: string, from: HTMLElement) {
       <div class="actions">
         <artui-button>
           <button data-size="s" type="submit" :aria-disabled="pending || undefined">{{ t('notes.add') }}</button>
+        </artui-button>
+        <artui-button>
+          <button data-size="s" data-variant="quiet" type="button" @click="cancel">{{ t('notes.cancel') }}</button>
         </artui-button>
       </div>
     </form>

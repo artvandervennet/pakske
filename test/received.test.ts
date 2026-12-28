@@ -242,7 +242,7 @@ describe('a day to give it on', () => {
       expect(got()).toEqual([[null, 1, '2026-12-20']])
       goTo('2026-12-25')
       deliverGifts(db)
-      expect(got()).toEqual([[anonymous ? null : 'Mom', 1, '2026-12-20']])
+      expect(got()).toEqual([['Mom', 1, '2026-12-20']])
       goTo('2026-12-20')
     }
   })
@@ -258,13 +258,13 @@ describe('a day to give it on', () => {
     void give
   })
 
-  it('counts two givers without a name as two', () => {
+  it('names givers who gave without their name, each on their own', () => {
     const { db, got, give, mom, sis } = setup(2)
     give(mom, 1, '2026-12-20', true)
     give(sis, 1, '2026-12-20', true)
     goTo('2026-12-21')
     deliverGifts(db)
-    expect(got()).toEqual([[null, 1, '2026-12-20'], [null, 1, '2026-12-20']])
+    expect(got()).toEqual([['Sis', 1, '2026-12-20'], ['Mom', 1, '2026-12-20']])
   })
 
   it('shows only what is new when someone gives more later', () => {

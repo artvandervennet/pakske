@@ -94,9 +94,9 @@ There are two ways in which an owner learns who gave something. Both are in `ser
 
 **Their own check.** `markReceived` saves today's date. Of a wish asked for once it fills in who had ticked it. Of a wish asked for more than once or without a limit it doesn't read the ticks at all: a name on the first one would tell what is still to come. There the owner says who gave how many (`setQuantity` in `received.ts`, which knows only what they got and what they asked for).
 
-- A buyer who gives without their name is never named, in either case. That includes whoever drew an owner in a Secret Santa. The answer to a check is then the same as when nobody had ticked the wish.
+- A buyer who gives without their name is named in both cases. Giving that way hides the name from the other buyers for good, and from the owners until they got the gift. That includes whoever drew an owner in a Secret Santa: the person who was drawn reads who gave it, the other members don't.
 - A buyer whose day is still to come isn't named by a check either.
-- Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only the two rules above limit it. So nobody does it by accident, the page warns before the first such check in a tab. The warning is the same whether or not anyone ticked the wish.
+- Someone who owns the wish could check it off without having it, to see who gives it. That comes with filling in the name; only a day still to come limits it. So nobody does it by accident, the page warns before the first such check in a tab. The warning is the same whether or not anyone ticked the wish.
 
 What someone got is read and changed by that person alone. The giver is kept as an account (`from_user_id`), so their name goes when the account goes, or as a name the owner typed, which is never matched to an account. Buyers of a wish see how many its owners got, so nobody buys it again (`received` on a buyer's wish: the highest number among the owners). They don't see from whom, when, or the last day to use it. Another buyer doesn't see the day someone chose. A visitor sees none of it. The ids are random, like those of notes.
 

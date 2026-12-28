@@ -136,21 +136,21 @@ function joinAlike(tx: Db, userId: number, wishId: number, keep?: string): void 
 /**
  * The giver's day has passed. What the owner already checked off is this gift, if they left open
  * who it was from or named this giver, so that row is filled in and none is added. An owner who
- * has all they asked for keeps it as they wrote it. A giver without a name fills in the day alone.
+ * has all they asked for keeps it as they wrote it.
  */
 export function receiveGiven(
   db: Db,
   owner: number,
   wish: { id: number, title: string, quantity: number | null },
-  gift: { giver: { id: number, name: string } | null, quantity: number, day: string },
+  gift: { giver: { id: number, name: string }, quantity: number, day: string },
 ): void {
   const { giver, day } = gift
   const rows = receivedRows(db, owner, wish.id)
   const have = rows.reduce((sum, row) => sum + row.quantity, 0)
-  const theirs = (row: Row) => giver !== null && (row.fromUserId === giver.id || (row.fromName !== null && plain(row.fromName) === plain(giver.name)))
+  const theirs = (row: Row) => row.fromUserId === giver.id || (row.fromName !== null && plain(row.fromName) === plain(giver.name))
   const open = (row: Row) => row.fromUserId === null && row.fromName === null
   const known = rows.filter(row => !row.byDate)
-  const from = { fromUserId: giver?.id ?? null, fromName: null }
+  const from = { fromUserId: giver.id, fromName: null }
 
   let left = gift.quantity
   for (const row of [...known.filter(theirs), ...known.filter(open)]) {

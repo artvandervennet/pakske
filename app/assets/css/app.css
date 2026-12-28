@@ -466,7 +466,8 @@ button.wish-toggle > .wish-title {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
-.wish-row.done .wish-head > .wish-thumb { opacity: 0.5; filter: grayscale(1); }
+.wish-row.done.mine .wish-title { color: inherit; }
+.wish-row.done:not(.mine) .wish-head > .wish-thumb { opacity: 0.5; filter: grayscale(1); }
 
 .tick-box {
   display: grid;
@@ -817,16 +818,24 @@ button.wish-toggle > .wish-title {
 .wish-card-body { display: grid; gap: var(--space-4) var(--space-6); padding: var(--space-4); }
 .wish-card-column { display: grid; gap: var(--space-4); align-content: start; min-inline-size: 0; }
 .wish-card-column > * { max-inline-size: none; }
-.wish-card-body.buyer:not(.noted) > .wish-card-column { max-inline-size: 36rem; }
 @container (inline-size >= 40rem) {
   .wish-card-body.owner { grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr); }
-  .wish-card-body.buyer.noted { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .wish-card-body.buyer.pictured { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: start; }
-  .wish-card-body.buyer.pictured.noted > .wish-card-column:last-child { grid-column: 2; }
+  .wish-card-body.buyer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .wish-card-body.buyer.informed:not(.pictured) { grid-template-rows: auto 1fr; }
+  .wish-card-body.buyer.informed:not(.pictured) > .give-panel { grid-column: 2; grid-row: 1 / span 2; }
+  .wish-card-body.buyer.informed:not(.pictured) > .wish-notes { grid-column: 1; }
+  .wish-card-body.buyer.pictured { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  .wish-card-body.buyer.pictured > * { grid-column: 2; grid-row: auto; }
+  .wish-card-body.buyer.pictured > :is(.wish-picture, .wish-picture-zoom) { grid-column: 1; grid-row: 1 / span 3; }
 }
 @container (inline-size >= 56rem) {
-  .wish-card-body.buyer.pictured.noted { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 1fr); }
-  .wish-card-body.buyer.pictured.noted > .wish-card-column:last-child { grid-column: auto; }
+  .wish-card-body.buyer.pictured { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; }
+  .wish-card-body.buyer.pictured:not(.informed) > * { grid-row: 1; }
+  .wish-card-body.buyer.pictured.informed { grid-template-rows: auto 1fr; }
+  .wish-card-body.buyer.pictured > .wish-notes { grid-column: 3; }
+  .wish-card-body.buyer.pictured.informed > :is(.wish-picture, .wish-picture-zoom) { grid-row: 1 / span 2; }
+  .wish-card-body.buyer.pictured.informed > .give-panel { grid-column: 3; grid-row: 1 / span 2; }
+  .wish-card-body.buyer.pictured.informed > .wish-notes { grid-column: 2; }
 }
 .wish-label {
   margin: 0;
@@ -945,7 +954,21 @@ button.wish-toggle > .wish-title {
 .wish-links > li { max-inline-size: 100%; }
 .wish-links a { overflow-wrap: anywhere; }
 
-.wish-give-block { display: grid; gap: var(--space-1); }
+/* Everything about giving, in one frame: what you give on top, how you give it in rows below,
+   then who else does. */
+.give-panel { box-sizing: border-box; display: grid; min-inline-size: 0; border: 1px solid var(--rule); border-radius: var(--radius-chip); }
+.give-panel > * { max-inline-size: none; margin: 0; }
+.give-panel > .wish-give { padding: var(--space-3); }
+.give-panel > :is(.give-row, .give-others) { padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--rule); }
+.give-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-4); }
+.give-row > label { font-weight: var(--weight-bold); cursor: pointer; }
+.give-row-hint { max-inline-size: none; margin: 0; font-size: var(--step--1); color: var(--ink-muted); }
+.give-row > .give-row-hint { grid-column: 1 / -1; }
+.give-row > .error { color: var(--danger); }
+.give-row > .day-picker { margin-block-end: var(--space-1); }
+.give-row artui-datepicker { inline-size: 10.5rem; }
+.give-others { display: grid; gap: var(--space-1); }
+p.give-others { font-size: var(--step--1); }
 .wish-give { display: grid; gap: var(--space-2); justify-items: start; min-inline-size: 0; }
 .wish-give > artui-button { display: block; inline-size: 100%; }
 .wish-give > .button { display: flex; inline-size: 100%; }
@@ -959,8 +982,15 @@ button.wish-toggle > .wish-title {
   border-radius: var(--radius-chip);
   box-shadow: inset 0 0 0 2px currentColor;
 }
+.wish-give > artui-button > button[aria-pressed="false"] { background: var(--accent); color: var(--on-accent); --button-ring: transparent; }
+.wish-give > artui-button > button[aria-disabled="true"] { background: var(--surface-sunken); color: var(--ink-muted); opacity: 1; }
+.give-panel .wish-give-hint { padding-inline: var(--space-1); }
+/* Pressed, it says what is so and no longer asks for a press: a wash, with the way back at its end. */
+.wish-give > artui-button > button[aria-pressed="true"] { justify-content: start; background: var(--accent-wash); color: var(--accent); border-color: transparent; }
+.wish-give > artui-button:has(> [aria-pressed="true"]) { --button-fill: var(--accent-wash); --button-ink-fill: var(--accent); }
+.give-back { margin-inline-start: auto; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.2em; }
 .give-box .icon { stroke-width: 2.6; inline-size: 1.1rem; block-size: 1.1rem; }
-.wish-give [aria-pressed="true"] > .give-box { background: var(--on-accent); box-shadow: none; color: var(--accent); }
+.wish-give [aria-pressed="true"] > .give-box { background: var(--accent); box-shadow: none; color: var(--on-accent); }
 .give-count {
   box-sizing: border-box;
   display: flex;
@@ -998,14 +1028,14 @@ button.wish-toggle > .wish-title {
 .people > li.mine { font-weight: var(--weight-bold); }
 .people .count { margin-inline-start: auto; font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 
-.wish-notes { display: grid; gap: var(--space-3); }
+.wish-notes { display: grid; gap: var(--space-3); justify-items: start; align-content: start; min-inline-size: 0; }
+.wish-notes > * { max-inline-size: 100%; }
+.wish-notes > :is(.wish-notes-list, .form) { inline-size: 100%; }
+.wish-notes-head { display: grid; gap: var(--space-1); }
 .wish-notes-list { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .wish-notes-list > li { max-inline-size: none; }
 .wish-notes .form { gap: var(--space-3); max-inline-size: none; }
 .wish-notes .form > .actions { margin-block-start: 0; }
-.wish-notes .field > label { font: var(--weight-bold) var(--step--1)/1.3 var(--font-body); color: var(--ink-muted); }
-.wish-notes .field > label > .hint { display: inline; }
-.wish-notes .field > label > .hint::before { content: "· "; content: "· " / ""; }
 .note { display: grid; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border-radius: var(--radius-chip); background: var(--surface-sunken); }
 .note > header { display: flex; align-items: center; gap: var(--space-3); min-block-size: 2.75rem; font-size: var(--step--1); color: var(--ink-muted); }
 .note > header strong { color: var(--ink); }
@@ -1279,15 +1309,6 @@ textarea.inline-edit { overflow: hidden; }
 .list-chooser-name { inline-size: 100%; max-inline-size: 100%; min-block-size: 2.75rem; margin: var(--space-3) 0 0; }
 .dialog > * + .list-chooser { margin-block-start: var(--space-6); }
 
-.wish-card-add { padding: var(--space-4); border-block-end: 1px solid var(--rule); }
-.wish-card-add[hidden] { display: none; }
-.add-to-list { display: grid; gap: var(--space-4); justify-items: start; inline-size: 100%; }
-.add-to-list-ways { display: grid; gap: var(--space-3); list-style: none; padding: 0; }
-.add-to-list-ways > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); max-inline-size: none; }
-.add-to-list-ways :is(artui-button, .button) { flex: none; min-inline-size: 7rem; }
-.add-to-list-ways artui-button > button { inline-size: 100%; justify-content: center; }
-.add-to-list-hint { flex: 1 1 16rem; font-size: var(--step--1); color: var(--ink-muted); }
-
 .joint-bar {
   position: sticky;
   inset-block-start: var(--header-height, 3.5rem);
@@ -1547,10 +1568,10 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 /* Logged out, the header holds one link: it fits a phone's bar, so nothing folds under a menu. */
 artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 
-/* What an owner got: a brush line through the name, painted from the first letter to the last,
-   over every line the name takes. */
-.wish-row.got .wish-title { text-decoration: none; }
-.wish-row.got .wish-title-words {
+/* What an owner got, and what the viewer gives: a brush line through the name, painted from the
+   first letter to the last, over every line the name takes. What others give has a thin grey line. */
+.wish-row.done:is(.got, .mine) .wish-title { text-decoration: none; }
+.wish-row.done:is(.got, .mine) .wish-title-words {
   background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 55% / 100% 0.16em;
 }
 .tick-splash {
@@ -1561,14 +1582,11 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
   translate: -50% -50%;
   --splatter-size: 6.5rem;
 }
-.wish-give-day { position: relative; z-index: 1; order: 2; flex: 1 0 100%; max-inline-size: none; padding-inline-start: calc(2.75rem + var(--space-3)); }
-.give-day.field { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-3); }
-.give-day.field > label { font-size: var(--step--1); }
-.give-day > :is(.give-day-hint, .error) { grid-column: 1 / -1; font-size: var(--step--1); color: var(--ink-muted); }
-.give-day > .error { color: var(--danger); }
-.day-input { inline-size: 100%; max-inline-size: 12rem; min-block-size: 2.75rem; }
+.day-picker { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+.day-picker > artui-datepicker { flex: 1; min-inline-size: 0; max-inline-size: 12rem; }
+.day-input { inline-size: 100%; min-block-size: 2.75rem; }
 .got-add-fields { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); }
-.got-add-fields .day-input { max-inline-size: none; }
+.got-add-fields artui-datepicker { max-inline-size: none; }
 /* What is written with a gift: who gave it first, with the names that are likely one press away. */
 .gift-fields { container-type: inline-size; display: grid; gap: var(--space-4); max-inline-size: 34rem; }
 .gift-who { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); }
@@ -1598,7 +1616,7 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 .giver-chip:hover { background: var(--accent); color: var(--on-accent); }
 :is(.giver-chip, .gift-add-day):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .gift-days { display: grid; gap: var(--space-3); align-items: end; }
-.gift-days .day-input { max-inline-size: none; }
+.gift-days artui-datepicker { max-inline-size: none; }
 @container (inline-size >= 26rem) { .gift-days { grid-template-columns: 1fr 1fr; } }
 .gift-add-day {
   all: unset;
@@ -1632,7 +1650,7 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
 .got-gives { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-inline-size: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .wish-row.got:has(.wish-tick[data-tick]) .wish-title-words { animation: got-line var(--dur-stroke) var(--ease-brush); }
+  .wish-row.done:is(.got, .mine):has(.wish-tick[data-tick]) .wish-title-words { animation: got-line var(--dur-stroke) var(--ease-brush); }
   .wish-row.got:has(.wish-tick[data-tick]) .got-stamp { animation: got-stamp var(--dur-wash) var(--ease-settle) 200ms backwards; }
   .tick-splash { animation: got-splash var(--dur-stroke) var(--ease-settle); }
   @keyframes got-line { from { background-size: 0% 0.16em; } }
@@ -1640,5 +1658,5 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
   @keyframes got-splash { from { scale: 0.15; opacity: 0; } 55% { opacity: 1; } to { opacity: 0; } }
 }
 @media (forced-colors: active) {
-  .wish-row.got .wish-title { text-decoration: line-through; }
+  .wish-row.done:is(.got, .mine) .wish-title { text-decoration: line-through; }
 }
