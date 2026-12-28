@@ -32,11 +32,19 @@ usePreview(() => ({ title: t('changelog.title'), description: t('changelog.lead'
 <template>
   <div>
     <PageHead :title="t('changelog.title')" :lead="t('changelog.lead')">
-      <template v-if="data?.following !== undefined" #corner>
-        <FollowList v-model:waits="waits" url="/api/changelog/follow" :following="data.following" :words="{ started: t('changelog.mailStarted'), startedHint: t('changelog.mailStartedHint'), stopped: t('changelog.mailStopped') }" />
-      </template>
       <template #actions>
-        <CopyFeed :url="feed" />
+        <FollowList v-if="data?.following !== undefined" v-model:waits="waits" url="/api/changelog/follow" :following="data.following" :words="{ started: t('changelog.mailStarted'), startedHint: t('changelog.mailStartedHint'), stopped: t('changelog.mailStopped') }" />
+        <!-- It copies the address, which is what a feed reader asks for: a browser shows the feed as code. -->
+        <artui-share copy-only :url="feed" :copied-label="t('share.feedCopied')" :manual-label="t('share.feedManual')">
+          <artui-button>
+            <button data-variant="secondary" type="button">
+              <span class="wordings">
+                <span data-artui-wording="copy"><AppIcon name="feed" />{{ t('changelog.feed') }}</span>
+                <span data-artui-wording="copied"><AppIcon name="check" />{{ t('share.copiedShort') }}</span>
+              </span>
+            </button>
+          </artui-button>
+        </artui-share>
         <FollowWaits v-if="data?.following !== undefined" v-model="waits" :hint="t('changelog.mailWaitsHint')" />
       </template>
     </PageHead>

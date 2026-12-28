@@ -182,7 +182,6 @@
   },
   "share": {
     "feed": "Feedlink kopiëren",
-    "feedButton": "RSS-feed",
     "feedCopied": "Feedlink gekopieerd",
     "feedManual": "Kopieer deze feedlink",
     "copy": "Link kopiëren",
@@ -922,6 +921,7 @@
     "lead": "Elke versie van Pakske, met wat erbij kwam en wat hersteld is. De regels zelf zijn in het Engels.",
     "features": "Nieuw",
     "fixes": "Hersteld",
+    "feed": "RSS-feed",
     "empty": "Er is nog geen versie opgeschreven.",
     "mailStarted": "Je volgt de nieuwe versies",
     "mailStartedHint": "Komt er een versie bij, dan krijg je die avond een mail.",

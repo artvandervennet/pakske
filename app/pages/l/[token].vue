@@ -1082,14 +1082,11 @@ async function addSection() {
         </template>
         <span id="list-rename-hint" class="visually-hidden">{{ t('list.rename') }}</span>
       </template>
-      <template v-if="list.following !== undefined && !gone" #corner>
-        <FollowList v-model:waits="followWaits" :url="`/api/lists/${list.token}/follow`" :following="list.following" :words="{ started: t('follow.started'), startedHint: t('follow.startedHint'), stopped: t('follow.stopped') }" />
-      </template>
       <template #actions>
         <artui-button v-if="!list.deleted && !list.old">
           <button data-variant="secondary" type="button" @click="openListShare('share', $event)"><AppIcon name="share" />{{ t('share.open') }}</button>
         </artui-button>
-        <CopyFeed v-if="!list.viewerOwnsList && !list.deleted && !list.old && !gone" :url="`${localePath(`/l/${list.token}`)}/feed.xml`" />
+        <FollowList v-if="list.following !== undefined && !gone" v-model:waits="followWaits" :url="`/api/lists/${list.token}/follow`" :following="list.following" :words="{ started: t('follow.started'), startedHint: t('follow.startedHint'), stopped: t('follow.stopped') }" />
         <template v-if="canManage">
           <artui-button v-if="!editing">
             <button data-variant="secondary" ref="editButton" type="button" @click="startEditing()"><AppIcon name="pencil" />{{ t('listEdit.start') }}</button>
