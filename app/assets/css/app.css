@@ -884,9 +884,10 @@ button.wish-toggle > .wish-title {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  max-block-size: 20rem;
+  /* As wide as the card, up to a square on a phone. A taller one keeps its shape, and what is
+     left beside it is the card itself: a ground there drew two bars next to the picture. */
+  max-block-size: 26rem;
   object-fit: contain;
-  background: var(--surface-sunken);
   border-radius: var(--radius-chip);
 }
 .wish-picture-zoom {
@@ -1054,8 +1055,12 @@ button.wish-toggle > .wish-title {
 }
 .wish-notes-write:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .wish-notes-write + .give-row-hint { margin-block-start: calc(-1 * var(--space-1)); }
+/* A line between the wish, the giving and the notes, wherever they stand under each other. */
 @container (inline-size < 40rem) {
-  .buyer > .wish-notes { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+  .buyer > :is(.wish-about + .give-panel, .wish-notes) { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+}
+@container (40rem <= inline-size < 56rem) {
+  .buyer.pictured > :is(.wish-about + .give-panel, .wish-notes) { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
 }
 .wish-notes-list { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .wish-notes-list > li { max-inline-size: none; }
