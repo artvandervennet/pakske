@@ -927,6 +927,13 @@
     "followOn": "Je krijgt een melding bij nieuwe wensen op “{title}”.",
     "followOff": "Je krijgt geen meldingen meer over “{title}”."
   },
+  "pictureCrop": {
+    "title": "Foto bijsnijden",
+    "hint": "Versleep de foto en zoom tot ze goed in de cirkel staat.",
+    "stage": "De foto verschuiven, ook met de pijltjestoetsen",
+    "zoom": "Zoom",
+    "save": "Foto opslaan"
+  },
   "footer": {
     "label": "Over deze site",
     "signed": "Getekend: Art Van der Vennet, {year}",

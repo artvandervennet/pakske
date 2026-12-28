@@ -927,6 +927,13 @@
     "followOn": "You get a notice about new wishes on “{title}”.",
     "followOff": "You no longer get notices about “{title}”."
   },
+  "pictureCrop": {
+    "title": "Crop photo",
+    "hint": "Drag the photo and zoom until it sits well in the circle.",
+    "stage": "Move the photo, also with the arrow keys",
+    "zoom": "Zoom",
+    "save": "Save photo"
+  },
   "footer": {
     "label": "About this site",
     "signed": "Signed: Art Van der Vennet, {year}",

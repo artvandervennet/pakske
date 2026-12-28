@@ -30,6 +30,7 @@ watch(() => props.person.picture, () => {
 })
 onBeforeUnmount(() => setPreview(null))
 
+const crop = useTemplateRef('crop')
 async function onFile() {
   const file = input.value?.files?.[0]
   if (!file || busy.value) return
@@ -39,7 +40,10 @@ async function onFile() {
   try {
     let small: Blob
     try {
-      small = await resizeImage(file, 512)
+      const whole = await resizeImage(file, 2048, 0.92)
+      const box = await crop.value?.ask(whole, chooseButton.value)
+      if (!box) return
+      small = await cropImage(whole, box)
     }
     catch {
       error.value = t('errors.invalid_image')
@@ -107,6 +111,7 @@ async function remove(from: HTMLElement) {
       <p v-if="error" class="form-message" role="alert">{{ error }}</p>
       <p class="visually-hidden" role="status">{{ status }}</p>
     </div>
+    <PictureCrop ref="crop" />
     <ConfirmDialog ref="confirm" :title="t('settings.pictureRemoveTitle')" :body="t('settings.pictureRemoveBody')" :confirm="t('settings.pictureRemove')" />
   </div>
 </template>
