@@ -164,8 +164,9 @@ function buyerWishes(
   return rows.flatMap(({ wish: row, section, removed }) => {
     const wishPurchases = bought.filter(p => p.wishId === row.id)
     const own = wishPurchases.find(p => p.userId === viewerId)
-    // Whoever ticked it goes on seeing it: they may have the gift at home.
-    if ((removed || gone.has(row.id)) && !own) return []
+    // What its owner has is the owner's alone, also for whoever gave it. A wish that was only
+    // taken off stays for whoever ticked it: they may have the gift at home.
+    if (gone.has(row.id) || (removed && !own)) return []
     return [{
       ...toPublicWish(row),
       role: 'buyer',

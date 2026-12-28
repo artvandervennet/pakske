@@ -318,7 +318,7 @@ req art PUT "/api/lists/$TOKEN/wishes/$SOCKS/received" '{"quantity":1}'; check "
 req art GET /api/received; check "art reads what he got" 200; same "… with mom's name on the socks" ".gifts[0].from" Moeke
 GOT=$(json ".gifts[0].id")
 req art PATCH "/api/received/$GOT" '{"useBy":"2099-06-30"}'; check "… puts a last day on them" 204
-req mom GET "/api/lists/$TOKEN"; same "… and mom, who gave them, still sees them" ".wishes.find(w=>w.id===$SOCKS).received" 1
+req mom GET "/api/lists/$TOKEN"; same "… and mom, who gave them, no longer sees them" ".wishes.some(w=>w.id===$SOCKS)" false
 req art PATCH "/api/received/$GOT" '{"useBy":"2099-02-30"}'; check "… but no day that doesn't exist" 422
 req art GET /api/home; same "… and his home page has it as a deadline" ".deadlines.map(g=>g.useBy).join()" 2099-06-30
 req mom PATCH "/api/received/$GOT" '{"used":true}'; check "mom can't change what art got" 404
