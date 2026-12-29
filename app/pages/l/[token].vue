@@ -1042,7 +1042,10 @@ watch(() => [[...changes.drafts.held.keys()], list.value.sections.map(section =>
 })
 
 const sectionError = ref('')
-const addSectionButton = useTemplateRef<HTMLButtonElement>('addSectionButton')
+// Above "Gekregen" when that group is there: under it they hung loose at the end of the page.
+const listTools = shallowRef<{ focus: () => void } | null>(null)
+const toolsShown = computed(() => canManage.value && !editing.value)
+const toolsBefore = computed(() => toolsShown.value ? pageBlocks.value.find(block => block.section?.id === GOT_SECTION) ?? null : null)
 
 async function addSection() {
   sectionError.value = ''
@@ -1053,7 +1056,7 @@ async function addSection() {
   if (failure === null) return
   sectionError.value = parse(failure).message
   await nextTick()
-  if (!document.activeElement || document.activeElement === document.body) (addSectionButton.value ?? wishesTitle.value)?.focus()
+  if (!document.activeElement || document.activeElement === document.body) (listTools.value ?? wishesTitle.value)?.focus()
 }
 </script>
 
@@ -1181,9 +1184,9 @@ async function addSection() {
           <p v-if="editing" id="order-help" class="visually-hidden">{{ t('listEdit.moveHelp') }}</p>
           <p v-if="editing" id="section-help" class="visually-hidden">{{ t('listEdit.moveSectionHelp') }}</p>
           <div ref="wishArea" class="wish-lists">
+            <template v-for="block in pageBlocks" :key="block.section ? changes.keyOf(block.section.id) : 'none'">
+            <ListTools v-if="toolsBefore === block" :ref="tools => { listTools = tools as typeof listTools }" :error="sectionError" @import="importDialog?.open()" @section="addSection" />
             <WishGroup
-              v-for="block in pageBlocks"
-              :key="block.section ? changes.keyOf(block.section.id) : 'none'"
               :ref="control => sectionRef(block.section, control)"
               :class="{ 'got-group': block.section?.id === GOT_SECTION }"
               :section="block.section"
@@ -1301,18 +1304,11 @@ async function addSection() {
                 </li>
               </ul>
             </WishGroup>
+            </template>
+            <ListTools v-if="toolsShown && !toolsBefore" :ref="tools => { listTools = tools as typeof listTools }" :error="sectionError" @import="importDialog?.open()" @section="addSection" />
           </div>
-          <div v-if="canManage && !editing" class="wish-import">
-            <artui-button>
-              <button data-variant="quiet" data-size="s" type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
-            </artui-button>
-            <artui-button>
-              <button data-variant="quiet" data-size="s" ref="addSectionButton" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
-            </artui-button>
-            <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
-            <!-- Always there, so the words are announced when the sheet has closed. -->
-            <p class="visually-hidden" role="status">{{ importStatus }}</p>
-          </div>
+          <!-- Always there, so the words are announced when the sheet has closed. -->
+          <p v-if="canManage && !editing" class="visually-hidden" role="status">{{ importStatus }}</p>
           <div v-if="editing" ref="listActions" class="list-actions">
             <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>
             <!-- Always there, so the words are announced; the button that went shows the rest. -->
