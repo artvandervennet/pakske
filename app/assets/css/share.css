@@ -40,26 +40,6 @@
 .invite-wish:has(input:disabled) { cursor: default; }
 .invite-hint { font-size: var(--step--1); color: var(--ink-muted); }
 
-/* Two smaller ways to add, under "Voeg iets toe" and in its shape: the icon under its plus, the
-   words under its words. */
-.wish-import { display: grid; justify-items: start; margin-block-start: var(--space-1); }
-.list-tool {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 2.75rem;
-  color: var(--ink-muted);
-  font-size: var(--step--1);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-.list-tool > .icon { inline-size: 3rem; block-size: 1.25rem; color: var(--accent); }
-.list-tool:hover { color: var(--accent); }
-.list-tool:hover > span { text-decoration: underline; }
-.list-tool:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
-.wish-import > .form-message { margin: 0; padding-inline-start: calc(3rem + var(--space-3)); }
 @media (min-width: 40.01rem) { .import-sheet { inline-size: min(34rem, calc(100vw - 2 * var(--gutter))); } }
 .import-sheet textarea { inline-size: 100%; resize: vertical; overflow-wrap: anywhere; }
 .import-wait { font-size: var(--step--1); color: var(--ink-muted); }
@@ -67,3 +47,24 @@
 .import-note { font-size: var(--step--1); color: var(--ink-muted); }
 .import-note > p { margin: 0; }
 .import-unread { margin: var(--space-1) 0 0; padding-inline-start: var(--space-4); overflow-wrap: anywhere; }
+
+.wish-add:has(> .wish-add-import) { display: flex; align-items: center; gap: var(--space-3); }
+.wish-add:has(> .wish-add-import) > .quick-add { flex: 1 1 0; min-inline-size: 0; }
+.wish-add-import {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.wish-add-import > .icon { color: var(--accent); }
+.wish-add-import:hover { color: var(--accent); text-decoration: underline; }
+.wish-add-import:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+/* The field needs the whole line. */
+.wish-add:has(.quick-add input) > .wish-add-import { display: none; }

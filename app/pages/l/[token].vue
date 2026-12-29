@@ -588,7 +588,7 @@ async function returnWishes() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
   const moved = new Set(ids.map(id => `wish-${id}`))
   await glide({
-    elements: () => [...document.querySelectorAll<HTMLElement>('.wish-lists :is(.wish-row, .wish-add, .wish-group-head), .wish-import')],
+    elements: () => [...document.querySelectorAll<HTMLElement>('.wish-lists :is(.wish-row, .wish-add, .wish-group-head)')],
     keyOf: element => element.dataset.orderKey ?? `${element.classList[0]} ${element.closest('.wish-group')?.querySelector<HTMLElement>('.wish-group-head')?.dataset.orderKey ?? ''}`,
     change,
     lifted: key => moved.has(key),
@@ -1042,10 +1042,9 @@ watch(() => [[...changes.drafts.held.keys()], list.value.sections.map(section =>
 })
 
 const sectionError = ref('')
-// Above "Gekregen" when that group is there: under it they hung loose at the end of the page.
-const listTools = shallowRef<{ focus: () => void } | null>(null)
-const toolsShown = computed(() => canManage.value && !editing.value)
-const toolsBefore = computed(() => toolsShown.value ? pageBlocks.value.find(block => block.section?.id === GOT_SECTION) ?? null : null)
+// Beside the first "Voeg iets toe": another way to add, and one is enough on a list with groups.
+const importBlock = computed(() => pageBlocks.value.find(block => block.section?.id !== GOT_SECTION) ?? null)
+const addSectionButton = useTemplateRef<HTMLButtonElement>('addSectionButton')
 
 async function addSection() {
   sectionError.value = ''
@@ -1056,7 +1055,7 @@ async function addSection() {
   if (failure === null) return
   sectionError.value = parse(failure).message
   await nextTick()
-  if (!document.activeElement || document.activeElement === document.body) (listTools.value ?? wishesTitle.value)?.focus()
+  if (!document.activeElement || document.activeElement === document.body) (addSectionButton.value ?? wishesTitle.value)?.focus()
 }
 </script>
 
@@ -1184,9 +1183,9 @@ async function addSection() {
           <p v-if="editing" id="order-help" class="visually-hidden">{{ t('listEdit.moveHelp') }}</p>
           <p v-if="editing" id="section-help" class="visually-hidden">{{ t('listEdit.moveSectionHelp') }}</p>
           <div ref="wishArea" class="wish-lists">
-            <template v-for="block in pageBlocks" :key="block.section ? changes.keyOf(block.section.id) : 'none'">
-            <ListTools v-if="toolsBefore === block" :ref="tools => { listTools = tools as typeof listTools }" :error="sectionError" @import="importDialog?.open()" @section="addSection" />
             <WishGroup
+              v-for="block in pageBlocks"
+              :key="block.section ? changes.keyOf(block.section.id) : 'none'"
               :ref="control => sectionRef(block.section, control)"
               :class="{ 'got-group': block.section?.id === GOT_SECTION }"
               :section="block.section"
@@ -1301,16 +1300,19 @@ async function addSection() {
                     :drafts="changes.drafts"
                     :place="addPlace(block.section)"
                   />
+                  <button v-if="block === importBlock" type="button" class="wish-add-import" :aria-label="t('import.open')" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.openShort') }}</button>
                 </li>
               </ul>
             </WishGroup>
-            </template>
-            <ListTools v-if="toolsShown && !toolsBefore" :ref="tools => { listTools = tools as typeof listTools }" :error="sectionError" @import="importDialog?.open()" @section="addSection" />
           </div>
           <!-- Always there, so the words are announced when the sheet has closed. -->
-          <p v-if="canManage && !editing" class="visually-hidden" role="status">{{ importStatus }}</p>
+          <p v-if="canManage" class="visually-hidden" role="status">{{ importStatus }}</p>
           <div v-if="editing" ref="listActions" class="list-actions">
             <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>
+            <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
+            <artui-button>
+              <button ref="addSectionButton" data-variant="quiet" data-size="s" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
+            </artui-button>
             <!-- Always there, so the words are announced; the button that went shows the rest. -->
             <artui-button v-for="owner in removable" :key="owner.id">
               <button data-variant="quiet" data-size="s" type="button" :aria-disabled="deleting || undefined" @click="askToRemove(owner)">{{ t('list.removeOwner', { name: owner.name }) }}</button>

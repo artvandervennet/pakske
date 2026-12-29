@@ -467,6 +467,7 @@
   },
   "import": {
     "open": "Import from a shop",
+    "openShort": "Import",
     "title": "Import wishes",
     "label": "The link to your wishlist, or links to products",
     "hint": "Paste the link you share your wishlist with at bol.com or Amazon. Or paste links to products from any shop, one per line.",
@@ -979,7 +980,7 @@
       "price": "When the page of the first link says what it costs, Pakske adds the price too. You can correct it, remove it or type a price yourself, and choose its currency.",
       "paste": "Paste a link into the field of a new wish and it becomes the wish’s link. With nothing else beside it, Pakske takes the name from that page too, next to the picture and the price.",
       "amount": "If you’re asking for something more than once, you say how many, or that there’s no limit. Whoever gives then chooses how many.",
-      "import": "If you already have a wishlist at bol.com or Amazon, “Import from a shop” brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
+      "import": "If you already have a wishlist at bol.com or Amazon, “Import”, next to “Add something”, brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
       "groups": "You can put wishes in groups with a name, like “Games” or “Books”. Pressing a group’s heading folds or opens it on your own screen, for nobody else. Choose “Show folded” in the group’s menu under “Edit”, and it is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
       "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. Other people no longer see it on your list, not even whoever ticked it. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher.",
