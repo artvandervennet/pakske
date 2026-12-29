@@ -44,6 +44,9 @@ const removed = computed(() => props.wish.role === 'buyer' && props.wish.removed
 const mine = computed(() => givenByMe(shownWish.value))
 const crossedOut = computed(() => isCheckedOff(shownWish.value))
 const got = computed(() => props.wish.role === 'owner' && crossedOut.value)
+// On a list of one's own the box comes with its word, after the name. Under "Gekregen" and on
+// someone else's list it is the bare box in front, in line with the rows around it.
+const askGot = computed(() => props.viewerOwnsList && props.wish.role === 'owner' && !props.filed && !props.editMode)
 const today = useToday()
 const giveDay = computed(() => {
   const wish = shownWish.value
@@ -145,7 +148,7 @@ defineExpose({ settle })
   >
     <div v-if="!open" class="wish-head">
       <slot name="tick">
-        <WishTick v-if="wish.role !== 'anon'" :wish="wish" :tick="tick" />
+        <WishTick v-if="wish.role !== 'anon' && !askGot" :wish="wish" :tick="tick" />
       </slot>
       <WishThumb :wish="wish" />
       <label v-if="editMode" class="wish-toggle" :for="`pick-${wish.id}`">
@@ -174,6 +177,7 @@ defineExpose({ settle })
         <span v-if="amount" class="tape">{{ amount }}</span>
         <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price }}</span>
       </div>
+      <WishTick v-if="askGot" :wish="wish" :tick="tick" worded />
       <span v-if="!editMode" class="wish-chevron"><AppIcon name="chevron" /></span>
       <slot name="end" />
       <p v-if="tick.message" :id="tick.messageId" class="wish-tick-message" role="alert">{{ tick.message }}</p>

@@ -4,7 +4,8 @@ import type { WishTickState } from '~/composables/useWishTick'
 import { toast } from '~/components/ui/toast-element'
 import type { ToastHandle } from '~/components/ui/toast-element'
 
-const props = defineProps<{ wish: WishView, tick: WishTickState }>()
+// `worded`: with its word beside it, for an owner on a list of their own.
+const props = defineProps<{ wish: WishView, tick: WishTickState, worded?: boolean }>()
 
 const { t } = useI18n()
 const countId = computed(() => `wish-${props.wish.id}-tick-count`)
@@ -60,6 +61,7 @@ async function onCount() {
   <div
     ref="root"
     class="wish-tick"
+    :class="{ worded }"
     :data-tick="motion ?? undefined"
     @animationend="onAnimationDone"
     @animationcancel="onAnimationDone"
@@ -78,6 +80,7 @@ async function onCount() {
       >
       <AppIcon name="check" />
       <span class="visually-hidden">{{ t(own ? 'tick.ownBox' : 'tick.box', { title: wish.title }) }}</span>
+      <span v-if="worded" class="tick-word" aria-hidden="true">{{ t('tick.ownWord') }}</span>
     </label>
     <template v-else>
       <button
@@ -89,6 +92,7 @@ async function onCount() {
         @click="onCount"
       >
         <span v-if="own" class="tick-more-box" aria-hidden="true"><AppIcon name="plus" /><AppIcon name="check" /></span>
+        <span v-if="worded" class="tick-word" aria-hidden="true">{{ t('tick.ownWord') }}</span>
         <span v-else class="tick-count-number" aria-hidden="true">
           <span :key="tick.mine" class="tick-count-figure" :data-was="motion ? was : undefined">{{ tick.mine }}</span>
         </span>

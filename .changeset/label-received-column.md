@@ -2,4 +2,4 @@
 "pakske": minor
 ---
 
-On your own list, the column of boxes now says “Gekregen?”, so it is clear that you tick a wish there when you got it.
+On your own list, the box you tick when you got a wish is now a button that says “Gekregen”, after the wish's name. Before, it was a bare box in front of it.
