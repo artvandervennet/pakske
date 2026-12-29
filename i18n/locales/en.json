@@ -427,7 +427,6 @@
   },
   "place": {
     "open": "Link to a list or person",
-    "bar": "Link",
     "title": "Link this wish | Link these {n} wishes",
     "how": "What do you want to link to?",
     "modeList": "Another list of mine",

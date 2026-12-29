@@ -489,8 +489,17 @@ async function openShare(wishIds: number[], purpose?: SharePurpose) {
   await shareDialog.value?.open(purpose)
 }
 
+// One button for the ticked wishes: a copy, together with someone, or on another list of one's own.
 function share() {
-  if (selected.size && !edit.busy.value) openShare(edit.chosen().map(wish => wish.id))
+  if (!selected.size || edit.busy.value) return
+  const chosen = edit.chosen()
+  const owned = chosen.filter(wish => wish.role === 'owner')
+  openShare(chosen.map(wish => wish.id), {
+    to: 'both',
+    there: owned.length === 1 ? owned[0]!.otherLists.map(list => list.token) : [],
+    listsHidden: owned.some(wish => wish.otherLists.length && !wish.listsShown),
+    ownersHidden: owned.some(wish => wish.hideOwners),
+  })
 }
 
 async function openLink(chosen: WishView[]) {
@@ -501,10 +510,6 @@ async function openLink(chosen: WishView[]) {
     listsHidden: owned.some(wish => wish.otherLists.length && !wish.listsShown),
     ownersHidden: owned.some(wish => wish.hideOwners),
   })
-}
-
-function link() {
-  if (selected.size && !edit.busy.value) openLink(edit.chosen())
 }
 
 async function onPlaced(wishIds: number[], landed: { token: string, title: string, placed: number }) {
@@ -1172,9 +1177,6 @@ async function addSection() {
               </artui-button>
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
-              </artui-button>
-              <artui-button>
-                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="link">{{ t('place.bar') }}</button>
               </artui-button>
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
