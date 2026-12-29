@@ -1307,6 +1307,7 @@
     "title": "Received",
     "lead": "What you got, from whom and when. And how long you can still use it.",
     "group": "Received",
+    "column": "Got it?",
     "stamp": "Got it!",
     "deadlines": "Still to use",
     "everything": "Everything you got",

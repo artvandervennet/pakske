@@ -1745,3 +1745,6 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
    radio. The keys that move the focus bring it back (app/plugins/focus-ring.client.ts). */
 :root[data-pressed] :is(input, textarea, select, [contenteditable]):is(:focus, :focus-visible) { outline: none !important; }
 :root[data-pressed] artui-number-field:has(> input:focus)::before { outline: none !important; }
+
+/* Over the boxes of a list of one's own: there a box means "I got this", not "I give this". */
+.tick-heading { margin-block-end: var(--space-2); font-size: var(--step--1); font-weight: var(--weight-medium); color: var(--ink-muted); }

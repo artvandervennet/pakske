@@ -624,6 +624,8 @@ async function fileGot() {
 const laidOut = computed(() => editing.value || edit.orderPending.value
   ? blocks.value
   : withGotLast(blocks.value, id => filed.has(id), shownGifts.value, t('got.group')))
+// The boxes on a list of one's own mean something else than on anyone else's, so their column says it.
+const tickHeading = computed(() => canManage.value && !editing.value && wishes.value.some(wish => wish.role === 'owner' && !filed.has(wish.id)))
 const gotCount = (n: number) => t('got.count', n)
 const shownBlocks = computed(() => laidOut.value.filter(block => !block.section || canManage.value || block.wishes.length))
 const budgeted = computed(() => {
@@ -1180,6 +1182,7 @@ async function addSection() {
           <p v-if="editing" class="visually-hidden" role="status">{{ orderStatus }}</p>
           <p v-if="editing" id="order-help" class="visually-hidden">{{ t('listEdit.moveHelp') }}</p>
           <p v-if="editing" id="section-help" class="visually-hidden">{{ t('listEdit.moveSectionHelp') }}</p>
+          <p v-if="tickHeading" class="tick-heading" aria-hidden="true">{{ t('got.column') }}</p>
           <div ref="wishArea" class="wish-lists">
             <WishGroup
               v-for="block in pageBlocks"
