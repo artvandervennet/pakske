@@ -359,7 +359,6 @@
     "label": "De lijst bewerken",
     "done": "Klaar",
     "selected": "Geen wensen aangevinkt | {n} wens aangevinkt | {n} wensen aangevinkt",
-    "hint": "Vink wensen aan om ze te verwijderen, te delen, te koppelen of in een groep te zetten. Versleep ze aan de puntjes.",
     "delete": "Verwijderen",
     "deleteTitle": "Deze wens verwijderen? | Deze {n} wensen verwijderen?",
     "deleteBody": "Je kunt dit daarna nog even ongedaan maken.",

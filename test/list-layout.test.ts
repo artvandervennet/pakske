@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListSection, WishView } from '../shared/schemas/list'
-import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep, withGotLast, gotGifts } from '../shared/utils/list-layout'
+import { blocksInSequence, blocksOf, moveSection, moveWish, orderBody, placeOf, withAside, putWishes, realOrder, sectionDrop, sectionPlaceOf, sectionStep, sequenceOf, wishStep, withGotLast, gotGifts } from '../shared/utils/list-layout'
 
 const base = {
   title: 'Boek',
@@ -343,5 +343,16 @@ describe('where a wish is, for saying it', () => {
 
   it('is nothing for a wish the sequence doesn’t have', () => {
     expect(placeOf(layout, 99, [games])).toBeNull()
+  })
+})
+
+describe('withAside', () => {
+  it('puts a wish that was left out back at the end of its own group', () => {
+    const made = ['wish-1', 'section-10', 'wish-5', 'section-20']
+    expect(withAside(made, [{ id: 2, section: null }, { id: 6, section: 10 }, { id: 7, section: 20 }]))
+      .toEqual(['wish-1', 'wish-2', 'section-10', 'wish-5', 'wish-6', 'section-20', 'wish-7'])
+  })
+  it('keeps a wish whose group is gone, among the loose ones, and adds none twice', () => {
+    expect(withAside(['wish-1', 'section-10'], [{ id: 2, section: 99 }, { id: 1, section: null }])).toEqual(['wish-1', 'wish-2', 'section-10'])
   })
 })

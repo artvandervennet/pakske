@@ -359,7 +359,6 @@
     "label": "Edit the list",
     "done": "Done",
     "selected": "No wishes ticked | {n} wish ticked | {n} wishes ticked",
-    "hint": "Tick wishes to delete, share or link them, or to put them in a group. Drag them by the dots.",
     "delete": "Delete",
     "deleteTitle": "Delete this wish? | Delete these {n} wishes?",
     "deleteBody": "You can undo this for a few seconds.",

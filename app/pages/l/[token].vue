@@ -438,7 +438,8 @@ function rowRef(id: number, row: unknown) {
   if (row) rows.set(id, row as RowControl)
   else rows.delete(id)
 }
-const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes, real: changes.current })
+const isGot = (wish: WishView) => list.value.viewerOwnsList && isAllGot(wish)
+const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes, real: changes.current, aside: wish => isGot(wish) })
 const { editing, selected } = edit
 changes.onSettle((from, to) => {
   if (typeof from !== 'number') return
@@ -521,15 +522,15 @@ function onShareClose(made: boolean) {
 
 const { order } = edit
 
+// While editing, what the owner already got is left out: there is nothing to do with it there.
 const blocks = computed(() => editing.value || edit.orderPending.value
-  ? blocksInSequence(order.value, wishes.value, list.value.sections)
+  ? blocksInSequence(order.value, editing.value ? wishes.value.filter(wish => !isGot(wish)) : wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
 
-// What the owner got stands in a folded group at the end, but not while they change the order.
+// What the owner got stands in a folded group at the end; while they edit the list it is left out.
 // Someone else's list never has that group: there a joint wish that is in is left out.
 // A wish goes there once its check has landed and its row is closed, so nothing disappears from
 // under the hand; the same goes for the way back.
-const isGot = (wish: WishView) => list.value.viewerOwnsList && isAllGot(wish)
 const filed = reactive(new Set(wishes.value.filter(isGot).map(wish => wish.id)))
 const toFile = computed(() => wishes.value.filter(wish => isGot(wish) && !filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
 const toReturn = computed(() => wishes.value.filter(wish => !isGot(wish) && filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
@@ -621,7 +622,7 @@ async function fileGot() {
   focusMoved(focused)
 }
 
-const laidOut = computed(() => editing.value || edit.orderPending.value
+const laidOut = computed(() => editing.value
   ? blocks.value
   : withGotLast(blocks.value, id => filed.has(id), shownGifts.value, t('got.group')))
 const gotCount = (n: number) => t('got.count', n)
@@ -1165,7 +1166,6 @@ async function addSection() {
             <artui-button>
               <button data-size="s" type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
             </artui-button>
-            <p v-if="wishes.length && !selected.size" class="joint-bar-note">{{ t('listEdit.hint') }}</p>
             <div v-if="selected.size" ref="barActions" class="joint-bar-actions">
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="askToDeleteChosen">{{ t('listEdit.delete') }}</button>
