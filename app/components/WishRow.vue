@@ -153,7 +153,7 @@ defineExpose({ settle })
       <WishThumb :wish="wish" />
       <label v-if="editMode" class="wish-toggle" :for="`pick-${wish.id}`">
         <span class="wish-title">{{ wish.title }}</span>
-        <span v-if="line" class="wish-line">{{ line }}</span>
+        <span v-if="line && !got" class="wish-line">{{ line }}</span>
       </label>
       <button
         v-else

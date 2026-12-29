@@ -772,6 +772,12 @@ async function onHandleKey(wish: WishView, event: KeyboardEvent) {
 }
 
 const barNote = ref('')
+// The bar's buttons are only there while something is ticked: whoever pressed one keeps their place.
+const barActions = useTemplateRef<HTMLElement>('barActions')
+watch(() => selected.size, (size) => {
+  if (size || !barActions.value?.contains(document.activeElement)) return
+  void nextTick(() => editCount.value?.focus())
+}, { flush: 'pre' })
 watch(editing, () => (barNote.value = ''))
 
 
@@ -1159,7 +1165,8 @@ async function addSection() {
             <artui-button>
               <button data-size="s" type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
             </artui-button>
-            <div v-if="wishes.length" class="joint-bar-actions">
+            <p v-if="wishes.length && !selected.size" class="joint-bar-note">{{ t('listEdit.hint') }}</p>
+            <div v-if="selected.size" ref="barActions" class="joint-bar-actions">
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="askToDeleteChosen">{{ t('listEdit.delete') }}</button>
               </artui-button>
@@ -1307,12 +1314,15 @@ async function addSection() {
           </div>
           <!-- Always there, so the words are announced when the sheet has closed. -->
           <p v-if="canManage" class="visually-hidden" role="status">{{ importStatus }}</p>
+          <div v-if="editing" class="quick-add group-add">
+            <button ref="addSectionButton" type="button" class="quick-add-start" @click="addSection">
+              <span class="quick-add-plus"><AppIcon name="plus" /></span>
+              <span class="quick-add-label">{{ t('list.addSection') }}</span>
+            </button>
+            <p v-if="sectionError" class="quick-add-error" role="alert">{{ sectionError }}</p>
+          </div>
           <div v-if="editing" ref="listActions" class="list-actions">
             <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>
-            <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
-            <artui-button>
-              <button ref="addSectionButton" data-variant="quiet" data-size="s" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
-            </artui-button>
             <!-- Always there, so the words are announced; the button that went shows the rest. -->
             <artui-button v-for="owner in removable" :key="owner.id">
               <button data-variant="quiet" data-size="s" type="button" :aria-disabled="deleting || undefined" @click="askToRemove(owner)">{{ t('list.removeOwner', { name: owner.name }) }}</button>
