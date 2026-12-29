@@ -427,7 +427,6 @@
   },
   "place": {
     "open": "Koppelen aan een lijst of persoon",
-    "bar": "Koppelen",
     "title": "Deze wens koppelen | Deze {n} wensen koppelen",
     "how": "Waaraan wil je koppelen?",
     "modeList": "Een andere lijst van mij",
@@ -467,6 +466,7 @@
   },
   "import": {
     "open": "Importeren uit een winkel",
+    "openShort": "Importeren",
     "title": "Wensen importeren",
     "label": "De link van je verlanglijstje, of links van producten",
     "hint": "Plak de link waarmee je je verlanglijstje bij bol.com of Amazon deelt. Of plak links van producten uit elke winkel, één per regel.",
@@ -511,6 +511,7 @@
     "giveNot": "Toch niet",
     "giveSome": "Ik geef er",
     "giveGroup": "Hoeveel je geeft van {title}",
+    "ownWord": "gekregen",
     "own": "Gekregen!",
     "ownSome": "Ik kreeg er",
     "ownGroup": "Hoeveel je kreeg van {title}",
@@ -978,7 +979,7 @@
       "price": "Zegt de pagina van de eerste link wat het kost, dan zet Pakske ook de prijs erbij. Je kunt die verbeteren, weghalen of zelf een prijs typen, en kiezen in welke munt.",
       "paste": "Plak je een link in het veld van een nieuwe wens, dan wordt dat de link van de wens. Staat er niets anders bij, dan haalt Pakske ook de naam van die pagina, naast de foto en de prijs.",
       "amount": "Vraag je iets meer dan één keer, dan zet je erbij hoeveel, of dat er geen grens is. Wie geeft, kiest dan hoeveel.",
-      "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren uit een winkel”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
+      "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren”, naast “Voeg iets toe”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
       "note": "Onder “Wensen” is plaats voor een notitie voor iedereen die de lijst opent: je maat, of wat je liever niet krijgt.",
       "groups": "Je kunt wensen in groepen met een naam zetten, zoals “Spelletjes” of “Boeken”. Druk je op de kop van een groep, dan vouw je hem dicht of open op je eigen scherm, voor niemand anders. Kies je bij “Bewerken” in het menu van de groep “Dichtgevouwen tonen”, dan is hij dicht voor iedereen die de lijst opent, met zijn naam en hoeveel wensen erin zitten. Wie wil, klapt hem open.",
       "got": "Kreeg je een wens, dan vink je hem aan en gaat hij naar “Gekregen”, onderaan de lijst. Anderen zien hem dan niet meer op je lijst, ook wie hem aanvinkte niet. Had iemand hem aangevinkt met zijn naam erbij, dan zet Pakske erbij van wie je hem kreeg; anders vul je dat zelf in als je wilt. Vroeg je er meer dan één, dan gaat alleen wat je kreeg naar “Gekregen” en zeg je zelf hoeveel je van wie kreeg. Op de pagina “Gekregen” vind je alles terug, en zet je bij een cadeaubon tot wanneer je hem kunt gebruiken.",

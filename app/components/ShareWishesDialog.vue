@@ -5,8 +5,9 @@ import type { SheetPerson } from './SheetPeople.vue'
 
 export interface PlacedWishes { token: string, title: string, placed: number }
 export interface SharePurpose {
-  /** `link` ties the wishes to another list or person; `share` hands them to someone, also as a copy. */
-  to: 'share' | 'link'
+  /** `link` ties the wishes to another list or person; `share` hands them to someone, also as a copy;
+   *  `both` offers every way at once, for the wishes ticked in edit mode. */
+  to: 'share' | 'link' | 'both'
   /** Lists that hold the wish already, so they aren't offered again. */
   there?: string[]
   listsHidden?: boolean
@@ -40,6 +41,7 @@ const modes = computed(() => purpose.value === 'link'
   : [
       { value: 'copy', name: t('share.modeCopy'), hint: t('share.modeCopyHint') },
       { value: 'linked', name: t('share.modeLinked'), hint: t('share.modeLinkedHint', ids.value.length) },
+      ...(purpose.value === 'both' ? [{ value: 'list', name: t('place.modeList'), hint: t('place.modeListHint', ids.value.length) }] : []),
     ])
 const chooser = useTemplateRef<{ focus: () => void }>('chooser')
 const mine = ref<MyLists | null>(null)
@@ -91,7 +93,7 @@ async function open({ to, there = [], listsHidden = false, ownersHidden = false 
   $fetch<{ friends: SheetPerson[] }>(`/api/lists/${props.token}/friends`)
     .then((answer) => { if (at === opening) friends.value = answer.friends })
     .catch(() => {})
-  if (to === 'link') {
+  if (to !== 'share') {
     $fetch<MyLists>('/api/me/lists')
       .then((answer) => {
         if (at !== opening) return
@@ -245,7 +247,7 @@ defineExpose({ open })
           </label>
         </fieldset>
 
-        <form v-if="purpose === 'link'" v-show="mode === 'list'" class="sheet-form" novalidate @submit.prevent="place">
+        <form v-if="purpose !== 'share'" v-show="mode === 'list'" class="sheet-form" novalidate @submit.prevent="place">
           <ListChooser v-if="mine" ref="chooser" v-model="target" :lists="mine.lists" :last="mine.last" :legend="t('add.which')" :error="nameError" />
           <div class="switch-field">
             <label class="switch">

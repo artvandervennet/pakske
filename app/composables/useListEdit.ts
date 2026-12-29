@@ -14,6 +14,8 @@ export function useListEdit(options: {
   rows: Map<number, RowControl>
   removeWishes: (wishIds: number[], clearForBuyers: boolean) => Promise<unknown>
   real: (id: number) => number | null
+  /** Wishes that are not put in order here: what the owner already got. They keep their group. */
+  aside: (wish: WishView) => boolean
 }) {
   const { t } = useI18n()
   const { parse } = useApiError()
@@ -45,7 +47,7 @@ export function useListEdit(options: {
   }
 
   const order = ref<ListSequence>([])
-  const served = () => sequenceOf(blocksOf(options.wishes(), options.sections()))
+  const served = () => sequenceOf(blocksOf(options.wishes().filter(wish => !options.aside(wish)), options.sections()))
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let saving: Promise<void> = Promise.resolve()
   const unsaved = ref(0)
@@ -99,7 +101,7 @@ export function useListEdit(options: {
     // it goes out. By then a wish or a group added before the move has its real id: the request
     // that adds it is earlier in this line. One the server refused is left out (realOrder).
     saving = saving.then(async () => {
-      const body = realOrder(orderBody(order.value), options.real)
+      const body = realOrder(orderBody(withAside(order.value, options.wishes().filter(options.aside))), options.real)
       try {
         // An empty list has nothing to put in order, and the server refuses an empty order.
         if (body.wishIds.length || body.sections.length) await $fetch<unknown>(`/api/lists/${options.token()}/order`, { method: 'PUT', body })

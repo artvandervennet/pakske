@@ -438,7 +438,8 @@ function rowRef(id: number, row: unknown) {
   if (row) rows.set(id, row as RowControl)
   else rows.delete(id)
 }
-const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes, real: changes.current })
+const isGot = (wish: WishView) => list.value.viewerOwnsList && isAllGot(wish)
+const edit = useListEdit({ token: () => token.value, wishes: () => wishes.value, sections: () => list.value.sections, refresh, open, rows, removeWishes: changes.removeWishes, real: changes.current, aside: wish => isGot(wish) })
 const { editing, selected } = edit
 changes.onSettle((from, to) => {
   if (typeof from !== 'number') return
@@ -488,8 +489,17 @@ async function openShare(wishIds: number[], purpose?: SharePurpose) {
   await shareDialog.value?.open(purpose)
 }
 
+// One button for the ticked wishes: a copy, together with someone, or on another list of one's own.
 function share() {
-  if (selected.size && !edit.busy.value) openShare(edit.chosen().map(wish => wish.id))
+  if (!selected.size || edit.busy.value) return
+  const chosen = edit.chosen()
+  const owned = chosen.filter(wish => wish.role === 'owner')
+  openShare(chosen.map(wish => wish.id), {
+    to: 'both',
+    there: owned.length === 1 ? owned[0]!.otherLists.map(list => list.token) : [],
+    listsHidden: owned.some(wish => wish.otherLists.length && !wish.listsShown),
+    ownersHidden: owned.some(wish => wish.hideOwners),
+  })
 }
 
 async function openLink(chosen: WishView[]) {
@@ -500,10 +510,6 @@ async function openLink(chosen: WishView[]) {
     listsHidden: owned.some(wish => wish.otherLists.length && !wish.listsShown),
     ownersHidden: owned.some(wish => wish.hideOwners),
   })
-}
-
-function link() {
-  if (selected.size && !edit.busy.value) openLink(edit.chosen())
 }
 
 async function onPlaced(wishIds: number[], landed: { token: string, title: string, placed: number }) {
@@ -521,15 +527,15 @@ function onShareClose(made: boolean) {
 
 const { order } = edit
 
+// While editing, what the owner already got is left out: there is nothing to do with it there.
 const blocks = computed(() => editing.value || edit.orderPending.value
-  ? blocksInSequence(order.value, wishes.value, list.value.sections)
+  ? blocksInSequence(order.value, editing.value ? wishes.value.filter(wish => !isGot(wish)) : wishes.value, list.value.sections)
   : blocksOf(wishes.value, list.value.sections))
 
-// What the owner got stands in a folded group at the end, but not while they change the order.
+// What the owner got stands in a folded group at the end; while they edit the list it is left out.
 // Someone else's list never has that group: there a joint wish that is in is left out.
 // A wish goes there once its check has landed and its row is closed, so nothing disappears from
 // under the hand; the same goes for the way back.
-const isGot = (wish: WishView) => list.value.viewerOwnsList && isAllGot(wish)
 const filed = reactive(new Set(wishes.value.filter(isGot).map(wish => wish.id)))
 const toFile = computed(() => wishes.value.filter(wish => isGot(wish) && !filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
 const toReturn = computed(() => wishes.value.filter(wish => !isGot(wish) && filed.has(wish.id) && !open.has(wish.id)).map(wish => wish.id))
@@ -588,7 +594,7 @@ async function returnWishes() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
   const moved = new Set(ids.map(id => `wish-${id}`))
   await glide({
-    elements: () => [...document.querySelectorAll<HTMLElement>('.wish-lists :is(.wish-row, .wish-add, .wish-group-head), .wish-import')],
+    elements: () => [...document.querySelectorAll<HTMLElement>('.wish-lists :is(.wish-row, .wish-add, .wish-group-head)')],
     keyOf: element => element.dataset.orderKey ?? `${element.classList[0]} ${element.closest('.wish-group')?.querySelector<HTMLElement>('.wish-group-head')?.dataset.orderKey ?? ''}`,
     change,
     lifted: key => moved.has(key),
@@ -621,7 +627,7 @@ async function fileGot() {
   focusMoved(focused)
 }
 
-const laidOut = computed(() => editing.value || edit.orderPending.value
+const laidOut = computed(() => editing.value
   ? blocks.value
   : withGotLast(blocks.value, id => filed.has(id), shownGifts.value, t('got.group')))
 const gotCount = (n: number) => t('got.count', n)
@@ -772,6 +778,12 @@ async function onHandleKey(wish: WishView, event: KeyboardEvent) {
 }
 
 const barNote = ref('')
+// The bar's buttons are only there while something is ticked: whoever pressed one keeps their place.
+const barActions = useTemplateRef<HTMLElement>('barActions')
+watch(() => selected.size, (size) => {
+  if (size || !barActions.value?.contains(document.activeElement)) return
+  void nextTick(() => editCount.value?.focus())
+}, { flush: 'pre' })
 watch(editing, () => (barNote.value = ''))
 
 
@@ -1042,6 +1054,8 @@ watch(() => [[...changes.drafts.held.keys()], list.value.sections.map(section =>
 })
 
 const sectionError = ref('')
+// Beside the first "Voeg iets toe": another way to add, and one is enough on a list with groups.
+const importBlock = computed(() => pageBlocks.value.find(block => block.section?.id !== GOT_SECTION) ?? null)
 const addSectionButton = useTemplateRef<HTMLButtonElement>('addSectionButton')
 
 async function addSection() {
@@ -1157,15 +1171,12 @@ async function addSection() {
             <artui-button>
               <button data-size="s" type="button" @click="stopEditing">{{ t('listEdit.done') }}</button>
             </artui-button>
-            <div v-if="wishes.length" class="joint-bar-actions">
+            <div v-if="selected.size" ref="barActions" class="joint-bar-actions">
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="askToDeleteChosen">{{ t('listEdit.delete') }}</button>
               </artui-button>
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="share">{{ t('joint.make') }}</button>
-              </artui-button>
-              <artui-button>
-                <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="link">{{ t('place.bar') }}</button>
               </artui-button>
               <artui-button>
                 <button data-variant="secondary" data-size="s" type="button" :aria-disabled="!selected.size || edit.busy.value || undefined" @click="putInSection">{{ t('listEdit.putInSection') }}</button>
@@ -1298,20 +1309,19 @@ async function addSection() {
                     :drafts="changes.drafts"
                     :place="addPlace(block.section)"
                   />
+                  <button v-if="block === importBlock" type="button" class="wish-add-import" :aria-label="t('import.open')" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.openShort') }}</button>
                 </li>
               </ul>
             </WishGroup>
           </div>
-          <div v-if="canManage && !editing" class="wish-import">
-            <artui-button>
-              <button data-variant="quiet" data-size="s" type="button" @click="importDialog?.open()"><AppIcon name="import" />{{ t('import.open') }}</button>
-            </artui-button>
-            <artui-button>
-              <button data-variant="quiet" data-size="s" ref="addSectionButton" type="button" @click="addSection"><AppIcon name="plus" />{{ t('list.addSection') }}</button>
-            </artui-button>
-            <p v-if="sectionError" class="form-message" role="alert">{{ sectionError }}</p>
-            <!-- Always there, so the words are announced when the sheet has closed. -->
-            <p class="visually-hidden" role="status">{{ importStatus }}</p>
+          <!-- Always there, so the words are announced when the sheet has closed. -->
+          <p v-if="canManage" class="visually-hidden" role="status">{{ importStatus }}</p>
+          <div v-if="editing" class="quick-add group-add">
+            <button ref="addSectionButton" type="button" class="quick-add-start" @click="addSection">
+              <span class="quick-add-plus"><AppIcon name="plus" /></span>
+              <span class="quick-add-label">{{ t('list.addSection') }}</span>
+            </button>
+            <p v-if="sectionError" class="quick-add-error" role="alert">{{ sectionError }}</p>
           </div>
           <div v-if="editing" ref="listActions" class="list-actions">
             <p v-if="listError" class="form-message" role="alert">{{ listError }}</p>

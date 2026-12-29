@@ -164,6 +164,15 @@ export function putWishes(sequence: ListSequence, wishIds: number[], sectionId: 
   return next
 }
 
+/** Puts back the wishes an order was made without, each at the end of its own group. */
+export function withAside(sequence: ListSequence, aside: Pick<WishView, 'id' | 'section'>[]): ListSequence {
+  return aside.reduce((next, wish) => {
+    if (next.includes(wishKey(wish.id))) return next
+    const known = wish.section !== null && next.includes(sectionKey(wish.section))
+    return [...putWishes([...next, wishKey(wish.id)], [wish.id], known ? wish.section : null)]
+  }, sequence)
+}
+
 export function orderBody(sequence: ListSequence): { wishIds: number[], sections: { id: number, wishIds: number[] }[] } {
   const { loose, sections } = partsOf(sequence)
   return {

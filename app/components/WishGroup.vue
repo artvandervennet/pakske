@@ -82,7 +82,22 @@ defineExpose({ rename: startRenaming })
   <section v-else class="wish-group" :aria-labelledby="titleId">
     <div class="wish-group-head" :data-order-key="`section-${section.id}`">
       <template v-if="editMode">
-        <h3 :id="titleId" class="wish-group-title">
+        <!-- Only a group that was just added: it is made here, and needs its name. -->
+        <template v-if="renaming">
+          <h3 :id="titleId" class="visually-hidden">{{ section.title }}</h3>
+          <EditableText
+            ref="field"
+            class="wish-group-name-field"
+            :value="section.title"
+            :label="t('list.sectionName')"
+            :save="rename"
+            :maxlength="80"
+            instant
+            :failure="renameFailure"
+            @done="onRenameDone"
+          />
+        </template>
+        <h3 v-else :id="titleId" class="wish-group-title">
           <span class="wish-group-name">{{ section.title }}</span>
           <span class="wish-group-count">{{ countText }}</span>
         </h3>
