@@ -148,7 +148,7 @@ defineExpose({ settle })
   >
     <div v-if="!open" class="wish-head">
       <slot name="tick">
-        <WishTick v-if="wish.role !== 'anon' && !askGot" :wish="wish" :tick="tick" />
+        <WishTick v-if="wish.role !== 'anon'" :wish="wish" :tick="tick" :worded="askGot" />
       </slot>
       <WishThumb :wish="wish" />
       <label v-if="editMode" class="wish-toggle" :for="`pick-${wish.id}`">
@@ -177,7 +177,6 @@ defineExpose({ settle })
         <span v-if="amount" class="tape">{{ amount }}</span>
         <span v-if="price" class="wish-price"><span class="visually-hidden">{{ t('wish.price') }}</span> {{ price }}</span>
       </div>
-      <WishTick v-if="askGot" :wish="wish" :tick="tick" worded />
       <span v-if="!editMode" class="wish-chevron"><AppIcon name="chevron" /></span>
       <slot name="end" />
       <p v-if="tick.message" :id="tick.messageId" class="wish-tick-message" role="alert">{{ tick.message }}</p>

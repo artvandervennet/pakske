@@ -4,7 +4,7 @@ import type { WishTickState } from '~/composables/useWishTick'
 import { toast } from '~/components/ui/toast-element'
 import type { ToastHandle } from '~/components/ui/toast-element'
 
-// `worded`: with its word beside it, for an owner on a list of their own.
+// `worded`: with its word under it, for an owner on a list of their own.
 const props = defineProps<{ wish: WishView, tick: WishTickState, worded?: boolean }>()
 
 const { t } = useI18n()
@@ -92,10 +92,10 @@ async function onCount() {
         @click="onCount"
       >
         <span v-if="own" class="tick-more-box" aria-hidden="true"><AppIcon name="plus" /><AppIcon name="check" /></span>
-        <span v-if="worded" class="tick-word" aria-hidden="true">{{ t('tick.ownWord') }}</span>
         <span v-else class="tick-count-number" aria-hidden="true">
           <span :key="tick.mine" class="tick-count-figure" :data-was="motion ? was : undefined">{{ tick.mine }}</span>
         </span>
+        <span v-if="worded" class="tick-word" aria-hidden="true">{{ t('tick.ownWord') }}</span>
       </button>
       <span :id="countId" class="visually-hidden" aria-live="polite">{{ tick.countWords }}</span>
     </template>
