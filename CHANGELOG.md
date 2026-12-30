@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.0
+
+### Minor Changes
+
+- 8d816f4: You can write a note with what you got, such as what you bought with money someone gave you. It shows under the gift on “Gekregen”.
+
 ## 1.14.0
 
 ### Minor Changes
