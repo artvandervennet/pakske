@@ -72,6 +72,13 @@ describe("a row's second line", () => {
     expect(wishLine(owner(3, 3, { got: [from('Mom'), from(null), from('Mom')] }), t)).toMatch(/names=Mom(?!, Mom)/)
   })
 
+  it('ends with what the owner wrote with it, each note once', () => {
+    const noted = (note: string | null) => ({ id: 'a', title: 'x', image: null, from: 'Mom', quantity: 1, most: 1, receivedOn: null, useBy: null, used: false, note, detailed: true })
+    expect(wishLine(owner(1, 1, { got: [noted('De blauwe.')] }), t)).toMatch(/^\[wish\.yoursFrom .*\] · De blauwe\.$/)
+    expect(wishLine(owner(3, 3, { got: [noted('De blauwe.'), noted(null), noted('De blauwe.')] }), t)).toMatch(/\] · De blauwe\.$/)
+    expect(wishLine(owner(1, 1, { got: [noted(null)] }), t)).toMatch(/\]$/)
+  })
+
   it('tells a buyer it was received, but not the one whose gift that was', () => {
     expect(wishLine(buyer(1, [], { received: 1 }), t)).toBe('[wish.received 1]')
     expect(wishLine(buyer(3, [], { received: 2 }), t)).toBe('')

@@ -551,6 +551,18 @@ describe('a note with what someone got', () => {
     expect(noted()).toEqual([[null, 1, 'De blauwe.'], ['Mom', 1, 'De blauwe.']])
   })
 
+  it('is on the list for whoever got it, and for nobody who gives or visits', () => {
+    const { db, art, token, wish, gifts, change, give, mom } = start(3, 1)
+    give(mom)
+    change(gifts()[0]!.id, { note: 'Fluisterwoord.' })
+    expect(wishIn(getListView(db, token, art.id), wish.id)).toMatchObject({ got: [{ note: 'Fluisterwoord.' }] })
+    for (const viewer of [mom.id, null]) {
+      expect(wishIn(getListView(db, token, viewer), wish.id)).toBeDefined()
+      expect(JSON.stringify(getListView(db, token, viewer))).not.toContain('Fluisterwoord')
+    }
+    expect(JSON.stringify(getListFeed(db, token))).not.toContain('Fluisterwoord')
+  })
+
   it('is the same for the owners of a joint wish, and nobody else\'s', () => {
     const { db, token, wish, gifts, change, noted, mom, sis } = start(1, 0)
     linkWish(db, sis.id, token, wish.id, { list: addList(db, sis.id) })
