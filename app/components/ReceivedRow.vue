@@ -26,6 +26,7 @@ async function askToDelete(event: Event) {
     <button type="button" class="received-toggle" :aria-expanded="open ? 'true' : 'false'" :aria-controls="`${id}-more`" @click="open = !open">
       <span class="row-title">{{ gift.title }}</span>
       <span class="row-meta">{{ meta }}</span>
+      <span v-if="gift.note && !open" class="row-note">{{ gift.note }}</span>
     </button>
     <span v-if="gift.useBy" class="tape">{{ gift.used ? t('got.used') : t('got.before', { day: shortDay(gift.useBy, today, locale) }) }}</span>
     <span class="wish-chevron" :class="{ open }"><AppIcon name="chevron" /></span>

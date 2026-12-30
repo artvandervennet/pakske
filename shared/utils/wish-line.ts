@@ -31,7 +31,9 @@ export function wishLine(wish: WishView, t: Translate): string {
   // What is still wanted says nothing of what is in: each of those is a row under "Gekregen".
   if (wish.role === 'owner' && wish.quantity !== null && wish.mine >= wish.quantity) {
     const names = [...new Set(wish.got.flatMap(gift => gift.from ?? []))].join(', ')
-    return names ? t('wish.yoursFrom', { n: wish.mine, names }, wish.mine) : t('wish.yours', wish.mine)
+    const said = names ? t('wish.yoursFrom', { n: wish.mine, names }, wish.mine) : t('wish.yours', wish.mine)
+    // What they wrote with it follows, as on a gift's own row.
+    return [said, ...new Set(wish.got.flatMap(gift => gift.note ?? []))].join(' · ')
   }
   if (wish.role === 'buyer') {
     const others = wish.purchases.filter(purchase => !purchase.mine)

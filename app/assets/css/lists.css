@@ -263,6 +263,8 @@
 .received-toggle { all: unset; flex: 1 1 0; min-inline-size: 0; display: grid; gap: var(--space-1); cursor: pointer; }
 .received-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .received-row > .wish-chevron.open { rotate: 180deg; }
+/* The first lines of the note; all of it is in the opened row. */
+.row-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--step--1); overflow-wrap: anywhere; }
 .received-more { flex: 1 0 100%; display: grid; gap: var(--space-3); padding-block: var(--space-2) var(--space-3); }
 .received-more[hidden] { display: none; }
 .received-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }

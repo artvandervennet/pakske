@@ -383,6 +383,7 @@ export function fill(db: Db, { uids, picture }: FillOptions) {
   deliverGifts(db)
   daysAgo(12, () => markReceived(db, mine, addWish(db, id.me!, mine, wishInput.parse({ title: 'Regenjas' })).id, id.me!, 1))
   addReceived(db, id.me!, receivedInput.parse({ title: 'Cadeaubon voor de boekhandel', from: 'Tante Rita', receivedOn: day(-25), useBy: day(20) }))
+  addReceived(db, id.me!, receivedInput.parse({ title: 'Geld voor mijn verjaardag', from: 'Oma', receivedOn: day(-40), note: 'Een nieuwe fietstas van gekocht, en de rest opzijgezet voor de zomer.' }))
 
   const ideas = listOf('mom/Ideetjes').token
   addIdea(db, id.me!, ideas, ideaInput.parse({ title: 'Workshop bloemschikken', description: 'Vraag Griet of zij ook meedoet.' }))

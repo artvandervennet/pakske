@@ -36,6 +36,8 @@ export const receivedGiftSchema = z.strictObject({
   receivedOn: z.string().nullable(),
   useBy: z.string().nullable(),
   used: z.boolean(),
+  /** What the person wrote with it for themselves. */
+  note: z.string().nullable(),
   /** Taking the check off the wish would lose something that a new check doesn't bring back. */
   detailed: z.boolean(),
 })

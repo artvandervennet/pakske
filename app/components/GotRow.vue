@@ -20,7 +20,7 @@ const hydrated = ref(false)
 onMounted(() => (hydrated.value = true))
 
 const gift = computed(() => props.got.gift)
-const line = computed(() => giftLine(gift.value, today.value, locale.value, t))
+const line = computed(() => [giftLine(gift.value, today.value, locale.value, t), gift.value.note].filter(Boolean).join(' · '))
 
 async function send(options: { method: 'PATCH' | 'DELETE', body?: object }, query = ''): Promise<boolean> {
   error.value = ''

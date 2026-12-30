@@ -154,6 +154,8 @@ export const received = sqliteTable('received', {
   receivedOn: text('received_on'),
   useBy: text('use_by'),
   usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+  // The person's own words about it, such as what they bought with the money.
+  note: text('note'),
   // The last day to use it that needs no reminder any more: another day gets one again.
   remindedFor: text('reminded_for'),
   // Set once the giver's day accounts for this row, so a second giver doesn't.

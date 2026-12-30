@@ -982,7 +982,7 @@
       "import": "Heb je al een verlanglijst bij bol.com of Amazon, dan haal je die in één keer binnen met “Importeren”, naast “Voeg iets toe”. Daar kun je ook links naar losse producten plakken: elke link die Pakske kan lezen, wordt een wens.",
       "note": "Onder “Wensen” is plaats voor een notitie voor iedereen die de lijst opent: je maat, of wat je liever niet krijgt.",
       "groups": "Je kunt wensen in groepen met een naam zetten, zoals “Spelletjes” of “Boeken”. Druk je op de kop van een groep, dan vouw je hem dicht of open op je eigen scherm, voor niemand anders. Kies je bij “Bewerken” in het menu van de groep “Dichtgevouwen tonen”, dan is hij dicht voor iedereen die de lijst opent, met zijn naam en hoeveel wensen erin zitten. Wie wil, klapt hem open.",
-      "got": "Kreeg je een wens, dan vink je hem aan en gaat hij naar “Gekregen”, onderaan de lijst. Anderen zien hem dan niet meer op je lijst, ook wie hem aanvinkte niet. Had iemand hem aangevinkt met zijn naam erbij, dan zet Pakske erbij van wie je hem kreeg; anders vul je dat zelf in als je wilt. Vroeg je er meer dan één, dan gaat alleen wat je kreeg naar “Gekregen” en zeg je zelf hoeveel je van wie kreeg. Op de pagina “Gekregen” vind je alles terug, en zet je bij een cadeaubon tot wanneer je hem kunt gebruiken.",
+      "got": "Kreeg je een wens, dan vink je hem aan en gaat hij naar “Gekregen”, onderaan de lijst. Anderen zien hem dan niet meer op je lijst, ook wie hem aanvinkte niet. Had iemand hem aangevinkt met zijn naam erbij, dan zet Pakske erbij van wie je hem kreeg; anders vul je dat zelf in als je wilt. Vroeg je er meer dan één, dan gaat alleen wat je kreeg naar “Gekregen” en zeg je zelf hoeveel je van wie kreeg. Op de pagina “Gekregen” vind je alles terug, en zet je bij een cadeaubon tot wanneer je hem kunt gebruiken. Bij elk cadeau kun je een notitie schrijven, zoals wat je kocht met geld dat je kreeg.",
       "more": "Je kunt meer dan één lijst hebben, bijvoorbeeld een voor je verjaardag en een voor de feestdagen."
     },
     "share": {
@@ -1031,7 +1031,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "Wat deze site over je bewaart, wie het te zien krijgt en hoe je het weer weghaalt.",
-    "updated": "Laatst gewijzigd op 28 december 2026.",
+    "updated": "Laatst gewijzigd op 30 december 2026.",
     "who": {
       "title": "Wie je gegevens bewaart",
       "named": "{operator} beheert deze site, beslist wat er gebeurt met wat je erop zet, en is daar verantwoordelijk voor.",
@@ -1045,7 +1045,7 @@
       "account": "Je account: je naam, je e-mailadres, je profielfoto als je er een kiest, en wanneer je het maakte. Log je in met Google, dan ook het nummer waaronder Google je account kent.",
       "lists": "Je lijsten en wensen: titels, de notitie bij een lijst, de namen van groepen, beschrijvingen, links en foto’s.",
       "giving": "Wat je aanvinkt op de lijsten van anderen: welke wens, hoeveel, of je anoniem geeft, op welke dag je het geeft als je dat invulde, of je het al kocht, en de notities die je daar schrijft. En wat je zelf noteert bij “Wat je geeft”: wat het is, voor wie, en of je het al kocht. Ook de namen die je daar toevoegt voor wie je nog niets hebt, en wie je er weghaalde. Ook je eigen ideeën bij andermans lijst: wat het is, met de beschrijving, links, prijs en foto die je erbij zet, of je het geeft en of je het al kocht.",
-      "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken en of je het al gebruikte. Bij een wens die je met iemand deelt, zien en wijzigen jullie dat samen.",
+      "received": "Wat je kreeg, onder “Gekregen”: wat het is, van wie, wanneer, tot wanneer je het kunt gebruiken, of je het al gebruikte en de notitie die je erbij schrijft. Bij een wens die je met iemand deelt, zien en wijzigen jullie dat samen.",
       "messages": "Wat je aan de eigenaars van andermans lijst schrijft, en wat je op je eigen lijst antwoordt.",
       "visited": "Welke lijsten van anderen je opende en wanneer je dat het laatst deed, zodat je ze terugvindt onder “Van anderen”.",
       "followed": "Op welke lijsten van anderen je geabonneerd bent, en over welke nieuwe wensen je daarvan al een melding kreeg. De eigenaars zien niet dat je geabonneerd bent.",
@@ -1320,6 +1320,8 @@
     "namePlaceholder": "Naam",
     "manyShort": "Hoeveel?",
     "addUseBy": "Vervaldatum",
+    "note": "Notitie",
+    "notePlaceholder": "Bijvoorbeeld wat je met het geld kocht",
     "many": "Hoeveel van deze persoon?",
     "less": "Eén minder van deze persoon",
     "more": "Eén meer van deze persoon",

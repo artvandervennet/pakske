@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isDay } from '../utils/day'
 import { isCurrency, PRICE_MAX_CENTS } from '../utils/price'
 import { MAX_LINKS, PRICE_CURRENCIES, WISH_TITLE_MAX } from '../utils/wish-edit'
+import { GIFT_NOTE_MAX } from '../utils/deadlines'
 import { IMPORT_MAX } from '../utils/wish-import'
 
 const requiredText = (max: number) => z.string('required').trim().min(1, 'required').max(max, 'too_long')
@@ -277,6 +278,7 @@ export const receivedInput = z.strictObject({
   from: optionalText(60),
   receivedOn: day.nullable().default(null),
   useBy: day.nullable().default(null),
+  note: optionalText(GIFT_NOTE_MAX),
 })
 
 // Nothing has a default: a change to one field leaves the others.
@@ -286,6 +288,7 @@ export const receivedPatchInput = z.strictObject({
   receivedOn: day.nullable().optional(),
   useBy: day.nullable().optional(),
   used: z.boolean('invalid').optional(),
+  note: optionalText(GIFT_NOTE_MAX).optional(),
 }).refine(change => Object.values(change).some(value => value !== undefined), 'required')
 
 export const inHandInput = z.strictObject({ inHand: z.boolean('invalid') })
