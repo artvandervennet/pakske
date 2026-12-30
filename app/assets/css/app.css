@@ -1725,6 +1725,8 @@ artui-nav.never-folds > nav > button[command="--toggle"] { display: none; }
   cursor: pointer;
 }
 .gift-add-day:hover { background: var(--accent-wash); }
+/* As tall as what is written in it, where the browser can do that. */
+.gift-note { inline-size: 100%; min-block-size: 3rem; resize: vertical; field-sizing: content; overflow-wrap: anywhere; }
 .wish-card-got { display: grid; gap: var(--space-4); padding: var(--space-4); border-block-start: 1px solid var(--rule); }
 .got-one + .got-one { padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
 .got-row.open { background: var(--surface-raised); }

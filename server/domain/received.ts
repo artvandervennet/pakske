@@ -19,7 +19,7 @@ type Row = typeof received.$inferSelect
 
 const newest = [desc(received.createdAt), desc(sql`${received}.rowid`)]
 
-export type NewReceived = Pick<Row, 'userId' | 'wishId' | 'title' | 'quantity' | 'receivedOn'> & Partial<Pick<Row, 'fromUserId' | 'fromName' | 'useBy' | 'usedAt' | 'remindedFor' | 'byDate' | 'createdAt'>>
+export type NewReceived = Pick<Row, 'userId' | 'wishId' | 'title' | 'quantity' | 'receivedOn'> & Partial<Pick<Row, 'fromUserId' | 'fromName' | 'useBy' | 'usedAt' | 'note' | 'remindedFor' | 'byDate' | 'createdAt'>>
 
 const joined = (db: Db) => db.select({ row: received, name: users.displayName, image: wishes.imageFile, asked: wishes.quantity }).from(received)
   .leftJoin(users, eq(users.id, received.fromUserId))
@@ -28,7 +28,7 @@ const joined = (db: Db) => db.select({ row: received, name: users.displayName, i
 type Joined = { row: Row, name: string | null, image: string | null, asked: number | null }
 
 /** Nothing is written with it yet, so it can become part of another gift of the same wish. */
-export const isOpen = (row: Row) => row.fromUserId === null && row.fromName === null && row.useBy === null && row.usedAt === null && !row.byDate
+export const isOpen = (row: Row) => row.fromUserId === null && row.fromName === null && row.useBy === null && row.usedAt === null && row.note === null && !row.byDate
 
 const MOST = 999
 
@@ -54,7 +54,8 @@ const toGift = ({ row, name, image }: Joined, most: number): ReceivedGift => ({
   receivedOn: row.receivedOn,
   useBy: row.useBy,
   used: row.usedAt !== null,
-  detailed: row.fromName !== null || row.useBy !== null || row.usedAt !== null || row.byDate
+  note: row.note,
+  detailed: row.fromName !== null || row.useBy !== null || row.usedAt !== null || row.note !== null || row.byDate
     || (row.receivedOn !== null && row.receivedOn !== dayOf(row.createdAt)),
 })
 
@@ -167,8 +168,9 @@ export function lowerReceived(db: Db, rows: Row[], count: number): void {
 
 /**
  * What one person gave of a wish on one day is one gift, however it was written down. A gift
- * with another last day, or that was used already, stays apart. `keep` is the row someone is
- * working in, which the others go into.
+ * with another last day, or that was used already, stays apart. So do gifts that each have a note of
+ * their own: one without goes into the one that has it. `keep` is the row someone is working in,
+ * which the others go into.
  */
 function joinAlike(tx: Db, userId: number, wishId: number, keep?: string): void {
   const rows = joined(tx).where(and(eq(received.userId, userId), eq(received.wishId, wishId))).orderBy(...newest).all()
@@ -176,7 +178,11 @@ function joinAlike(tx: Db, userId: number, wishId: number, keep?: string): void 
       const from = name ?? row.fromName
       return from === null ? [] : [{ row, key: JSON.stringify([plain(from), row.receivedOn, row.useBy, row.usedAt !== null]) }]
     })
-  for (const alike of Map.groupBy(rows, one => one.key).values()) {
+  const gifts = [...Map.groupBy(rows, one => one.key).values()].flatMap((alike) => {
+    const written = new Set(alike.flatMap(({ row }) => row.note ?? []))
+    return written.size > 1 ? [...Map.groupBy(alike, one => one.row.note).values()] : [alike]
+  })
+  for (const alike of gifts) {
     if (alike.length < 2) continue
     const all = alike.map(({ row }) => row)
     const kept = all.find(row => row.id === keep) ?? all.at(-1)!
@@ -185,6 +191,7 @@ function joinAlike(tx: Db, userId: number, wishId: number, keep?: string): void 
     tx.update(received).set({
       quantity: all.reduce((sum, row) => sum + row.quantity, 0),
       byDate: all.some(row => row.byDate),
+      note: all.find(row => row.note !== null)?.note ?? null,
       remindedFor: all.find(row => row.remindedFor === kept.useBy)?.remindedFor ?? null,
       ...(account === null ? {} : { fromUserId: account, fromName: null }),
     }).where(eq(received.id, kept.id)).run()
@@ -219,7 +226,7 @@ export function receiveGiven(
     }
     else {
       db.update(received).set({ quantity: row.quantity - left }).where(eq(received.id, row.id)).run()
-      insertReceived(db, { userId: owner, wishId: wish.id, title: row.title, quantity: left, useBy: row.useBy, usedAt: row.usedAt, remindedFor: row.remindedFor, ...filled })
+      insertReceived(db, { userId: owner, wishId: wish.id, title: row.title, quantity: left, useBy: row.useBy, usedAt: row.usedAt, note: row.note, remindedFor: row.remindedFor, ...filled })
     }
     left -= row.quantity
   }
@@ -248,7 +255,7 @@ export function addReceived(db: Db, userId: number, input: ReceivedInput, now = 
   return db.transaction((tx) => {
     assertReceivedRoom(tx, userId)
     const { id } = tx.insert(received).values({
-      userId, title: input.title, fromName: input.from, receivedOn: input.receivedOn, useBy: input.useBy, remindedFor: remindedAlready(input.useBy ?? null, now),
+      userId, title: input.title, fromName: input.from, receivedOn: input.receivedOn, useBy: input.useBy, note: input.note, remindedFor: remindedAlready(input.useBy ?? null, now),
     }).returning({ id: received.id }).get()
     return toGifts([mine(tx, userId, id)])[0]!
   }, { behavior: 'immediate' })
@@ -271,6 +278,7 @@ function changeOne(tx: Db, one: Joined, change: ReceivedPatchInput, now: Date): 
   if (change.receivedOn !== undefined) set.receivedOn = change.receivedOn
   if (change.useBy !== undefined && change.useBy !== row.useBy) Object.assign(set, { useBy: change.useBy, remindedFor: remindedAlready(change.useBy, now) })
   if (change.used !== undefined) set.usedAt = change.used ? row.usedAt ?? now : null
+  if (change.note !== undefined) set.note = change.note
   if (set.useBy !== undefined || change.used) dropReminder(tx, id)
   if (Object.keys(set).length > 0) tx.update(received).set(set).where(eq(received.id, id)).run()
   if (row.wishId !== null) joinAlike(tx, userId, row.wishId, id)

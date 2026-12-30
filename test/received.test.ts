@@ -15,7 +15,7 @@ import { rememberList } from '../server/domain/visits'
 import { deleteWish } from '../server/domain/wishes'
 import { purchaseInput, receivedInput, receivedPatchInput } from '../shared/schemas/input'
 import { dayOf, daysUntil, isDay } from '../shared/utils/day'
-import { byYear, deadlinesOf, urgencyOf } from '../shared/utils/deadlines'
+import { byYear, deadlinesOf, GIFT_NOTE_MAX, urgencyOf } from '../shared/utils/deadlines'
 import type { ReceivedGift } from '../shared/schemas/list'
 import { addList, addUser, addWishTo, codeOf, makeDb, wishIn } from './helpers'
 import type { WishView } from '../shared/schemas/list'
@@ -444,7 +444,7 @@ describe('what someone got', () => {
     changeReceived(db, art.id, id, receivedPatchInput.parse({ receivedOn: '2026-12-06' }))
     changeReceived(db, art.id, id, { used: true })
     expect(listReceived(db, art.id)).toEqual([{
-      id, title: 'Bon Standaard', image: null, from: 'Tante An', quantity: 1, most: 1, receivedOn: '2026-12-06', useBy: '2027-06-30', used: true, detailed: true,
+      id, title: 'Bon Standaard', image: null, from: 'Tante An', quantity: 1, most: 1, receivedOn: '2026-12-06', useBy: '2027-06-30', used: true, note: null, detailed: true,
     }])
     expect(receivedNames(db, art.id)).toEqual(['Tante An'])
     changeReceived(db, art.id, id, { used: false, useBy: null, from: null })
@@ -484,6 +484,85 @@ describe('what someone got', () => {
   })
 })
 
+describe('a note with what someone got', () => {
+  const start = (asked: number | null, count: number) => {
+    const all = setup(asked)
+    all.check(count)
+    const gifts = (who = all.art) => listReceived(all.db, who.id)
+    const change = (id: string, to: Parameters<typeof changeReceived>[3], who = all.art) => changeReceived(all.db, who.id, id, to)
+    const noted = (who = all.art) => gifts(who).map(({ from, quantity, note }) => [from, quantity, note]).sort()
+    return { ...all, gifts, change, noted }
+  }
+
+  it('is written with something that was on no list, changed by itself, and in the copy of their data', () => {
+    const { db, art } = setup()
+    const { id, note } = addReceived(db, art.id, receivedInput.parse({ title: 'Geld', from: 'Oma', note: '  Een fietstas van gekocht.\n' }))
+    expect(note).toBe('Een fietstas van gekocht.')
+    expect(addReceived(db, art.id, receivedInput.parse({ title: 'Sjaal' })).note).toBeNull()
+    changeReceived(db, art.id, id, receivedPatchInput.parse({ useBy: '2027-06-30' }))
+    expect(listReceived(db, art.id).find(gift => gift.id === id)).toMatchObject({ note: 'Een fietstas van gekocht.', useBy: '2027-06-30' })
+    expect(exportAccount(db, art.id).received.map(gift => gift.note).sort()).toEqual(['Een fietstas van gekocht.', null])
+    changeReceived(db, art.id, id, receivedPatchInput.parse({ note: 'En een bel.' }))
+    expect(listReceived(db, art.id).find(gift => gift.id === id)).toMatchObject({ note: 'En een bel.', from: 'Oma' })
+    changeReceived(db, art.id, id, receivedPatchInput.parse({ note: '   ' }))
+    expect(listReceived(db, art.id).find(gift => gift.id === id)!.note).toBeNull()
+  })
+
+  it('is no longer than the field for it', () => {
+    expect(receivedPatchInput.safeParse({ note: 'x'.repeat(GIFT_NOTE_MAX) }).success).toBe(true)
+    expect(receivedPatchInput.safeParse({ note: 'x'.repeat(GIFT_NOTE_MAX + 1) }).success).toBe(false)
+    expect(receivedInput.safeParse({ title: 'Geld', note: 'x'.repeat(GIFT_NOTE_MAX + 1) }).success).toBe(false)
+  })
+
+  it('makes a gift one that a new check would not bring back, and that no other gift takes in', () => {
+    const { gifts, change, noted, check } = start(3, 3)
+    const [kept, other] = gifts()
+    change(kept!.id, { note: 'De blauwe.' })
+    expect(gifts().map(gift => gift.detailed)).toEqual([true, false, false])
+    expect(codeOf(() => change(other!.id, { from: 'Oma', quantity: 3 }))).toBe('quantity_exceeded')
+    change(other!.id, { from: 'Oma', quantity: 2 })
+    expect(noted()).toEqual([[null, 1, 'De blauwe.'], ['Oma', 2, null]])
+    change(other!.id, { from: null, quantity: 1 })
+    check(1)
+    expect(noted()).toEqual([[null, 1, 'De blauwe.']])
+  })
+
+  it('goes along when the same person is filled in twice, and keeps gifts apart that each have one', () => {
+    const { gifts, change, noted } = start(3, 3)
+    const [first, second, third] = gifts().map(gift => gift.id)
+    change(first!, { from: 'Oma', note: 'De blauwe.' })
+    change(second!, { from: 'Oma' })
+    expect(noted()).toEqual([[null, 1, null], ['Oma', 2, 'De blauwe.']])
+    change(third!, { note: 'De rode.' })
+    change(third!, { from: 'Oma' })
+    expect(noted()).toEqual([['Oma', 1, 'De rode.'], ['Oma', 2, 'De blauwe.']])
+    change(third!, { note: 'De blauwe.' })
+    expect(noted()).toEqual([['Oma', 3, 'De blauwe.']])
+  })
+
+  it('stays when a giver\'s day fills in who it was from, on both halves of a gift that is split', () => {
+    const { db, gifts, change, noted, give, mom } = start(3, 2)
+    const { id } = gifts()[0]!
+    change(id, { quantity: 2 })
+    change(id, { note: 'De blauwe.' })
+    give(mom, 1, '2026-12-20')
+    goTo('2026-12-21')
+    deliverGifts(db)
+    expect(noted()).toEqual([[null, 1, 'De blauwe.'], ['Mom', 1, 'De blauwe.']])
+  })
+
+  it('is the same for the owners of a joint wish, and nobody else\'s', () => {
+    const { db, token, wish, gifts, change, noted, mom, sis } = start(1, 0)
+    linkWish(db, sis.id, token, wish.id, { list: addList(db, sis.id) })
+    markReceived(db, token, wish.id, sis.id, 1)
+    change(gifts()[0]!.id, { note: 'Samen een tent van gekocht.' })
+    expect(noted(sis)).toEqual([[null, 1, 'Samen een tent van gekocht.']])
+    change(gifts(sis)[0]!.id, { note: null }, sis)
+    expect(noted()).toEqual([[null, 1, null]])
+    expect(gifts(mom)).toEqual([])
+  })
+})
+
 describe('days', () => {
   it('turn at midnight in Brussels, in winter and in summer', () => {
     expect(dayOf(new Date('2026-12-24T22:59:59Z'))).toBe('2026-12-24')
@@ -507,7 +586,7 @@ describe('days', () => {
 
 describe('deadlines', () => {
   const gift = (id: string, useBy: string | null, extra: Partial<ReceivedGift> = {}): ReceivedGift =>
-    ({ id, title: id, image: null, from: null, quantity: 1, most: 1, receivedOn: null, useBy, used: false, detailed: true, ...extra })
+    ({ id, title: id, image: null, from: null, quantity: 1, most: 1, receivedOn: null, useBy, used: false, note: null, detailed: true, ...extra })
 
   it('come soonest first, with what is too late last and without what is used', () => {
     const gifts = [gift('later', '2027-05-01'), gift('expired', '2026-11-01'), gift('today', '2026-12-20'), gift('used', '2026-12-21', { used: true }), gift('none', null), gift('soon', '2027-01-02')]

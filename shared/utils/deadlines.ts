@@ -1,6 +1,8 @@
 import type { ReceivedGift } from '../schemas/list'
 import { daysUntil, shortDay } from './day'
 
+export const GIFT_NOTE_MAX = 500
+
 export type Urgency = 'expired' | 'week' | 'month' | 'later'
 
 /** Someone can still use it on the day itself. */

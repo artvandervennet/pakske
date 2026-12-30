@@ -55,6 +55,23 @@ async function addUseBy() {
   document.getElementById(`${id}-useBy`)?.focus()
 }
 
+// Few gifts get a note, so its field waits behind a button too.
+const withNote = ref(props.gift.note !== null)
+const note = ref(props.gift.note ?? '')
+watch(() => props.gift.note, (words) => {
+  withNote.value ||= words !== null
+  note.value = words ?? ''
+})
+async function addNote() {
+  withNote.value = true
+  await nextTick()
+  document.getElementById(`${id}-note`)?.focus()
+}
+function saveNote() {
+  const words = note.value.trim() || null
+  if (words !== props.gift.note) emit('save', { note: words })
+}
+
 function saveDay(field: 'receivedOn' | 'useBy', day: string | null) {
   wrong.value = null
   emit('save', { [field]: day })
@@ -88,5 +105,10 @@ function saveDay(field: 'receivedOn' | 'useBy', day: string | null) {
         <button v-else type="button" class="gift-add-day" @click="addUseBy"><AppIcon name="plus" />{{ t('got.addUseBy') }}</button>
       </template>
     </div>
+    <div v-if="withNote" class="field">
+      <label :for="`${id}-note`">{{ t('got.note') }}</label>
+      <textarea :id="`${id}-note`" v-model="note" class="gift-note" rows="2" :maxlength="GIFT_NOTE_MAX" :placeholder="t('got.notePlaceholder')" @change="saveNote" />
+    </div>
+    <button v-else type="button" class="gift-add-day" @click="addNote"><AppIcon name="plus" />{{ t('got.note') }}</button>
   </div>
 </template>

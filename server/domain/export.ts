@@ -92,7 +92,7 @@ export function exportAccount(db: Db, userId: number, at = new Date()) {
       .where(eq(purchases.userId, userId)).orderBy(asc(purchases.id)).all()
       .map(row => ({ wish: row.title, quantity: row.quantity, anonymous: row.anonymous, bought: row.inHand, givenOn: row.giveOn, since: iso(row.since) })),
     received: db.select().from(received).where(eq(received.userId, userId)).orderBy(asc(received.id)).all()
-      .map(row => ({ title: row.title, from: nameOf(row.fromUserId) ?? row.fromName, quantity: row.quantity, on: row.receivedOn, useBy: row.useBy, usedAt: iso(row.usedAt), writtenAt: iso(row.createdAt) })),
+      .map(row => ({ title: row.title, from: nameOf(row.fromUserId) ?? row.fromName, quantity: row.quantity, on: row.receivedOn, useBy: row.useBy, usedAt: iso(row.usedAt), note: row.note, writtenAt: iso(row.createdAt) })),
     ownGifts: db.select().from(ownGifts).where(eq(ownGifts.userId, userId)).orderBy(asc(ownGifts.id)).all()
       .map(row => ({ title: row.title, for: row.forName, bought: row.inHand, writtenAt: iso(row.createdAt) })),
     ideas: db.select({ idea: ideas, listTitle: lists.title, deletedAt: lists.deletedAt, token: lists.token }).from(ideas)

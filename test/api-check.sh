@@ -321,6 +321,10 @@ req art PATCH "/api/received/$GOT" '{"useBy":"2099-06-30"}'; check "… puts a l
 req mom GET "/api/lists/$TOKEN"; same "… and mom, who gave them, no longer sees them" ".wishes.some(w=>w.id===$SOCKS)" false
 req art PATCH "/api/received/$GOT" '{"useBy":"2099-02-30"}'; check "… but no day that doesn't exist" 422
 req art GET /api/home; same "… and his home page has it as a deadline" ".deadlines.map(g=>g.useBy).join()" 2099-06-30
+req art PATCH "/api/received/$GOT" '{"note":"De blauwe, maat 43."}'; check "… and writes a note with them" 204
+req art GET /api/received; same "… which he reads back, with the last day kept" ".gifts[0].note+' '+v.gifts[0].useBy" "De blauwe, maat 43. 2099-06-30"
+req art PATCH "/api/received/$GOT" "{\"note\":\"$(printf 'x%.0s' $(seq 501))\"}"; check "… but no note of 501 characters" 422; has "… with the code too_long" '"note":"too_long"'
+req mom PATCH "/api/received/$GOT" '{"note":"Gekaapt"}'; check "mom can't write a note with what art got" 404
 req mom PATCH "/api/received/$GOT" '{"used":true}'; check "mom can't change what art got" 404
 req mom GET /api/received; same "… or read it" ".gifts.length" 0
 req anon GET /api/received; check "nor can someone who isn't logged in" 401
@@ -339,7 +343,7 @@ req art GET /api/received/names; same "… and she is the first name he can pick
 req anon GET /api/received/names; check "a visitor gets no names" 401
 req art DELETE "/api/received/$GOT"; check "he takes them off again" 204
 req art DELETE "/api/lists/$TOKEN/wishes/$GLASS"; check "… and the wish too" 204
-req art POST /api/received '{"title":"Boekenbon","from":"Oma","useBy":"2099-01-31"}'; check "art adds something that was on no list" 201
+req art POST /api/received '{"title":"Boekenbon","from":"Oma","useBy":"2099-01-31","note":"Voor de nieuwe Lize Spit."}'; check "art adds something that was on no list" 201; has "… with a note" '"note":"Voor de nieuwe Lize Spit."'
 req mom PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1,"giveOn":"2020-01-01"}'; check "mom can't give on a day that has passed" 422
 req mom PUT "/api/lists/$TOKEN/wishes/$SOCKS/purchase" '{"quantity":1,"giveOn":"2099-12-24"}'; check "mom says when she gives the socks" 204
 req art GET "/api/lists/$TOKEN"; lacks "… and art's list has no such day" '2099-12-24'

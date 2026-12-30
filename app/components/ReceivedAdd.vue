@@ -10,12 +10,13 @@ const title = ref('')
 const from = ref('')
 const receivedOn = ref(today.value)
 const useBy = ref('')
+const note = ref('')
 const titleField = useTemplateRef<HTMLInputElement>('titleField')
 
 const { form, pending, message, errors, run } = useForm(async () => {
   await $fetch('/api/received', {
     method: 'POST',
-    body: { title: title.value, from: from.value, receivedOn: receivedOn.value || null, useBy: useBy.value || null },
+    body: { title: title.value, from: from.value, receivedOn: receivedOn.value || null, useBy: useBy.value || null, note: note.value },
   })
   await props.reload()
   emit('done')
@@ -59,6 +60,9 @@ function onKeydown(event: KeyboardEvent) {
         </DayPicker>
       </FormField>
     </div>
+    <FormField :id="`${id}-note`" v-slot="field" :label="t('got.note')" :error="errors.note">
+      <textarea :id="`${id}-note`" v-model="note" class="gift-note" name="note" rows="2" :maxlength="GIFT_NOTE_MAX" :placeholder="t('got.notePlaceholder')" :aria-describedby="field.describedBy" :aria-invalid="field.invalid" />
+    </FormField>
     <div class="actions">
       <artui-button>
         <button data-size="s" type="submit" :aria-disabled="pending || undefined">{{ pending ? t('auth.busy') : t('got.save') }}</button>

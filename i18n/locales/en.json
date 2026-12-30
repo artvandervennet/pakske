@@ -982,7 +982,7 @@
       "import": "If you already have a wishlist at bol.com or Amazon, “Import”, next to “Add something”, brings it over in one go. You can paste links to single products there too: each link Pakske can read becomes a wish.",
       "note": "Under “Wishes” there’s room for a note to everyone who opens the list: your size, say, or what you’d rather not get.",
       "groups": "You can put wishes in groups with a name, like “Games” or “Books”. Pressing a group’s heading folds or opens it on your own screen, for nobody else. Choose “Show folded” in the group’s menu under “Edit”, and it is folded for everyone who opens the list, with its name and how many wishes are in it. Anyone can open it.",
-      "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. Other people no longer see it on your list, not even whoever ticked it. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher.",
+      "got": "When you get a wish, you check it off and it moves to “Received” at the bottom of the list. Other people no longer see it on your list, not even whoever ticked it. If someone had ticked it with their name, Pakske fills in who it came from; otherwise you can write that down yourself. If you asked for more than one, only what you got moves to “Received”, and you say yourself how many came from whom. The “Received” page has everything you got, and that is where you put how long you can use a gift voucher. You can write a note with each gift, such as what you bought with money you got.",
       "more": "You can have more than one list, say one for your birthday and one for the holidays."
     },
     "share": {
@@ -1031,7 +1031,7 @@
   "privacy": {
     "title": "Privacy",
     "lead": "What this site keeps about you, who gets to see it, and how you take it away again.",
-    "updated": "Last changed on 28 December 2026.",
+    "updated": "Last changed on 30 December 2026.",
     "who": {
       "title": "Who keeps your data",
       "named": "{operator} runs this site, decides what happens with what you put on it, and is responsible for it.",
@@ -1045,7 +1045,7 @@
       "account": "Your account: your name, your email address, your profile picture if you choose one, and when you made it. If you log in with Google, also the number Google knows your account by.",
       "lists": "Your lists and wishes: their titles, the note on a list, the names of groups, descriptions, links and pictures.",
       "giving": "What you tick on other people’s lists: which wish, how many, whether you give anonymously, the day you’re giving it if you filled that in, whether you’ve bought it yet, and the notes you write there. And what you write down yourself under “What you’re giving”: what it is, who it’s for, and whether you’ve bought it yet. Also the names you add there for people you have nothing for yet, and whom you took off. Also your own ideas on someone else’s list: what it is, with the description, links, price and picture you add, whether you’re giving it and whether you’ve bought it yet.",
-      "received": "What you got, under “Received”: what it is, who gave it, when, how long you can use it and whether you’ve used it. For a wish you share with someone, you see and change that together.",
+      "received": "What you got, under “Received”: what it is, who gave it, when, how long you can use it, whether you’ve used it and the note you write with it. For a wish you share with someone, you see and change that together.",
       "messages": "What you write to the owners of someone else’s list, and what you answer on a list of your own.",
       "visited": "Which lists of other people you opened and when you last did, so you find them again under “From others”.",
       "followed": "Which lists of other people you’re subscribed to, and which new wishes on them you already got a notice about. The owners don’t see that you’re subscribed.",
@@ -1320,6 +1320,8 @@
     "namePlaceholder": "Name",
     "manyShort": "How many?",
     "addUseBy": "Expiry date",
+    "note": "Note",
+    "notePlaceholder": "What you bought with the money, for instance",
     "many": "How many from this person?",
     "less": "One fewer from this person",
     "more": "One more from this person",

@@ -4,7 +4,7 @@ The GDPR asks whoever runs a site to keep three things on paper: what the site d
 
 It describes Pakske as [Deploying](deploying.md) sets it up: Firebase for logging in, a Cloudflare Tunnel in front, nightly backups with restic. Where your site differs, change this page and the privacy page together. It is not legal advice.
 
-Last checked on 28 December 2026.
+Last checked on 30 December 2026.
 
 ## Who answers for it
 
@@ -17,7 +17,7 @@ You do: the name and address in `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_OPE
 | Account: name, email address, profile picture, the number of a linked Google account, when it was made | To carry out the agreement with the person (article 6(1)(b)) | The account is deleted |
 | Lists and wishes: titles, descriptions, links, pictures, the names of groups | Same | 30 days after their owner deletes them, or deletes the account |
 | What someone ticks on other people's lists, the day they say they give it, whether they marked it as bought, and their notes there | Same | They take it back, the wish is erased, or their account is deleted. A note then stays without a name until its wish is erased |
-| What someone got: what it is, who gave it (an account, or a name they typed), when, until when it can be used and whether it was | Same | They delete it, or their account is deleted. When the giver's account is deleted, the row stays without the name; a typed name stays |
+| What someone got: what it is, who gave it (an account, or a name they typed), when, until when it can be used, whether it was, and the note they write with it | Same | They delete it, or their account is deleted. When the giver's account is deleted, the row stays without the name; a typed name stays |
 | What someone writes down under "Wat je geeft" that is on no list: what it is, the name of who it is for, and whether it is bought | Same | They delete it, or their account is deleted |
 | Ideas someone puts on another person's list, for themselves alone: titles, descriptions, links, prices, pictures, whether they give it and whether it is bought | Same | They delete it, their account is deleted, or 30 days after the list is deleted |
 | Who someone still looks for a present for: the names they add themselves, and whom they took off that list | Same | They take the name off or put the person back, or their account is deleted. A person taken off goes from it when that person's account is deleted |

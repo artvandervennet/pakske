@@ -30,7 +30,7 @@ describe('the example data', () => {
     expect(listFriends(db, me.id).length).toBe(10)
     expect(listRequests(db, me.id).incoming.length).toBe(2)
     expect(listNotices(db, me.id).length).toBeGreaterThan(3)
-    expect(listReceived(db, me.id).length).toBe(5)
+    expect(listReceived(db, me.id).length).toBe(6)
     expect(listGiven(db, me.id).length).toBeGreaterThan(2)
     expect(listGroups(db, me.id).length).toBe(2)
     expect(followedLists(db, me.id).length).toBe(2)
