@@ -34,7 +34,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The package is private: with "privatePackages" in .changeset/config.json, "publish" only makes the tag.
-      - uses: changesets/action@v2.1.2
+      - uses: changesets/action@v2.2.0
         with:
           # A package script and not the two commands: the action runs this without a shell.
           version-script: pnpm release:version
